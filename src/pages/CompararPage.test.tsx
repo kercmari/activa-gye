@@ -94,13 +94,14 @@ describe('CompararPage · precio, horario y abierto solo con la fase 3', () => {
     expect(screen.getAllByText('Abierto ahora').length).toBeGreaterThan(0);
   });
 
-  it('con fase 3 encendida y verified_at nulo muestra la nota una vez por lugar en la tabla', async () => {
+  it('con fase 3 encendida y verified_at nulo muestra la nota en precio y en horario de cada lugar', async () => {
     fases.fase3 = true;
     renderAt('/comparar?ids=p1,p2');
     await screen.findAllByText('Precio');
     const tabla = document.querySelector('table') as HTMLElement;
     const notas = within(tabla).getAllByRole('note');
-    expect(notas).toHaveLength(2);
+    // Dos lugares × (precio + horario) = 4 notas.
+    expect(notas).toHaveLength(4);
     expect(notas[0]).toHaveTextContent('Dato referencial · confirma con el lugar');
   });
 

@@ -196,6 +196,7 @@ export default function LugarPage() {
                   </tbody>
                 </table>
                 <p className="mt-3 text-xs text-slate-400">{summarizeHours(place.hours)}</p>
+                {place.verified_at === null ? <DatoReferencial /> : null}
               </>
             )}
           </div> : null}

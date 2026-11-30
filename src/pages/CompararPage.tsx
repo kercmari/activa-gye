@@ -117,7 +117,10 @@ export default function CompararPage() {
       label: 'Precio',
       value: (p) => (p.verified_at === null ? <>{formatPrice(p)}<DatoReferencial /></> : formatPrice(p)),
     },
-    { label: 'Horario', value: (p) => summarizeHours(p.hours) },
+    {
+      label: 'Horario',
+      value: (p) => (p.verified_at === null && p.hours !== null ? <>{summarizeHours(p.hours)}<DatoReferencial /></> : summarizeHours(p.hours)),
+    },
     {
       label: 'Abierto ahora',
       value: (p) => (p.hours === null ? 'Horario por confirmar' : isOpenNow(p.hours) ? 'Sí' : 'No'),

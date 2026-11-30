@@ -20,7 +20,7 @@ function toMinutes(time: string): number {
 export function isOpenNow(hours: Hours | null, date: Date = new Date()): boolean {
   if (!hours) return false;
   const now = date.getHours() * 60 + date.getMinutes();
-  return hours[dayKeyOf(date)].some(([open, close]) => {
+  return (hours[dayKeyOf(date)] ?? []).some(([open, close]) => {
     const start = toMinutes(open);
     const end = toMinutes(close);
     return now >= start && now < end;
