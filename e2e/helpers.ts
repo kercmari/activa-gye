@@ -259,7 +259,7 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
   await page.goto('/mi-plan/suscripcion');
   const activa = page.getByText('Suscripción activa', { exact: true }).first();
   const enviada = page.getByRole('status').filter({ hasText: 'Tu solicitud quedó registrada' });
-  const pedir = page.getByRole('button', { name: 'Contactar por correo para solicitar una suscripción' }).first();
+  const pedir = page.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia', exact: true }).first();
   await expect(activa.or(enviada).or(pedir)).toBeVisible();
   if (await activa.isVisible()) {
     await salir(page);
