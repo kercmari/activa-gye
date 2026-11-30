@@ -9,10 +9,10 @@ Lo que sigue, en orden de importancia. Lo que ya está hecho no aparece aquí.
 
 ## Funciones que faltan
 
-3. **Correos de aviso y recuperación de contraseña (fase 3).** La función `enviar-correo` con Brevo todavía no existe (no hay `supabase/functions/`). Sin ella no sale ningún correo; los avisos sí quedan en la campana. La recuperación de contraseña por correo real necesita el SMTP gratis de Brevo configurado en Supabase.
+3. **Correos de aviso y recuperación de contraseña (fase 3).** Los correos de aviso salen con Gmail por la función `enviar-correo`, que ya funciona. La recuperación de contraseña por correo real necesita un SMTP configurado en Supabase.
 4. **Horarios con varias franjas por día.** El formulario de Admin → Datos de lugares solo muestra y guarda la primera franja de cada día. Si un lugar tiene dos franjas (por ejemplo, mañana y tarde), guardarlo desde ese formulario pierde la segunda.
 5. **Subir foto de un lugar.** Hoy solo se puede poner un enlace a la foto.
-6. **Pruebas de punta a punta de las fases** (Playwright contra la base local): registro con cupo, solicitud → aceptación → calendario → factura pagada, y reseña y reporte de fase 3. No están escritas.
+6. **Prueba de transferencia en Admin → Suscripciones.** `e2e/fase2.spec.ts` ya recorre la suscripción por transferencia, pero el último paso (la admin marca pagada) necesita el botón «Marcar pagada» de esa pantalla. Hasta que esa pantalla esté en `main`, esa prueba falla en ese paso.
 
 ## Errores conocidos
 
@@ -29,6 +29,11 @@ Lo que sigue, en orden de importancia. Lo que ya está hecho no aparece aquí.
     - ¿Sabe regresar a la página anterior sin perderse?
     - ¿Entiende que la guía básica no reemplaza una consulta con el nutricionista?
     - ¿Logra crear su cuenta, llenar su ficha y ver su progreso?
+
+## Datos de demostración
+
+15. **Datos bancarios reales.** La transferencia muestra Banco Guayaquil con datos de demostración (cuenta, titular, RUC). Cuando la dueña tenga los datos reales, cámbialos en el código y quita la etiqueta «Datos de demostración». No se deben presentar como reales antes.
+16. **Psicólogos son demo.** Los seis perfiles de Psicología son ficticios, fijos en el código y no tienen cuentas ni panel. Reemplazarlos por psicólogos reales es un proyecto aparte.
 
 ## Otros
 

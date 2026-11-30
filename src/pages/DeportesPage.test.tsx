@@ -37,4 +37,13 @@ describe('DeportesPage (panel de deportes)', () => {
     expect(accesos.querySelector('a[href="/lugares"]')).not.toBeNull();
     expect(accesos.querySelector('a[href="/comparar"]')).not.toBeNull();
   });
+
+  it('el botón «Conectar con un nutricionista» lleva a /nutricion', () => {
+    render(
+      <MemoryRouter>
+        <DeportesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Conectar con un nutricionista' })).toHaveAttribute('href', '/nutricion');
+  });
 });

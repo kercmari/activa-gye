@@ -160,8 +160,56 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     await expect(page.locator('li, tr, article').filter({ hasText: concepto }).getByText('Pagada', { exact: true })).toBeVisible();
     await salir(page);
   });
-
   // 9. Nutricionista cierra la atención: libera el cupo del plan para las siguientes pruebas.
   // Fuera del candado: no cambia fases ni cupo, así que no hace falta retener las demás pruebas.
   await finalizarAtencion(page, rutaPaciente);
+});
+
+// Suscripción del paciente por transferencia: sin nutricionista, solo semana gratis (ficha) y la admin.
+test('suscripción por transferencia: solicitud → datos de demostración → comprobante → admin marca pagada', async ({ page }) => {
+  await conCandadoDeFases(async () => {
+    const stamp = Date.now();
+    const nombrePaciente = `Paciente Transferencia ${stamp}`;
+
+    // 0. Admin enciende la fase 2 (Pagos y Suscripción).
+    await fijarFases(page, { phase1: true, phase2: true, phase3: false });
+
+    // 1. Paciente nuevo con ficha: recibe su semana gratis.
+    const paciente = await registrar(page, nombrePaciente);
+    await llenarFicha(page);
+
+    // 2. Solicita la suscripción: aparecen los datos de transferencia de demostración.
+    await page.goto('/mi-plan/suscripcion');
+    await page.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia', exact: true }).click();
+    const datos = page.getByRole('region', { name: 'Datos para transferencia' });
+    await expect(datos).toBeVisible();
+    await expect(datos.getByText('Banco Guayaquil', { exact: false })).toBeVisible();
+    await expect(datos.getByText('Datos de demostración', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Ya transferí: informar comprobante', exact: true }).click();
+    await expect.poll(() => ruta(page)).toBe('/mi-panel');
+
+    // 3. Informa el comprobante en Pagos: queda «En revisión».
+    await page.goto('/mi-panel?tab=pagos');
+    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-AUTO-${stamp}`);
+    await page.getByRole('button', { name: 'Informar pago', exact: true }).click();
+    await expect(page.getByText('En revisión', { exact: true }).first()).toBeVisible();
+    await salir(page);
+
+    // 4. Solo la admin marca pagada: el paciente ve «Suscripción activa».
+    await ingresar(page, ADMIN.correo, ADMIN.clave);
+    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await page.goto('/admin/suscripciones');
+    const solicitud = page.getByRole('listitem').filter({ hasText: paciente.correo }).first();
+    await expect(solicitud).toBeVisible({ timeout: 15_000 });
+    await solicitud.getByRole('button', { name: 'Marcar pagada', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sí, marcar pagada', exact: true }).click();
+    await expect(solicitud).toHaveCount(0);
+    await salir(page);
+
+    await ingresar(page, paciente.correo, paciente.clave);
+    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await page.goto('/mi-plan/suscripcion');
+    await expect(page.getByText('Suscripción activa', { exact: true }).first()).toBeVisible();
+    await salir(page);
+  });
 });
