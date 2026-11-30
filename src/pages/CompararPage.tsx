@@ -2,6 +2,7 @@ import { Check, Minus } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { SERVICE_OPTIONS } from '../components/places/placeOptions';
+import DatoReferencial from '../components/places/DatoReferencial';
 import BackButton from '../components/ui/BackButton';
 import { Button, LinkButton } from '../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../components/ui/States';
@@ -112,7 +113,10 @@ export default function CompararPage() {
   const sectorName = (place: Place) => sectors.find((s) => s.id === place.sector_id)?.name ?? 'Guayaquil';
 
   const datosPrecio: Row[] = verPrecios ? [
-    { label: 'Precio', value: (p) => formatPrice(p) },
+    {
+      label: 'Precio',
+      value: (p) => (p.verified_at === null ? <>{formatPrice(p)}<DatoReferencial /></> : formatPrice(p)),
+    },
     { label: 'Horario', value: (p) => summarizeHours(p.hours) },
     {
       label: 'Abierto ahora',

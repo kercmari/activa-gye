@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Place } from '../data';
@@ -92,5 +92,32 @@ describe('CompararPage · precio, horario y abierto solo con la fase 3', () => {
     expect((await screen.findAllByText('Precio')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Horario').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Abierto ahora').length).toBeGreaterThan(0);
+  });
+
+  it('con fase 3 encendida y verified_at nulo muestra la nota una vez por lugar en la tabla', async () => {
+    fases.fase3 = true;
+    renderAt('/comparar?ids=p1,p2');
+    await screen.findAllByText('Precio');
+    const tabla = document.querySelector('table') as HTMLElement;
+    const notas = within(tabla).getAllByRole('note');
+    expect(notas).toHaveLength(2);
+    expect(notas[0]).toHaveTextContent('Dato referencial · confirma con el lugar');
+  });
+
+  it('con fase 3 encendida y verified_at con fecha no muestra la nota', async () => {
+    fases.fase3 = true;
+    getPlaces.mockImplementation(async (ids: string[]) =>
+      ids.map((id) => ({ ...place(id, id === 'p1' ? 'Yoga Norte' : 'Yoga Sol'), verified_at: '2026-11-28T10:00:00.000Z' })),
+    );
+    renderAt('/comparar?ids=p1,p2');
+    await screen.findAllByText('Precio');
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('con fase 3 apagada no muestra la nota referencial', async () => {
+    fases.fase3 = false;
+    renderAt('/comparar?ids=p1,p2');
+    await screen.findAllByText('Sector');
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

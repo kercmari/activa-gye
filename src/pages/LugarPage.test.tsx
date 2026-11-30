@@ -136,5 +136,22 @@ describe('LugarPage · precios y horarios solo con la fase 3', () => {
     expect(screen.getByText(/Desde \$25/)).toBeInTheDocument();
     expect(screen.getByText('Clase suelta')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Precio y promociones' })).toBeInTheDocument();
+    expect(screen.queryByText(/Dato referencial/)).toBeNull();
+  });
+
+  it('con fase 3 encendida y verified_at nulo muestra la nota referencial una vez', async () => {
+    getPlace.mockResolvedValue({ ...PLACE, name: 'Yoga Norte', price_from: 25, verified_at: null });
+    fases.fase3 = true;
+    renderAt('/lugares/p1');
+    expect(await screen.findByRole('heading', { name: 'Precio y promociones' })).toBeInTheDocument();
+    expect(screen.getAllByRole('note').filter((n) => /Dato referencial/.test(n.textContent ?? ''))).toHaveLength(1);
+  });
+
+  it('con fase 3 apagada no muestra la nota referencial aunque verified_at sea nulo', async () => {
+    getPlace.mockResolvedValue({ ...PLACE, name: 'Yoga Norte', price_from: 25, verified_at: null });
+    fases.fase3 = false;
+    renderAt('/lugares/p1');
+    expect(await screen.findByRole('heading', { name: 'Yoga Norte' })).toBeInTheDocument();
+    expect(screen.queryByText(/Dato referencial/)).toBeNull();
   });
 });

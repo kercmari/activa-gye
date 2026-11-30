@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { usePhase } from '../../auth/SettingsContext';
 import type { Place } from '../../data/types';
 import { formatPrice, placeImage, summarizeHours } from '../../lib/format';
+import DatoReferencial from './DatoReferencial';
 
 export interface PlaceCardCompare {
   checked: boolean;
@@ -54,6 +55,7 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
                   <span>{summarizeHours(place.hours)}</span>
                 </p>
                 <p className="mt-1 font-extrabold text-navy-900">{formatPrice(place)}</p>
+                {place.verified_at === null ? <DatoReferencial /> : null}
                 {showOsmNote ? <p className="mt-1 text-xs text-slate-400">Datos de OpenStreetMap</p> : null}
               </div>
             ) : null}

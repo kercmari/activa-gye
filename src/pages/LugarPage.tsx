@@ -1,6 +1,7 @@
 import { AtSign, ExternalLink, Globe, Heart, MessageCircle, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import DatoReferencial from '../components/places/DatoReferencial';
 import PlaceMap from '../components/places/PlaceMap';
 import ReviewsSection from '../components/reviews/ReviewsSection';
 import { SERVICE_OPTIONS } from '../components/places/placeOptions';
@@ -204,6 +205,7 @@ export default function LugarPage() {
               <h2 className="display text-2xl text-navy-900">Precio y promociones</h2>
               <p className="mt-4 text-2xl font-extrabold text-navy-900">{formatPrice(place)}</p>
               {place.price_note?.trim() ? <p className="mt-2 text-slate-600">{place.price_note}</p> : null}
+              {place.verified_at === null ? <DatoReferencial /> : null}
               {place.promotions?.trim() ? (
                 <div className="mt-5 rounded-2xl bg-orange-50 p-4 text-sm font-semibold text-brand-orange-dark">
                   {place.promotions}

@@ -95,6 +95,9 @@ describe('AdminDatosLugaresPage', () => {
 
     await waitFor(() => expect(h.repo.adminSavePlace).toHaveBeenCalledTimes(1));
     expect(h.repo.adminSavePlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'l1', price_from: 12.5 }));
+    const enviado = h.repo.adminSavePlace.mock.calls[0][0] as { verified_at: string | null };
+    expect(typeof enviado.verified_at).toBe('string');
+    expect(Number.isNaN(Date.parse(enviado.verified_at as string))).toBe(false);
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Gimnasio Norte' })).not.toBeInTheDocument());
   });
 });

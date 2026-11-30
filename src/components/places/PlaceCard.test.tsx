@@ -53,4 +53,23 @@ describe('PlaceCard · precio y horario solo con la fase 3', () => {
     expect(screen.getByText('Desde $25')).toBeInTheDocument();
     expect(screen.getByText(/06:00/)).toBeInTheDocument();
   });
+
+  it('con fase 3 encendida y verified_at nulo muestra la nota referencial una vez', () => {
+    fases.fase3 = true;
+    renderCard(PLACE);
+    expect(screen.getAllByRole('note')).toHaveLength(1);
+    expect(screen.getByRole('note')).toHaveTextContent('Dato referencial · confirma con el lugar');
+  });
+
+  it('con fase 3 encendida y verified_at con fecha no muestra la nota', () => {
+    fases.fase3 = true;
+    renderCard({ ...PLACE, verified_at: '2026-11-28T10:00:00.000Z' });
+    expect(screen.getByText('Desde $25')).toBeInTheDocument();
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('con fase 3 apagada no muestra la nota aunque verified_at sea nulo', () => {
+    renderCard(PLACE);
+    expect(screen.queryByRole('note')).toBeNull();
+  });
 });
