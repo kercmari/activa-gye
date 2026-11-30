@@ -164,6 +164,9 @@ ${accountInserts}
 ${roleUpdates}
 ${usuarioExtras}
 
+-- Datos referenciales de fase 3 (migración 23): el seed corre después de las migraciones.
+select public.fill_reference_place_data();
+
 select set_config('activa.allow_role_change', 'off', true);
 
 commit;

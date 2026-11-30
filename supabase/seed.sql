@@ -719,6 +719,9 @@ insert into public.daily_checkins (user_id, checkin_date, mood, weight_kg, water
   select '00000000-0000-4000-8000-000000000004', public.gye_today() - (8 - n), 4, round((70.6 - n * 0.2)::numeric, 1), 6, null
   from generate_series(1, 7) as n;
 
+-- Datos referenciales de fase 3 (migración 23): el seed corre después de las migraciones.
+select public.fill_reference_place_data();
+
 select set_config('activa.allow_role_change', 'off', true);
 
 commit;
