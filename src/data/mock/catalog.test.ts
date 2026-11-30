@@ -124,6 +124,21 @@ describe('catalog', () => {
     expect((error as AppError).code).toBe('SOLO_ADMIN');
   });
 
+  it('adminPlacesCompleteness cuenta solo publicados y exige admin', async () => {
+    seedSession('usuario');
+    const error = await catalogPart.adminPlacesCompleteness!().catch((e: unknown) => e);
+    expect((error as AppError).code).toBe('SOLO_ADMIN');
+
+    seedSession('admin');
+    const conteo = await catalogPart.adminPlacesCompleteness!();
+    const publicados = (await catalogPart.searchPlaces!({})).length;
+    expect(conteo.total).toBe(publicados);
+    expect(conteo.with_price).toBeLessThanOrEqual(conteo.total);
+    expect(conteo.with_hours).toBeLessThanOrEqual(conteo.total);
+    expect(conteo.with_services).toBeLessThanOrEqual(conteo.total);
+    expect(conteo.verified).toBe(0);
+  });
+
   it('sendContact rechaza el sexto mensaje en una hora', async () => {
     const input = {
       name: 'Ana Prueba',

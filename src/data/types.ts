@@ -618,6 +618,15 @@ export class AppError extends Error {
  * Recetas y suscripción: SIN_RECETAS, SIN_SUSCRIPCION_PACIENTE, LIMITE_DIARIO, PACIENTE_NO_REGISTRADO,
  * PACIENTE_OCUPADO, RECETA_REQUERIDA, RECETA_CERRADA, DIA_OCUPADO.
  */
+/** Admin: cuántos lugares publicados tienen precio, horario, servicios y verificación (check de fase 3). */
+export interface PlacesCompleteness {
+  total: number;
+  with_price: number;
+  with_hours: number;
+  with_services: number;
+  verified: number;
+}
+
 export interface Repo {
   // Catálogo (público)
   listSectors(): Promise<Sector[]>;
@@ -738,6 +747,8 @@ export interface Repo {
   deleteMyReview(id: string): Promise<void>;
   /** Admin: lugares sin precio o sin horario. */
   adminListIncompletePlaces(): Promise<Place[]>;
+  /** Admin: conteo de lugares publicados con precio, horario, servicios y verificados. */
+  adminPlacesCompleteness(): Promise<PlacesCompleteness>;
 
   // ---------------------------------------------------------------- Semana gratis (fase 1)
   /** Mi semana gratis (null si aún no se generó). */

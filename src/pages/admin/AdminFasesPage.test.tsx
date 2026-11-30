@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   repo: {
     getSettings: vi.fn(),
     adminSaveSettings: vi.fn(),
+    adminPlacesCompleteness: vi.fn(),
   },
   reload: vi.fn(async () => {}),
 }));
@@ -35,7 +36,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.repo.getSettings.mockResolvedValue(AJUSTES);
   h.repo.adminSaveSettings.mockImplementation(async (input: object) => ({ ...AJUSTES, ...input }));
+  h.repo.adminPlacesCompleteness.mockResolvedValue(COMPLETO);
 });
+
+const COMPLETO = { total: 300, with_price: 300, with_hours: 300, with_services: 300, verified: 0 };
+const INCOMPLETO = { total: 300, with_price: 120, with_hours: 250, with_services: 300, verified: 4 };
 
 function renderPage() {
   return render(
@@ -46,6 +51,59 @@ function renderPage() {
 }
 
 describe('AdminFasesPage', () => {
+  it('la casilla de fase 3 nombra psicología y los 300 lugares', async () => {
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        'Psicología (video y psicólogos con contacto por WhatsApp), datos de los 300 lugares, registro sin cupo, reseñas, reporte PDF y correos.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('check de fase 3 completo: 300/300 en verde y el resto informativo', async () => {
+    renderPage();
+
+    expect(await screen.findByText('Antes de encender la fase 3')).toBeInTheDocument();
+    expect(await screen.findByText('Lugares con precio 300/300')).toBeInTheDocument();
+    expect(screen.getByText('Lugares con horario 300/300')).toBeInTheDocument();
+    expect(screen.getByText('Lugares con servicios 300/300')).toBeInTheDocument();
+    expect(screen.getByText('Verificados por la administración 0/300')).toBeInTheDocument();
+    expect(screen.getByText('Psicología: 6 perfiles de demostración · contacto por WhatsApp')).toBeInTheDocument();
+    expect(screen.getAllByText('(completo)')).toHaveLength(3);
+    expect(screen.queryByText('(pendiente)')).not.toBeInTheDocument();
+  });
+
+  it('check de fase 3 incompleto: marca en naranja lo que falta', async () => {
+    h.repo.adminPlacesCompleteness.mockResolvedValue(INCOMPLETO);
+    renderPage();
+
+    expect(await screen.findByText('Lugares con precio 120/300')).toBeInTheDocument();
+    expect(screen.getByText('Lugares con horario 250/300')).toBeInTheDocument();
+    expect(screen.getByText('Lugares con servicios 300/300')).toBeInTheDocument();
+    expect(screen.getByText('Verificados por la administración 4/300')).toBeInTheDocument();
+    expect(screen.getAllByText('(pendiente)')).toHaveLength(2);
+    expect(screen.getAllByText('(completo)')).toHaveLength(1);
+  });
+
+  it('check de fase 3 vacío: sin lugares publicados lo dice', async () => {
+    h.repo.adminPlacesCompleteness.mockResolvedValue({ total: 0, with_price: 0, with_hours: 0, with_services: 0, verified: 0 });
+    renderPage();
+
+    expect(await screen.findByText('Todavía no hay lugares publicados.')).toBeInTheDocument();
+  });
+
+  it('check de fase 3 con error: muestra Reintentar y vuelve a cargar', async () => {
+    h.repo.adminPlacesCompleteness.mockRejectedValueOnce(new Error('sin red'));
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('Fase 2 · Nutricionista');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Lugares con precio 300/300')).toBeInTheDocument();
+  });
+
   it('muestra las 3 fases con su estado', async () => {
     renderPage();
 

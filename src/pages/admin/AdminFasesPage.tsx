@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import { repo, type AppSettings, type AppSettingsInput } from '../../data';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { repo, type AppSettings, type AppSettingsInput, type PlacesCompleteness } from '../../data';
 import AdminShell from '../../components/admin/AdminShell';
 import Badge from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -22,7 +23,7 @@ const PHASES = [
   {
     key: 'phase3',
     title: 'Fase 3 · Para todos',
-    text: 'Registro sin cupo, reseñas, reporte PDF, correos y datos completos de lugares.',
+    text: 'Psicología (video y psicólogos con contacto por WhatsApp), datos de los 300 lugares, registro sin cupo, reseñas, reporte PDF y correos.',
   },
 ] as const;
 
@@ -42,6 +43,58 @@ function formFrom(settings: AppSettings): FormState {
     phase3: settings.phase3,
     limit: String(settings.patient_limit),
   };
+}
+
+/** Una fila del check: ícono verde si está completo, naranja si no (o informativo si `info`). */
+function CheckRow({ text, ok, info = false }: { text: string; ok?: boolean; info?: boolean }) {
+  const Icon = info ? Info : ok ? CheckCircle2 : AlertCircle;
+  const tone = info ? 'text-slate-500' : ok ? 'text-emerald-600' : 'text-orange-600';
+  const estado = info ? 'informativo' : ok ? 'completo' : 'pendiente';
+  return (
+    <li className="flex items-start gap-3 py-2">
+      <Icon aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${tone}`} />
+      <span className="text-slate-700">
+        {text} <span className="sr-only">({estado})</span>
+      </span>
+    </li>
+  );
+}
+
+/** Check «Antes de encender la fase 3»: completitud de los lugares publicados. */
+function PlacesChecklist() {
+  const load = useAsync(() => repo.adminPlacesCompleteness(), []);
+
+  let body: ReactNode;
+  if (load.status === 'loading') {
+    body = <Loading text="Revisando los lugares…" />;
+  } else if (load.status === 'error') {
+    body = <ErrorState message={load.message} onRetry={load.reload} />;
+  } else {
+    body = <PlacesChecklistRows data={load.data} />;
+  }
+
+  return (
+    <section aria-labelledby="check-fase3" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+      <h2 id="check-fase3" className="display text-xl text-navy-900">Antes de encender la fase 3</h2>
+      {body}
+    </section>
+  );
+}
+
+function PlacesChecklistRows({ data }: { data: PlacesCompleteness }) {
+  if (data.total === 0) {
+    return <p className="mt-3 text-slate-600">Todavía no hay lugares publicados.</p>;
+  }
+  const { total } = data;
+  return (
+    <ul className="mt-3 flex flex-col">
+      <CheckRow text={`Lugares con precio ${data.with_price}/${total}`} ok={data.with_price === total} />
+      <CheckRow text={`Lugares con horario ${data.with_hours}/${total}`} ok={data.with_hours === total} />
+      <CheckRow text={`Lugares con servicios ${data.with_services}/${total}`} ok={data.with_services === total} />
+      <CheckRow text={`Verificados por la administración ${data.verified}/${total}`} info />
+      <CheckRow text="Psicología: 6 perfiles de demostración · contacto por WhatsApp" info />
+    </ul>
+  );
 }
 
 /** Formulario de fases; se monta de nuevo (con key) cada vez que cambian los ajustes guardados. */
@@ -115,6 +168,8 @@ function FasesForm({ initial, onSaved }: { initial: AppSettings; onSaved: (saved
           );
         })}
       </fieldset>
+
+      <PlacesChecklist />
 
       {!form.phase1 ? (
         <p role="alert" className="rounded-2xl bg-amber-50 px-5 py-4 font-semibold text-amber-800">

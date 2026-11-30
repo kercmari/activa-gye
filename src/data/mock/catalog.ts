@@ -127,6 +127,7 @@ export const catalogPart: Pick<
   | 'adminListPlaces'
   | 'adminSavePlace'
   | 'adminSetPublished'
+  | 'adminPlacesCompleteness'
   | 'adminListMessages'
   | 'adminMarkMessageRead'
 > = {
@@ -238,6 +239,19 @@ export const catalogPart: Pick<
     const place = allPlaces().find((p) => p.id === id);
     if (!place) throw new AppError('NO_EXISTE', 'No encontramos ese lugar.');
     saveOverride({ ...place, published, updated_at: nowIso() });
+  },
+
+  async adminPlacesCompleteness() {
+    await wait();
+    requireAdmin();
+    const published = allPlaces().filter((p) => p.published);
+    return {
+      total: published.length,
+      with_price: published.filter((p) => p.price_from != null).length,
+      with_hours: published.filter((p) => p.hours != null).length,
+      with_services: published.filter((p) => (p.services ?? []).length > 0).length,
+      verified: published.filter((p) => p.verified_at != null).length,
+    };
   },
 
   async adminListMessages() {

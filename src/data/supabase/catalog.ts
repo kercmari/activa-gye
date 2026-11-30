@@ -6,6 +6,7 @@ import type {
   Place,
   PlaceFilters,
   PlaceInput,
+  PlacesCompleteness,
   Repo,
   Sector,
   ServiceId,
@@ -209,6 +210,17 @@ export const catalogPart: Partial<Repo> = {
         .order('name'),
     ) as PlaceRow[];
     return rows.map((r) => rowToPlace(r));
+  },
+
+  async adminPlacesCompleteness() {
+    const d = unwrap(await supabase.rpc('admin_places_completeness')) as PlacesCompleteness;
+    return {
+      total: Number(d.total),
+      with_price: Number(d.with_price),
+      with_hours: Number(d.with_hours),
+      with_services: Number(d.with_services),
+      verified: Number(d.verified),
+    };
   },
 
   async adminListMessages() {
