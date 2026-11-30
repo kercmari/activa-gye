@@ -7,8 +7,8 @@ Activa GYE se entrega en tres fases. Cada fase se enciende desde la base (tabla 
 | Fase | Qué se entrega | Quién lo usa |
 |---|---|---|
 | **1. Ingreso y ficha** | Registro e ingreso reales (Supabase). Panel del paciente con su **ficha inicial**: nombre, fecha de nacimiento (muestra la edad), género, peso, estatura y una **foto de cuerpo entero** (estado inicial, con consentimiento). Pestañas «Calendario y progreso» y «Pagos» visibles pero bloqueadas con «Próximamente». **Cupo de pacientes** (límite configurable). Lugares deportivos guardados en la base. | Paciente, admin |
-| **2. Nutricionista** | El paciente **solicita nutricionista**; los nutricionistas ven la bolsa de solicitudes y el primero que la **acepta** la atiende (como Uber). Panel del nutricionista: **tablero**, **notificaciones**, **ficha de seguimiento** de cada paciente, **calendario** del plan (el paciente marca cada día como cumplido = su progreso). **Suscripción** del nutricionista a la plataforma y **facturas** del paciente, con **pago manual** por transferencia (el admin o el nutricionista marca «pagada»). | Paciente, nutricionista, admin |
-| **3. Para todos** | **Registro abierto** (sin cupo). **Completar datos de los lugares** (precios, horarios, servicios) con la pantalla «Datos de lugares» del admin. **Calificaciones y reseñas** (estrellas + comentario) de nutricionistas y lugares. **Reporte de progreso en PDF** (descargable desde el navegador) y **correos** de aviso (Brevo). | Todos |
+| **2. Nutricionista** | El paciente **solicita nutricionista**; los nutricionistas ven la bolsa de solicitudes y el primero que la **acepta** la atiende (como Uber). Panel del nutricionista: **tablero**, **notificaciones**, **ficha de seguimiento** de cada paciente, **calendario** del plan (el paciente marca cada día como cumplido = su progreso). **Suscripción** del nutricionista a la plataforma y **facturas** del paciente, con **pago manual** por transferencia (el admin o el nutricionista marca «pagada»). **Suscripción del paciente por transferencia:** el paciente pide la suscripción y ve los **datos de transferencia de demostración** (banco y cuenta de prueba, marcados «Datos de demostración»; no son datos reales); informa el **número de comprobante** en Mi panel → Pagos (queda «En revisión»). **Solo la administradora** activa la suscripción al marcarla pagada en Admin → Suscripciones; recién entonces se desbloquean los días 8 en adelante del calendario. | Paciente, nutricionista, admin |
+| **3. Para todos** | **Registro abierto** (sin cupo). **Completar datos de los lugares** (precios, horarios, servicios) con la pantalla «Datos de lugares» del admin. **Calificaciones y reseñas** (estrellas + comentario) de nutricionistas y lugares. **Reporte de progreso en PDF** (descargable desde el navegador) y **correos** de aviso enviados con **Gmail** (función `enviar-correo`; no usa Brevo). | Todos |
 
 ## Cómo se activa
 
@@ -30,7 +30,9 @@ Orden recomendado: fase 1 → fase 2 → fase 3. Cada fase solo añade; no quita
 | Archivo | Qué prueba |
 |---|---|
 | `e2e/fase1.spec.ts` | Registro → Mi ficha con foto → recargar la conserva; Calendario y Pagos «Próximamente»; cupo lleno impide registrar y el admin lo restaura |
-| `e2e/fase2.spec.ts` | Solicitud → aceptar (con suscripción) → calendario → cumplido → factura → pagada |
+| `e2e/fase2.spec.ts` | Solicitud → aceptar (con suscripción) → calendario → cumplido → factura → pagada; suscripción por transferencia: datos de demostración → comprobante «En revisión» → admin marca pagada → «Suscripción activa» |
+| `e2e/inicio.spec.ts` | Inicio «Vitalidad» → Comenzar → Psicólogo (video y Empezar, 6 tarjetas de demostración, Contactar) → Nutricionista. Sin fases ni base |
+| `src/pages/DeportesPage.test.tsx` | «Conectar con un nutricionista» lleva a `/nutricion` |
 | `e2e/fase3.spec.ts` | Reseñas de lugar y nutricionista → promedio → reporte PDF → Datos de lugares |
 
 Las pruebas dejan la fase que usan encendida o apagada como la encontraron, según el caso (fase 1 encendida y 2 y 3 apagadas al final de cada archivo).

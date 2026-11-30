@@ -28,7 +28,9 @@ Lista de los botones y enlaces de cada página: qué hacen, a dónde llevan y si
 | **Inicio**: Conoce más | Abre Conócenos | `/conocenos` | Sí, con el menú ✓ |
 | **Inicio**: Ver todos los lugares | Abre los lugares | `/lugares` | Sí, con el menú |
 | **Inicio**: tarjeta de deporte | Abre los lugares de ese deporte | `/deportes/:slug` | Sí, con Volver |
-| **Inicio**: Empezar mi plan (nutrición) | Abre Nutrición | `/nutricion` | Sí, con el menú |
+| **Inicio**: Comenzar | Baja a «Elige tu servicio» (`#servicios`) | Misma página ✓ (`inicio.spec.ts`) | Sí |
+| **Inicio**: tarjeta Nutricionista | Abre Nutrición | `/nutricion` ✓ (`inicio.spec.ts`) | Sí, con el menú |
+| **Inicio**: tarjeta Psicólogo | Abre Psicología | `/psicologia` ✓ (`inicio.spec.ts`) | Sí, con el menú |
 | **Inicio**: buscador (Buscar) | Abre los lugares con los filtros | `/lugares?…` | Sí, con Volver ✓ |
 | **Deportes**: tarjeta de deporte | Abre el deporte | `/deportes/:slug` | Sí, con Volver ✓ |
 | **Deporte**: Ver lugares | Abre los lugares del deporte | `/lugares?deporte=…` | Sí, con Volver |
@@ -56,6 +58,14 @@ Lista de los botones y enlaces de cada página: qué hacen, a dónde llevan y si
 | **No encontrada (404)**: Ir al inicio | Abre el inicio | `/` | Sí |
 | **No encontrada (404)**: Buscar lugares | Abre los lugares | `/lugares` | Sí |
 | **Sin acceso**: Ir al inicio / Mi perfil | Abre el inicio o la cuenta | `/` o `/perfil` | Sí |
+
+## Psicología (demo)
+
+| BOTÓN | ACCIÓN | DESTINO | ¿PUEDE REGRESAR? |
+|---|---|---|---|
+| **Psicología**: Empezar | Muestra los psicólogos de demostración | Misma página ✓ (`inicio.spec.ts`) | Sí, con el menú |
+| **Psicología**: Contactar (cada tarjeta) | Abre el contacto | `/contacto` ✓ (`inicio.spec.ts`) | Sí, con el menú |
+| **Psicología**: Volver al inicio | Regresa al inicio | `/` | Sí |
 
 ## Cuenta
 
@@ -130,6 +140,16 @@ La guía antigua (`/nutricion/nueva`, `/nutricion/:id`) se retiró. `/nutricion`
 | **Lugar (admin)**: Cancelar | Vuelve a la lista | `/admin/lugares` | Sí |
 | **Usuarios**: Cancelar / Confirmar cambio de rol | Cancela o cambia el rol | Misma página | Sí |
 | **Mensajes**: enviar correo, marcar como no leído | Abre el correo o marca el mensaje | Misma página o el correo | Sí |
+
+## Suscripción del paciente por transferencia (fase 2)
+
+| BOTÓN | ACCIÓN | DESTINO | ¿PUEDE REGRESAR? |
+|---|---|---|---|
+| **Suscripción**: Solicitar suscripción y pagar por transferencia | Registra la solicitud y muestra los datos de transferencia de demostración | Misma página ✓ (`fase2`, prueba de transferencia) | Sí |
+| **Datos para transferencia**: Copiar (banco, cuenta, RUC…) | Copia el dato al portapapeles | Misma página | Sí |
+| **Suscripción**: Ya transferí: informar comprobante | Va a Mi panel → Pagos | `/mi-panel?tab=pagos` ✓ (`fase2`, prueba de transferencia) | Sí, con Volver |
+| **Pagos**: Informar pago | Reporta el número de comprobante (queda «En revisión») | Misma página ✓ (`fase2`, prueba de transferencia) | Sí |
+| **Admin → Suscripciones**: Marcar pagada | Solo la administradora activa la suscripción | Misma página ✓ (`fase2`, prueba de transferencia; depende de la pantalla de XN1) | Sí |
 
 ## Lo que queda sin prueba automática
 
