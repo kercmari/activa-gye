@@ -48,13 +48,13 @@ test('cada enlace del menú lleva a su página', async ({ page }) => {
 });
 
 test('portada Nutrición: Soy paciente y Soy nutricionista abren el registro con su tipo', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/nutricion');
   await page.getByRole('link', { name: 'Soy paciente', exact: true }).first().click();
   await expect.poll(() => rutaActual(page)).toBe('/registro');
   await expect(page.getByRole('radio', { name: /Soy paciente/ })).toBeChecked();
   await revisarTextos(page);
 
-  await page.goto('/');
+  await page.goto('/nutricion');
   await page.getByRole('link', { name: 'Soy nutricionista', exact: true }).first().click();
   await expect.poll(() => rutaActual(page)).toBe('/registro');
   await expect(page.getByRole('radio', { name: /Soy nutricionista/ })).toBeChecked();
@@ -128,7 +128,7 @@ test('Volver regresa a la página anterior desde deportes y contacto', async ({ 
 });
 
 test('ninguna página principal muestra textos de prueba', async ({ page }) => {
-  for (const ruta of ['/', '/conocenos', '/deportes', '/lugares', '/comparar', '/contacto', '/nutricion', '/privacidad']) {
+  for (const ruta of ['/', '/conocenos', '/deportes', '/lugares', '/comparar', '/contacto', '/nutricion', '/psicologia', '/privacidad']) {
     await page.goto(ruta);
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
@@ -138,7 +138,7 @@ test('ninguna página principal muestra textos de prueba', async ({ page }) => {
 
 test('[landing] sin scroll horizontal a 360 px y el botón de menú está a la vista', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'solo móvil');
-  for (const ruta of ['/', '/lugares', '/deportes', '/contacto']) {
+  for (const ruta of ['/', '/nutricion', '/psicologia', '/lugares', '/deportes', '/contacto']) {
     await page.goto(ruta);
     await expect(page.locator('main')).toBeVisible();
     const ancho = await page.evaluate(() => document.documentElement.scrollWidth);

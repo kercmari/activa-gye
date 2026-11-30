@@ -181,7 +181,7 @@ export default function DeportesPage() {
               Cuéntanos tus medidas y objetivo y recibe una guía orientativa. Un nutricionista puede revisar tu caso.
             </p>
           </div>
-          <LinkButton to="/" variant="primary" size="lg" iconRight={ArrowRight} className="shrink-0">
+          <LinkButton to="/nutricion" variant="primary" size="lg" iconRight={ArrowRight} className="shrink-0">
             Conectar con un nutricionista
           </LinkButton>
         </div>

@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 describe('rutas de inicio', () => {
-  it('/nutricion redirige a / (la portada de Nutrición)', () => {
+  it('/nutricion muestra la página de Nutrición', () => {
     render(
       <MemoryRouter initialEntries={['/nutricion']}>
         <AppRoutes />
@@ -34,5 +34,25 @@ describe('rutas de inicio', () => {
     );
     expect(screen.getByRole('heading', { name: 'Acompañamiento nutricional' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Soy paciente' })).toHaveAttribute('href', '/registro?tipo=paciente');
+  });
+
+  it('/ muestra la portada Vitalidad con los dos servicios', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Vitalidad para tu cuerpo y tu mente' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Nutricionista/ })).toHaveAttribute('href', '/nutricion');
+    expect(screen.getByRole('link', { name: /Psicólogo/ })).toHaveAttribute('href', '/psicologia');
+  });
+
+  it('/psicologia muestra la página de Psicología', () => {
+    render(
+      <MemoryRouter initialEntries={['/psicologia']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Tu bienestar emocional también cuenta' })).toBeInTheDocument();
   });
 });

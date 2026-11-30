@@ -10,6 +10,8 @@ import { RequireAuth, RequireGuest, RequireRole } from './auth/guards';
 import Layout from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
 import HomePage from './pages/HomePage';
+import NutricionPage from './pages/NutricionPage';
+import PsicologiaPage from './pages/PsicologiaPage';
 import ConocenosPage from './pages/ConocenosPage';
 import ContactoPage from './pages/ContactoPage';
 import PrivacidadPage from './pages/PrivacidadPage';
@@ -67,7 +69,8 @@ export function AppRoutes() {
         <Route path="lugares" element={<LugaresPage />} />
         <Route path="lugares/:id" element={<LugarPage />} />
         <Route path="comparar" element={<CompararPage />} />
-        <Route path="nutricion" element={<Navigate to="/" replace />} />
+        <Route path="nutricion" element={<NutricionPage />} />
+        <Route path="psicologia" element={<PsicologiaPage />} />
         <Route path="guia" element={<GuiaPage />} />
 
         <Route element={<RequireGuest />}>
