@@ -201,9 +201,10 @@ test('suscripción por transferencia: solicitud → datos de demostración → c
     await page.goto('/admin/suscripciones');
     const solicitud = page.getByRole('listitem').filter({ hasText: paciente.correo }).first();
     await expect(solicitud).toBeVisible({ timeout: 15_000 });
-    await solicitud.getByRole('button', { name: 'Marcar pagada', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sí, marcar pagada', exact: true }).click();
-    await expect(solicitud).toHaveCount(0);
+    await solicitud.getByRole('button', { name: 'Aprobar', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sí, aprobar', exact: true }).click();
+    // La solicitud sale de pendientes (su fila pasa a «Suscripciones activas», así que no basta con contar la fila).
+    await expect(page.getByRole('listitem').filter({ hasText: paciente.correo }).getByRole('button', { name: 'Aprobar', exact: true })).toHaveCount(0);
     await salir(page);
 
     await ingresar(page, paciente.correo, paciente.clave);

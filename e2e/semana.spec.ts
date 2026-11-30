@@ -80,7 +80,7 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
   });
 });
 
-test('ficha con Diabetes con fase 2 apagada: la semana no se genera sola y solo se avisa, sin botón a la nutricionista', async ({ page }) => {
+test('ficha con Diabetes: recibe su semana gratis (migración 19, sin aviso a la nutricionista)', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Diabetes E2E');
@@ -94,10 +94,10 @@ test('ficha con Diabetes con fase 2 apagada: la semana no se genera sola y solo 
 
     await page.goto('/mi-plan/hoy');
     await page.getByRole('button', { name: 'Generar mi semana gratis', exact: true }).click();
-    await expect(page.getByText('Por tu condición de salud, tu plan lo armará una nutricionista. Te avisaremos cuando esté disponible.')).toBeVisible();
+    // La condición de salud ya no bloquea la semana gratis: se genera el día 1 de 7 y no hay aviso a la nutricionista.
+    await expect(page.getByRole('heading', { name: 'Día 1 de 7' })).toBeVisible();
+    await expect(page.getByText('Por tu condición de salud', { exact: false })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Pedir atención a una nutricionista', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Volver a mi perfil', exact: true })).toHaveAttribute('href', '/perfil');
-    await expect(page.getByRole('heading', { name: /Día \d de 7/ })).toHaveCount(0);
     await salir(page);
   });
 });
