@@ -55,8 +55,9 @@ function Lista({ initial, sectors }: ListaProps) {
     setErrores((prev) => ({ ...prev, [lugar.id]: '' }));
     setGuardando(lugar.id);
     try {
-      await repo.adminSavePlace({ ...lugar, price_from: valor });
-      const actualizado: Place = { ...lugar, price_from: valor };
+      const verificado = new Date().toISOString();
+      await repo.adminSavePlace({ ...lugar, price_from: valor, verified_at: verificado });
+      const actualizado: Place = { ...lugar, price_from: valor, verified_at: verificado };
       setLugares((prev) =>
         prev.flatMap((p) => {
           if (p.id !== lugar.id) return [p];
