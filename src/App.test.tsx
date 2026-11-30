@@ -36,7 +36,8 @@ describe('rutas de inicio', () => {
     expect(screen.getByRole('link', { name: 'Soy paciente' })).toHaveAttribute('href', '/registro?tipo=paciente');
   });
 
-  it('/ muestra la portada Vitalidad con los dos servicios', () => {
+  it('/ muestra la portada Vitalidad con los dos servicios (fase 3 encendida)', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
     render(
       <MemoryRouter initialEntries={['/']}>
         <AppRoutes />
@@ -47,12 +48,33 @@ describe('rutas de inicio', () => {
     expect(screen.getByRole('link', { name: /Psicólogo/ })).toHaveAttribute('href', '/psicologia');
   });
 
-  it('/psicologia muestra la página de Psicología', () => {
+  it('/ con la fase 3 apagada no muestra Psicólogo', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('link', { name: /Psicólogo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Nutricionista/ })).toHaveAttribute('href', '/nutricion');
+  });
+
+  it('/psicologia con la fase 3 encendida muestra la página de Psicología', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
     render(
       <MemoryRouter initialEntries={['/psicologia']}>
         <AppRoutes />
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Tu bienestar emocional también cuenta' })).toBeInTheDocument();
+  });
+
+  it('/psicologia con la fase 3 apagada muestra el candado y no el h1', () => {
+    render(
+      <MemoryRouter initialEntries={['/psicologia']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('fase-3-bloqueada')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Tu bienestar emocional también cuenta' })).not.toBeInTheDocument();
   });
 });

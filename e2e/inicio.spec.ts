@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { ruta } from './helpers';
+import { conCandadoDeFases, fijarFases, ruta } from './helpers';
 
-// Inicio «Vitalidad» (/) → Comenzar → servicios → Psicología (demo) y Nutrición.
-// Pruebas públicas: sin sesión y sin base de datos ni fases.
+// Inicio «Vitalidad» (/) → Comenzar → servicios → Psicología (demo, con la fase 3) y Nutrición.
+// Pruebas públicas: sin sesión. Las que encienden la fase 3 usan el candado y la dejan como estaba.
 
 test('el inicio muestra la portada Vitalidad', async ({ page }) => {
   await page.goto('/');
@@ -15,37 +15,14 @@ test('Comenzar baja a los servicios', async ({ page }) => {
   await expect(page.locator('#servicios')).toBeInViewport();
 });
 
-test('desde el inicio, Psicólogo lleva a Psicología', async ({ page }) => {
+test('con la fase 3 apagada, el inicio no muestra Psicólogo y /psicologia muestra el candado', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Comenzar', exact: true }).click();
-  await page.getByRole('link', { name: 'Psicólogo: ir a Psicología' }).click();
-  await expect.poll(() => ruta(page)).toBe('/psicologia');
-});
+  await expect(page.getByRole('link', { name: 'Psicólogo: ir a Psicología' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Nutricionista: ir a Nutrición' })).toBeVisible();
 
-test('Psicología: video silenciado con su portada y el botón Empezar', async ({ page }) => {
   await page.goto('/psicologia');
-  const video = page.locator('video');
-  await expect(video).toHaveAttribute('src', '/video/psicologia-portada.mp4');
-  await expect(video).toHaveJSProperty('muted', true);
-  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeVisible();
-});
-
-test('Psicología: sin Empezar no hay tarjetas; con Empezar aparecen seis con la etiqueta de demostración', async ({ page }) => {
-  await page.goto('/psicologia');
-  await expect(page.locator('article')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click();
-  await expect(page.locator('article')).toHaveCount(6);
-  await expect(page.getByText('Perfiles de demostración', { exact: true })).toBeVisible();
-});
-
-test('cada psicólogo tiene Contactar y lleva a /contacto', async ({ page }) => {
-  await page.goto('/psicologia');
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click();
-  const primera = page.locator('article').first();
-  const nombre = await primera.getAttribute('aria-label');
-  expect(nombre).toBeTruthy();
-  await primera.getByRole('link', { name: `Contactar a ${nombre}` }).click();
-  await expect.poll(() => ruta(page)).toBe('/contacto');
+  await expect(page.getByTestId('fase-3-bloqueada')).toBeVisible();
+  await expect(page.locator('video')).toHaveCount(0);
 });
 
 test('desde el inicio, Nutricionista lleva a Nutrición', async ({ page }) => {
@@ -53,4 +30,34 @@ test('desde el inicio, Nutricionista lleva a Nutrición', async ({ page }) => {
   await page.getByRole('link', { name: 'Nutricionista: ir a Nutrición' }).click();
   await expect.poll(() => ruta(page)).toBe('/nutricion');
   await expect(page.getByRole('heading', { level: 1, name: 'Acompañamiento nutricional' })).toBeVisible();
+});
+
+test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar → 6 tarjetas → WhatsApp', async ({ page }) => {
+  await conCandadoDeFases(async () => {
+    const antes = await fijarFases(page, { phase3: true });
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Comenzar', exact: true }).click();
+      await page.getByRole('link', { name: 'Psicólogo: ir a Psicología' }).click();
+      await expect.poll(() => ruta(page)).toBe('/psicologia');
+
+      const video = page.locator('video');
+      await expect(video).toHaveAttribute('src', '/video/psicologia-portada.mp4');
+      await expect(video).toHaveJSProperty('muted', true);
+
+      await expect(page.locator('article')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Empezar', exact: true }).click();
+      await expect(page.locator('article')).toHaveCount(6);
+      await expect(page.getByText('Perfiles de demostración', { exact: true })).toBeVisible();
+
+      const primera = page.locator('article').first();
+      const nombre = await primera.getAttribute('aria-label');
+      expect(nombre).toBeTruthy();
+      const whatsapp = primera.getByRole('link', { name: `Contactar a ${nombre} por WhatsApp` });
+      await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+      await expect(whatsapp).toHaveAttribute('target', '_blank');
+    } finally {
+      await fijarFases(page, { phase3: antes.phase3 });
+    }
+  });
 });

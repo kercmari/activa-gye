@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import PhaseGate from '../components/PhaseGate';
 import PsicologoCard from '../components/psicologia/PsicologoCard';
 import { PSICOLOGOS_DEMO } from '../data/psicologos';
 
-/** Página de Psicología (`/psicologia`). Demo: los perfiles son fijos y ficticios. */
+/** Página de Psicología (`/psicologia`), visible solo con la fase 3 encendida. Demo: los perfiles son fijos y ficticios. */
 export default function PsicologiaPage() {
+  return (
+    <PhaseGate phase={3} title="Psicología" back={{ to: '/', label: 'Volver al inicio' }}>
+      <PsicologiaContenido />
+    </PhaseGate>
+  );
+}
+
+function PsicologiaContenido() {
   const [mostrar, setMostrar] = useState(false);
   const listaRef = useRef<HTMLElement | null>(null);
 

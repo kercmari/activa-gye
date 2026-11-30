@@ -30,7 +30,7 @@ Lista de los botones y enlaces de cada página: qué hacen, a dónde llevan y si
 | **Inicio**: tarjeta de deporte | Abre los lugares de ese deporte | `/deportes/:slug` | Sí, con Volver |
 | **Inicio**: Comenzar | Baja a «Elige tu servicio» (`#servicios`) | Misma página ✓ (`inicio.spec.ts`) | Sí |
 | **Inicio**: tarjeta Nutricionista | Abre Nutrición | `/nutricion` ✓ (`inicio.spec.ts`) | Sí, con el menú |
-| **Inicio**: tarjeta Psicólogo | Abre Psicología | `/psicologia` ✓ (`inicio.spec.ts`) | Sí, con el menú |
+| **Inicio**: tarjeta Psicólogo (solo con la fase 3 encendida) | Abre Psicología | `/psicologia` ✓ (`inicio.spec.ts`) | Sí, con el menú |
 | **Inicio**: buscador (Buscar) | Abre los lugares con los filtros | `/lugares?…` | Sí, con Volver ✓ |
 | **Deportes**: tarjeta de deporte | Abre el deporte | `/deportes/:slug` | Sí, con Volver ✓ |
 | **Deporte**: Ver lugares | Abre los lugares del deporte | `/lugares?deporte=…` | Sí, con Volver |
@@ -64,7 +64,7 @@ Lista de los botones y enlaces de cada página: qué hacen, a dónde llevan y si
 | BOTÓN | ACCIÓN | DESTINO | ¿PUEDE REGRESAR? |
 |---|---|---|---|
 | **Psicología**: Empezar | Muestra los psicólogos de demostración | Misma página ✓ (`inicio.spec.ts`) | Sí, con el menú |
-| **Psicología**: Contactar (cada tarjeta) | Abre el contacto | `/contacto` ✓ (`inicio.spec.ts`) | Sí, con el menú |
+| Contactar (psicólogo) → WhatsApp | Abre WhatsApp (`wa.me`) en otra pestaña con un mensaje prellenado; no lleva número | `https://wa.me/?text=…` (pestaña nueva) ✓ (`inicio.spec.ts`) | Sí, la pestaña se cierra |
 | **Psicología**: Volver al inicio | Regresa al inicio | `/` | Sí |
 
 ## Cuenta

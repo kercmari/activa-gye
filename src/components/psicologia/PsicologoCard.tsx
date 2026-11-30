@@ -1,6 +1,6 @@
 import { AtSign, Camera, Globe, Plus } from 'lucide-react';
-import { Link } from 'react-router';
 import type { Psicologo } from '../../data/psicologos';
+import { whatsappLink } from '../../lib/whatsapp';
 
 interface Props {
   psicologo: Psicologo;
@@ -36,14 +36,16 @@ export default function PsicologoCard({ psicologo }: Props) {
   return (
     <article aria-label={nombre} className="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-navy-900/5">
       <div className="relative h-28 bg-gradient-to-br from-sky-100 via-sky-50 to-white">
-        <Link
-          to="/contacto"
-          aria-label={`Contactar a ${nombre}`}
+        <a
+          href={whatsappLink(`Hola, quiero agendar una cita con ${nombre} (psicólogo/a de VITGO).`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Contactar a ${nombre} por WhatsApp`}
           className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-white/90 px-4 py-2 text-sm font-bold text-navy-900 shadow transition-colors hover:bg-white"
         >
           Contactar
           <Plus className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </a>
       </div>
 
       <div className="relative z-10 -mt-12 flex flex-col items-center px-6 pb-6 text-center">
