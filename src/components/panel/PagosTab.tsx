@@ -8,6 +8,7 @@ import Badge, { type BadgeTone } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/Field';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../ui/States';
+import DatosTransferencia from '../plan/DatosTransferencia';
 
 const STATUS: Record<InvoiceStatus, { label: string; tone: BadgeTone }> = {
   pendiente: { label: 'Pendiente', tone: 'orange' },
@@ -111,13 +112,20 @@ function InvoiceRow({ invoice, onReported }: { invoice: Invoice; onReported: (in
       ) : null}
 
       {invoice.status === 'pendiente' && invoice.kind === 'suscripcion_paciente' ? (
-        <p className="mt-4 text-sm text-slate-600">
-          Pendiente de aprobación de la administración. Si ya pagaste, escríbenos desde el pie de página.
-        </p>
+        <div className="mt-4 space-y-4">
+          <p className="text-sm text-slate-600">
+            Pendiente de aprobación de la administración. Transfiere a la cuenta de abajo y escribe el número de comprobante.
+          </p>
+          <DatosTransferencia monto={formatMoney(invoice.amount)} />
+        </div>
       ) : null}
 
-      {invoice.status === 'pendiente' && invoice.kind !== 'suscripcion_paciente' ? (
+      {invoice.status === 'pendiente' ? (
         <ReportForm invoice={invoice} onReported={onReported} />
+      ) : null}
+
+      {invoice.status === 'reportada' && invoice.kind === 'suscripcion_paciente' ? (
+        <p className="mt-2 text-sm text-slate-600">La administradora revisará tu comprobante y activará tu suscripción.</p>
       ) : null}
     </li>
   );

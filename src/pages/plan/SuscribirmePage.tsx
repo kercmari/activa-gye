@@ -10,6 +10,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { subscriptionMailto } from '../../lib/mailto';
+import DatosTransferencia from '../../components/plan/DatosTransferencia';
 
 /** Precio para mostrar: "$40", "$9,50". */
 function formatPrecio(amount: number): string {
@@ -102,8 +103,12 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
         <div role="status" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
           <p className="eyebrow text-brand-orange">Solicitud pendiente</p>
           <p className="mt-2 font-extrabold text-navy-900">Tu solicitud de suscripción está registrada.</p>
-          <p className="mt-2 text-sm text-slate-600">Si aún no enviaste el correo, pulsa el botón de tu plan. La administradora la aprobará al confirmar tu pago.</p>
+          <p className="mt-2 text-sm text-slate-600">Transfiere el valor de tu plan e informa el comprobante. La administradora la aprobará al confirmar tu pago.</p>
+          <div className="mt-4">
+            <LinkButton to="/mi-panel?tab=pagos" variant="blue">Ya transferí: informar comprobante</LinkButton>
+          </div>
         </div>
+        <DatosTransferencia />
         <PlanesPaciente planes={planes} onRetry={onRetry} />
       </div>
     );
@@ -183,9 +188,8 @@ function PlanCard({ plan, adminEmail, fullName, email }: PlanCardProps) {
     } finally {
       setEnviando(false);
     }
-    // El correo se abre aunque la solicitud no se haya registrado: la administradora lo ve igual.
-    window.location.href = subscriptionMailto(adminEmail, { plan: plan.name, price: plan.monthly_price, fullName, email });
   };
+  const correo = subscriptionMailto(adminEmail, { plan: plan.name, price: plan.monthly_price, fullName, email });
 
   const recetas = plan.recipe_quota ?? 0;
   return (
@@ -207,19 +211,25 @@ function PlanCard({ plan, adminEmail, fullName, email }: PlanCardProps) {
       ) : null}
       {error ? (
         <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
-          {`No pudimos registrar tu solicitud: ${error} Se abrió el correo para enviarla igual.`}
+          {`No pudimos registrar tu solicitud: ${error}`}
         </p>
       ) : null}
       {registrada ? (
-        <p role="status" className="mt-4 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          Tu solicitud quedó registrada. Envía el correo y la administradora la aprobará al confirmar tu pago.
-        </p>
-      ) : null}
-      <div className="mt-6">
-        <Button variant="primary" onClick={() => void pedir()} disabled={enviando} className="w-full md:w-auto">
-          {enviando ? 'Registrando…' : 'Contactar por correo para solicitar una suscripción'}
-        </Button>
-      </div>
+        <div className="mt-4 space-y-4">
+          <p role="status" className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
+            Tu solicitud quedó registrada. Transfiere e informa el comprobante; la administradora la aprobará al confirmar tu pago.
+          </p>
+          <DatosTransferencia monto={formatPrecio(plan.monthly_price)} />
+          <LinkButton to="/mi-panel?tab=pagos" variant="blue">Ya transferí: informar comprobante</LinkButton>
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+          <Button variant="primary" onClick={() => void pedir()} disabled={enviando} className="w-full md:w-auto">
+            {enviando ? 'Registrando…' : 'Solicitar suscripción y pagar por transferencia'}
+          </Button>
+          <a href={correo} className="text-sm font-bold text-brand-blue underline">¿Dudas? Escríbenos por correo</a>
+        </div>
+      )}
     </li>
   );
 }

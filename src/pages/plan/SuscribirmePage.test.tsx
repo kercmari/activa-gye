@@ -77,7 +77,7 @@ describe('SuscribirmePage (suscripción por correo y saldo de recetas)', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
   });
 
-  it('sin suscripción muestra el plan y el botón de correo', async () => {
+  it('sin suscripción muestra el plan, el botón de solicitar y el enlace de correo', async () => {
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
     vi.mocked(repo.listPatientPlans).mockResolvedValue([PLAN]);
     renderPage();
@@ -85,30 +85,31 @@ describe('SuscribirmePage (suscripción por correo y saldo de recetas)', () => {
     expect(await screen.findByText('Seguimiento mensual')).toBeInTheDocument();
     expect(screen.getByText('$40 al mes')).toBeInTheDocument();
     expect(screen.getByText('10 recetas de tu nutricionista')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Contactar por correo para solicitar una suscripción' })).toBeInTheDocument();
-    // Nunca datos bancarios ni formulario de transferencia.
-    expect(screen.queryByText(/transferencia/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '¿Dudas? Escríbenos por correo' }).getAttribute('href')).toMatch(/^mailto:admin%40vitgo\.test\?/);
+    // Los datos bancarios aparecen recién al registrar la solicitud.
+    expect(screen.queryByRole('region', { name: 'Datos para transferencia' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('el botón registra la solicitud, abre el mailto y muestra el aviso', async () => {
+  it('el botón registra la solicitud y muestra los datos de transferencia', async () => {
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
     vi.mocked(repo.listPatientPlans).mockResolvedValue([PLAN]);
     vi.mocked(repo.choosePatientPlan).mockResolvedValue({} as never);
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Contactar por correo para solicitar una suscripción' }));
+    await user.click(await screen.findByRole('button', { name: 'Solicitar suscripción y pagar por transferencia' }));
 
     await waitFor(() => expect(repo.choosePatientPlan).toHaveBeenCalledWith('plan-seg'));
     expect(await screen.findByText(/Tu solicitud quedó registrada/)).toBeInTheDocument();
-    const href = window.location.href;
-    expect(href.startsWith('mailto:admin%40vitgo.test?')).toBe(true);
-    expect(decodeURIComponent(href)).toContain('subject=Solicitud de suscripción Seguimiento mensual');
-    expect(decodeURIComponent(href)).toContain('Nombre: Ana Pérez');
+    expect(screen.getByRole('region', { name: 'Datos para transferencia' })).toHaveTextContent('Banco Guayaquil');
+    expect(screen.getByText('Transfiere $40 a esta cuenta')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ya transferí: informar comprobante' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(window.location.href).toBe('');
   });
 
-  it('si la solicitud falla, el correo se abre igual y se muestra el error', async () => {
+  it('si la solicitud falla se muestra el error y no los datos de pago', async () => {
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
     vi.mocked(repo.listPatientPlans).mockResolvedValue([PLAN]);
     const fallo = new Error('Sin conexión');
@@ -117,10 +118,10 @@ describe('SuscribirmePage (suscripción por correo y saldo de recetas)', () => {
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Contactar por correo para solicitar una suscripción' }));
+    await user.click(await screen.findByRole('button', { name: 'Solicitar suscripción y pagar por transferencia' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
-    expect(window.location.href.startsWith('mailto:')).toBe(true);
+    expect(screen.queryByRole('region', { name: 'Datos para transferencia' })).toBeNull();
   });
 
   it('con la fase 2 apagada solo muestra el candado con salida, sin cabecera ni datos', () => {
@@ -142,7 +143,7 @@ describe('SuscribirmePage (suscripción por correo y saldo de recetas)', () => {
     renderPage();
 
     expect(await screen.findByText(/Te quedan 7 de 10 recetas/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Contactar por correo para solicitar una suscripción' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia' })).toBeInTheDocument();
   });
 
   it('error al cargar muestra Reintentar y vuelve a cargar', async () => {

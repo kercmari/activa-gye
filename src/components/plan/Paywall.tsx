@@ -17,7 +17,7 @@ export default function Paywall({ phase2On }: { phase2On: boolean }) {
         <Lock className="h-5 w-5" aria-hidden="true" />
       </span>
       <h3 className="display mt-4 text-2xl text-white">Tu semana gratis termina en el Día 7.</h3>
-      <p className="mt-2 text-slate-300">Suscríbete para que una nutricionista siga tu plan.</p>
+      <p className="mt-2 text-slate-300">Suscríbete para que una nutricionista siga tu plan y se desbloqueen los días de tu calendario. Pagas por transferencia y la administradora activa tu suscripción.</p>
       <div className="mt-6">
         <LinkButton to="/mi-plan/suscripcion" variant="primary">Suscribirme</LinkButton>
       </div>

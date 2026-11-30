@@ -75,7 +75,7 @@ describe('PagosTab', () => {
     expect(await screen.findByText('Pendiente por pagar: $12,25')).toBeInTheDocument();
   });
 
-  it('la factura de suscripción no muestra el formulario de transferencia', async () => {
+  it('la factura de suscripción muestra los datos de transferencia y el formulario de comprobante', async () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([
       invoice('s1', 40, 'pendiente', { kind: 'suscripcion_paciente', concept: 'Suscripción mensual' }),
     ]);
@@ -83,8 +83,9 @@ describe('PagosTab', () => {
 
     expect(await screen.findByText('Suscripción mensual')).toBeInTheDocument();
     expect(screen.getByText(/Pendiente de aprobación de la administración/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /informar pago/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/comprobante/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Datos para transferencia' })).toHaveTextContent('Banco Guayaquil');
+    expect(screen.getByRole('button', { name: /informar pago/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/comprobante/i)).toBeInTheDocument();
     // Sin facturas de la nutricionista no se da la instrucción de transferencia a la nutricionista.
     expect(screen.queryByText(/Paga por transferencia a tu nutricionista/)).not.toBeInTheDocument();
   });
