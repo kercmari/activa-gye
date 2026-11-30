@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePhase } from '../auth/SettingsContext';
 import HomePage from './HomePage';
+
+vi.mock('../auth/SettingsContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../auth/SettingsContext')>()),
+  usePhase: vi.fn(),
+}));
 
 function renderPage() {
   return render(
@@ -13,6 +19,7 @@ function renderPage() {
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  vi.mocked(usePhase).mockReturnValue(true);
 });
 
 describe('HomePage (/)', () => {
@@ -32,9 +39,24 @@ describe('HomePage (/)', () => {
     expect(destinos).toEqual([document.getElementById('servicios')]);
   });
 
-  it('las dos tarjetas enlazan a /nutricion y /psicologia', () => {
+  it('con la fase 3 encendida, las dos tarjetas enlazan a /nutricion y /psicologia', () => {
     renderPage();
     expect(screen.getByRole('link', { name: 'Nutricionista: ir a Nutrición' })).toHaveAttribute('href', '/nutricion');
     expect(screen.getByRole('link', { name: 'Psicólogo: ir a Psicología' })).toHaveAttribute('href', '/psicologia');
+    expect(screen.getByText(/nutricionistas y psicólogos/)).toBeInTheDocument();
+  });
+
+  it('con la fase 3 apagada no hay tarjeta de Psicólogo: solo Nutricionista, centrada en una columna', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    const { container } = renderPage();
+    expect(screen.queryByRole('link', { name: 'Psicólogo: ir a Psicología' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Psicolog/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nutricionista: ir a Nutrición' })).toHaveAttribute('href', '/nutricion');
+    expect(screen.getByRole('heading', { name: 'Elige tu servicio' })).toBeInTheDocument();
+    const grid = screen.getByRole('link', { name: 'Nutricionista: ir a Nutrición' }).parentElement;
+    expect(grid).toHaveClass('max-w-md');
+    expect(grid).not.toHaveClass('md:grid-cols-2');
+    expect(container.textContent).not.toMatch(/psicólogos/);
+    expect(screen.getByText('Acompañamiento de nutricionistas para que vivas con más energía y bienestar.')).toBeInTheDocument();
   });
 });

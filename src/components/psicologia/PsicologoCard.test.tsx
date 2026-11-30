@@ -28,14 +28,19 @@ describe('PsicologoCard', () => {
     expect(screen.getByText('Calificación')).toBeInTheDocument();
   });
 
-  it('el enlace Contactar lleva a /contacto con aria-label', () => {
+  it('Contactar abre WhatsApp (wa.me) en una pestaña nueva con el nombre en el mensaje', () => {
     render(
       <MemoryRouter>
         <PsicologoCard psicologo={psicologo} />
       </MemoryRouter>,
     );
-    const link = screen.getByRole('link', { name: 'Contactar a Valeria Mendoza' });
-    expect(link).toHaveAttribute('href', '/contacto');
+    const link = screen.getByRole('link', { name: 'Contactar a Valeria Mendoza por WhatsApp' });
+    const href = link.getAttribute('href') ?? '';
+    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(href).toContain(encodeURIComponent('Valeria Mendoza'));
+    expect(href).not.toMatch(/wa\.me\/\d/);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('muestra las iniciales del avatar', () => {

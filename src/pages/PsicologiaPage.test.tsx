@@ -1,10 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePhase } from '../auth/SettingsContext';
 import PsicologiaPage from './PsicologiaPage';
+
+vi.mock('../auth/SettingsContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../auth/SettingsContext')>()),
+  usePhase: vi.fn(),
+}));
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  vi.mocked(usePhase).mockReturnValue(true);
 });
 
 function renderPage() {
@@ -16,6 +23,15 @@ function renderPage() {
 }
 
 describe('PsicologiaPage (/psicologia)', () => {
+  it('con la fase 3 apagada muestra el candado con salida al inicio y no el video', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    const { container } = renderPage();
+    expect(screen.getByTestId('fase-3-bloqueada')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
+    expect(container.querySelector('video')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Tu bienestar emocional también cuenta' })).not.toBeInTheDocument();
+  });
+
   it('muestra el video silenciado con su fuente', () => {
     const { container } = renderPage();
     const video = container.querySelector('video');

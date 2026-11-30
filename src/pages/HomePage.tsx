@@ -1,5 +1,6 @@
 import { Apple, ArrowDown, Brain } from 'lucide-react';
 import { Link } from 'react-router';
+import { usePhase } from '../auth/SettingsContext';
 import { Button } from '../components/ui/Button';
 
 const SERVICIOS = [
@@ -21,8 +22,11 @@ const SERVICIOS = [
   },
 ];
 
-/** Inicio (`/`): portada «Vitalidad» y elección de servicio (Nutricionista o Psicólogo). */
+/** Inicio (`/`): portada «Vitalidad» y elección de servicio (Nutricionista, y Psicólogo con la fase 3 encendida). */
 export default function HomePage() {
+  const psicologiaActiva = usePhase(3);
+  const servicios = psicologiaActiva ? SERVICIOS : SERVICIOS.filter((servicio) => servicio.to !== '/psicologia');
+
   function bajarAServicios() {
     document.getElementById('servicios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -37,7 +41,9 @@ export default function HomePage() {
           <p className="eyebrow !text-brand-blue">VITGO</p>
           <h1 className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Vitalidad para tu cuerpo y tu mente</h1>
           <p className="mt-6 max-w-xl text-lg text-slate-300">
-            Acompañamiento de nutricionistas y psicólogos para que vivas con más energía y bienestar.
+            {psicologiaActiva
+              ? 'Acompañamiento de nutricionistas y psicólogos para que vivas con más energía y bienestar.'
+              : 'Acompañamiento de nutricionistas para que vivas con más energía y bienestar.'}
           </p>
           <div className="mt-8">
             <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={bajarAServicios}>
@@ -50,8 +56,8 @@ export default function HomePage() {
       {/* b. Elegir servicio */}
       <section id="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
         <h2 className="display text-3xl text-navy-900">Elige tu servicio</h2>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {SERVICIOS.map((servicio) => {
+        <div className={psicologiaActiva ? 'mt-8 grid gap-6 md:grid-cols-2' : 'mx-auto mt-8 grid max-w-md gap-6'}>
+          {servicios.map((servicio) => {
             const Icon = servicio.icon;
             return (
               <Link
