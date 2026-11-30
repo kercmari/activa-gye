@@ -276,6 +276,7 @@ function filaAdmin(s: SubRow, aud: Audience, facturas: Invoice[]): AdminSubscrip
     full_name: u.profile.full_name, email: u.email, plan_name: plan.name,
     amount: factura?.amount ?? plan.monthly_price, status: s.status, created_at: s.created_at,
     period_end: s.current_period_end, recipes_left: aud === 'paciente' ? s.recipes_left : null,
+    payment_reference: factura?.payment_reference ?? null, invoice_status: factura?.status ?? 'pendiente',
   };
 }
 

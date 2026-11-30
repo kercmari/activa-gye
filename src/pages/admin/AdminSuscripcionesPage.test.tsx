@@ -49,6 +49,22 @@ const PENDIENTE = {
   created_at: '2026-11-20T15:00:00Z',
   period_end: null,
   recipes_left: null,
+  payment_reference: null,
+  invoice_status: 'pendiente' as const,
+};
+
+const REPORTADA = {
+  ...PENDIENTE,
+  invoice_id: 'f-3',
+  subscription_id: 's-3',
+  audience: 'paciente' as const,
+  user_id: 'u-3',
+  full_name: 'Marta Vera',
+  email: 'marta@correo.test',
+  plan_name: 'Seguimiento mensual',
+  amount: 40,
+  payment_reference: 'TRF-123',
+  invoice_status: 'reportada' as const,
 };
 
 const ACTIVA = {
@@ -64,6 +80,8 @@ const ACTIVA = {
   created_at: '2026-11-01T15:00:00Z',
   period_end: '2026-12-15T00:00:00Z',
   recipes_left: 7,
+  payment_reference: 'TRF-999',
+  invoice_status: 'pagada' as const,
 };
 
 beforeEach(() => {
@@ -155,6 +173,36 @@ describe('AdminSuscripcionesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Aprobar' }));
     await user.click(screen.getByRole('button', { name: 'Sí, aprobar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Factura ya pagada');
+  });
+});
+
+describe('AdminSuscripcionesPage · estado del pago', () => {
+  it('una solicitud esperando pago muestra «Esperando pago» y no muestra comprobante', async () => {
+    renderPage();
+    const fila = (await screen.findByText('Ana Pérez')).closest('li') as HTMLElement;
+    expect(within(fila).getByText('Esperando pago')).toBeInTheDocument();
+    expect(within(fila).queryByText('En revisión')).not.toBeInTheDocument();
+    expect(within(fila).queryByText(/Comprobante:/)).not.toBeInTheDocument();
+  });
+
+  it('una solicitud reportada muestra «En revisión» y el comprobante', async () => {
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [REPORTADA], active: [] });
+    renderPage();
+    const fila = (await screen.findByText('Marta Vera')).closest('li') as HTMLElement;
+    expect(within(fila).getByText('En revisión')).toBeInTheDocument();
+    expect(within(fila).queryByText('Esperando pago')).not.toBeInTheDocument();
+    expect(within(fila).getByText('TRF-123')).toBeInTheDocument();
+    expect(within(fila).getByText(/Comprobante:/)).toBeInTheDocument();
+  });
+
+  it('el botón Aprobar sigue disponible en una solicitud reportada', async () => {
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [REPORTADA], active: [] });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Marta Vera');
+    await user.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, aprobar' }));
+    await waitFor(() => expect(h.repo.markInvoicePaid).toHaveBeenCalledWith('f-3'));
   });
 });
 

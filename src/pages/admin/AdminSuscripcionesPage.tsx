@@ -19,6 +19,25 @@ function formatMoney(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
+/** Estado del pago de una solicitud pendiente: esperando la transferencia o ya informada. */
+function EstadoPago({ row }: { row: AdminSubscriptionRow }) {
+  if (row.invoice_status === 'reportada') {
+    return (
+      <div className="mt-3">
+        <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-extrabold text-blue-800">En revisión</span>
+        {row.payment_reference ? (
+          <p className="mt-2 text-sm text-navy-900">Comprobante: <strong className="break-all">{row.payment_reference}</strong></p>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3">
+      <span className="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-800">Esperando pago</span>
+    </div>
+  );
+}
+
 /** Quién, plan, precio y fecha de una solicitud o suscripción. */
 function Datos({ row }: { row: AdminSubscriptionRow }) {
   return (
@@ -94,6 +113,7 @@ export default function AdminSuscripcionesPage() {
                   <li key={row.invoice_id} className="min-w-0 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
                     <Datos row={row} />
                     <p className="mt-2 text-xs text-slate-500">Solicitada el {formatDate(row.created_at)}</p>
+                    <EstadoPago row={row} />
                     <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                       <a
                         href={contactMailto(row.email, 'Tu suscripción VITGO')}

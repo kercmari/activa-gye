@@ -556,6 +556,10 @@ export interface AdminSubscriptionRow {
   period_end: string | null;
   /** null para nutricionistas. */
   recipes_left: number | null;
+  /** Comprobante que informó quien paga (null si aún no lo informó). */
+  payment_reference: string | null;
+  /** Estado de la factura de esta solicitud o suscripción. */
+  invoice_status: InvoiceStatus;
 }
 export interface AdminSubscriptionsOverview {
   pending: AdminSubscriptionRow[];

@@ -107,7 +107,13 @@ interface AdminSubscriptionJson extends Omit<AdminSubscriptionRow, 'amount' | 'r
 }
 
 function toAdminRow(r: AdminSubscriptionJson): AdminSubscriptionRow {
-  return { ...r, amount: toNum(r.amount) ?? 0, recipes_left: toNum(r.recipes_left) };
+  return {
+    ...r,
+    amount: toNum(r.amount) ?? 0,
+    recipes_left: toNum(r.recipes_left),
+    payment_reference: r.payment_reference ?? null,
+    invoice_status: r.invoice_status ?? 'pendiente',
+  };
 }
 
 async function adminSubscriptionsOverview(): Promise<AdminSubscriptionsOverview> {
