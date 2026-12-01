@@ -26,6 +26,7 @@ function chain(result: unknown) {
 const sb = vi.hoisted(() => ({
   rpc: vi.fn(),
   from: vi.fn(),
+  storage: { from: vi.fn() },
   auth: { getSession: vi.fn() },
 }));
 
@@ -42,6 +43,9 @@ const {
   listPlans,
   adminListSubscriptions,
   saveReview,
+  uploadReceipt,
+  reportSubscriptionReceipt,
+  getReceiptUrl,
 } = planPart as Required<
   Pick<
     typeof planPart,
@@ -53,6 +57,9 @@ const {
     | 'listPlans'
     | 'adminListSubscriptions'
     | 'saveReview'
+    | 'uploadReceipt'
+    | 'reportSubscriptionReceipt'
+    | 'getReceiptUrl'
   >
 >;
 
@@ -241,5 +248,72 @@ describe('saveReview', () => {
       { onConflict: 'target_type,target_id,author_id' },
     );
     expect(r.stars).toBe(5);
+  });
+});
+
+/* ------------------------------------------------------------------ comprobantes de suscripción */
+
+describe('comprobantes de suscripción', () => {
+  const archivo = (type: string, size = 1024) => new File([new Uint8Array(size)], 'c', { type });
+  const upload = vi.fn();
+  const createSignedUrl = vi.fn();
+
+  beforeEach(() => {
+    sb.storage.from.mockReturnValue({ upload, createSignedUrl });
+    sb.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'pac-1' } } }, error: null });
+    upload.mockResolvedValue({ data: { path: 'x' }, error: null });
+  });
+
+  it('uploadReceipt valida antes de subir: tipo no permitido no llama a storage', async () => {
+    await expect(uploadReceipt('inv-1', archivo('text/plain'))).rejects.toMatchObject({ code: 'COMPROBANTE_TIPO' });
+    expect(sb.storage.from).not.toHaveBeenCalled();
+  });
+
+  it('uploadReceipt rechaza más de 5 MB con COMPROBANTE_GRANDE sin llamar a storage', async () => {
+    await expect(uploadReceipt('inv-1', archivo('image/png', 5 * 1024 * 1024 + 1))).rejects.toMatchObject({
+      code: 'COMPROBANTE_GRANDE',
+    });
+    expect(sb.storage.from).not.toHaveBeenCalled();
+  });
+
+  it('uploadReceipt sube a comprobantes/<uid>/<invoiceId>.<ext> con upsert y devuelve la ruta', async () => {
+    const ruta = await uploadReceipt('inv-1', archivo('application/pdf'));
+
+    expect(sb.storage.from).toHaveBeenCalledWith('comprobantes');
+    expect(upload).toHaveBeenCalledWith('pac-1/inv-1.pdf', expect.any(File), {
+      upsert: true,
+      contentType: 'application/pdf',
+    });
+    expect(ruta).toBe('pac-1/inv-1.pdf');
+  });
+
+  it('uploadReceipt usa jpg para image/jpeg', async () => {
+    expect(await uploadReceipt('inv-2', archivo('image/jpeg'))).toBe('pac-1/inv-2.jpg');
+  });
+
+  it('reportSubscriptionReceipt llama la RPC con p_invoice, p_reference y p_path', async () => {
+    sb.rpc.mockResolvedValue({ data: null, error: null });
+
+    await reportSubscriptionReceipt('inv-1', 'TRX-123456', 'pac-1/inv-1.pdf');
+
+    expect(sb.rpc).toHaveBeenCalledWith('report_subscription_receipt', {
+      p_invoice: 'inv-1',
+      p_reference: 'TRX-123456',
+      p_path: 'pac-1/inv-1.pdf',
+    });
+  });
+
+  it('reportSubscriptionReceipt traduce el error de la RPC', async () => {
+    sb.rpc.mockResolvedValue({ data: null, error: { message: 'COMPROBANTE_NUMERO' } });
+    await expect(reportSubscriptionReceipt('inv-1', 'x', 'pac-1/inv-1.pdf')).rejects.toMatchObject({
+      code: 'COMPROBANTE_NUMERO',
+    });
+  });
+
+  it('getReceiptUrl pide un enlace firmado de 600 segundos', async () => {
+    createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://x/firmado' }, error: null });
+
+    expect(await getReceiptUrl('pac-1/inv-1.pdf')).toBe('https://x/firmado');
+    expect(createSignedUrl).toHaveBeenCalledWith('pac-1/inv-1.pdf', 600);
   });
 });

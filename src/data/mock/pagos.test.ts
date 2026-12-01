@@ -1,0 +1,201 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { CareRequest, Invoice, Profile, Repo, Role } from '../types';
+import { AppError } from '../types';
+import { accountsPart } from './accounts';
+import { readTable, writeTable, setSessionUserId, type StoredUser } from './store';
+import { COMPROBANTE_MAX } from '../../lib/comprobante';
+
+// Pagos con planes, nutricionista elegido y comprobante (simulador).
+const repo = accountsPart as Repo;
+const PASADO = '2026-11-01T10:00:00.000Z';
+
+function perfil(id: string, role: Role, nombre: string): Profile {
+  const ahora = new Date().toISOString();
+  return {
+    id, full_name: nombre, birth_date: null, sex: null, phone: null, sector_id: null, goal: null,
+    activity_level: null, role, created_at: ahora, updated_at: ahora,
+  };
+}
+
+const USUARIOS: StoredUser[] = [
+  { id: 'adm', email: 'admin@t.test', password_hash: 'x', profile: perfil('adm', 'admin', 'Administración') },
+  { id: 'nut', email: 'nut@t.test', password_hash: 'x', profile: perfil('nut', 'nutricionista', 'Nutri con cupo') },
+  { id: 'nut-lleno', email: 'lleno@t.test', password_hash: 'x', profile: perfil('nut-lleno', 'nutricionista', 'Nutri llena') },
+  { id: 'pac', email: 'pac@t.test', password_hash: 'x', profile: perfil('pac', 'usuario', 'Paciente') },
+  { id: 'pac2', email: 'pac2@t.test', password_hash: 'x', profile: perfil('pac2', 'usuario', 'Paciente dos') },
+];
+
+const como = (id: string) => setSessionUserId(id);
+
+/** Tres pacientes aceptados: con el plan gratis (cupo 3) la nutricionista queda llena. */
+function llenarCupo(nutriId: string): void {
+  const filas = ['x1', 'x2', 'x3'].map((p, i) => ({
+    id: `c-${nutriId}-${i}`, patient_id: `${p}-${nutriId}`, nutritionist_id: nutriId, status: 'aceptada',
+    message: null, created_at: PASADO, accepted_at: PASADO, closed_at: null, origin: 'plataforma',
+  }));
+  writeTable('care_requests', [...readTable<CareRequest>('care_requests'), ...(filas as CareRequest[])]);
+}
+
+async function codigo(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return 'OK';
+  } catch (e) {
+    return e instanceof AppError ? e.code : `NO_APP_ERROR: ${String(e)}`;
+  }
+}
+
+const archivo = (type: string, size = 1024, nombre = 'comprobante') =>
+  new File([new Uint8Array(size)], nombre, { type });
+
+/** Elige plan avanzado y devuelve la factura pendiente. */
+async function elegirPlan(nutriId: string | null): Promise<Invoice> {
+  como('pac');
+  const planes = await repo.listPatientPlans();
+  return repo.choosePatientPlan(planes[1].id, nutriId);
+}
+
+/** Paciente sube un comprobante válido e informa el número. */
+async function informar(factura: Invoice): Promise<string> {
+  como('pac');
+  const ruta = await repo.uploadReceipt(factura.id, archivo('application/pdf'));
+  await repo.reportSubscriptionReceipt(factura.id, 'TRX-2026-0001', ruta);
+  return ruta;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  writeTable('users', USUARIOS);
+  llenarCupo('nut-lleno');
+});
+
+describe('nutricionistas con cupo', () => {
+  it('lista solo a la nutricionista con cupo libre', async () => {
+    como('pac');
+    const lista = await repo.listAvailableNutritionists();
+    expect(lista.map((n) => n.id)).toEqual(['nut']);
+    expect(lista[0]).toMatchObject({ full_name: 'Nutri con cupo', free_slots: 3, avatar_url: null });
+  });
+
+  it('elegir una nutricionista llena → NUTRI_NO_DISPONIBLE', async () => {
+    expect(await codigo(elegirPlan('nut-lleno'))).toBe('NUTRI_NO_DISPONIBLE');
+  });
+
+  it('elegir a un usuario que no es nutricionista → NUTRI_NO_DISPONIBLE', async () => {
+    expect(await codigo(elegirPlan('pac2'))).toBe('NUTRI_NO_DISPONIBLE');
+  });
+
+  it('elegir nutricionista con cupo guarda el elegido en la suscripción pendiente', async () => {
+    await elegirPlan('nut');
+    como('pac');
+    const sub = await repo.getMyPatientSubscription();
+    expect(sub?.status).toBe('pendiente');
+    expect(sub).toMatchObject({ nutritionist_id: 'nut', nutritionist_name: 'Nutri con cupo' });
+  });
+
+  it('sin nutricionista (VITGO asigna) la deja en null', async () => {
+    await elegirPlan(null);
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({ nutritionist_id: null, nutritionist_name: null });
+  });
+});
+
+describe('comprobante', () => {
+  it('rechaza un tipo no permitido sin guardar nada', async () => {
+    const factura = await elegirPlan(null);
+    como('pac');
+    expect(await codigo(repo.uploadReceipt(factura.id, archivo('text/plain')))).toBe('COMPROBANTE_TIPO');
+  });
+
+  it('rechaza más de 5 MB', async () => {
+    const factura = await elegirPlan(null);
+    como('pac');
+    expect(await codigo(repo.uploadReceipt(factura.id, archivo('image/png', COMPROBANTE_MAX + 1)))).toBe('COMPROBANTE_GRANDE');
+  });
+
+  it('sube en la carpeta propia y devuelve la ruta con la extensión del tipo', async () => {
+    const factura = await elegirPlan(null);
+    como('pac');
+    expect(await repo.uploadReceipt(factura.id, archivo('image/webp'))).toBe(`pac/${factura.id}.webp`);
+  });
+
+  it('informar con ruta ajena → COMPROBANTE_RUTA', async () => {
+    const factura = await elegirPlan(null);
+    como('pac');
+    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, 'TRX-2026', `pac2/${factura.id}.pdf`))).toBe('COMPROBANTE_RUTA');
+  });
+
+  it('informar con número corto → COMPROBANTE_NUMERO', async () => {
+    const factura = await elegirPlan(null);
+    como('pac');
+    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, '12', `pac/${factura.id}.pdf`))).toBe('COMPROBANTE_NUMERO');
+  });
+
+  it('informar deja la factura reportada con número y ruta', async () => {
+    const factura = await elegirPlan(null);
+    const ruta = await informar(factura);
+    como('adm');
+    const admin = (await repo.adminSubscriptionsOverview()).pending.find((f) => f.invoice_id === factura.id);
+    expect(admin).toMatchObject({ invoice_status: 'reportada', payment_reference: 'TRX-2026-0001', receipt_path: ruta });
+  });
+
+  it('un paciente no puede informar la factura de otro', async () => {
+    const factura = await elegirPlan(null);
+    como('pac2');
+    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, 'TRX-2026', `pac2/${factura.id}.pdf`))).toBe('NO_PERMITIDO');
+  });
+
+  it('solo el dueño o el admin obtiene el enlace; la nutricionista no', async () => {
+    const factura = await elegirPlan(null);
+    const ruta = await informar(factura);
+    como('pac2');
+    expect(await codigo(repo.getReceiptUrl(ruta))).toBe('NO_PERMITIDO');
+    como('nut');
+    expect(await codigo(repo.getReceiptUrl(ruta))).toBe('NO_PERMITIDO');
+  });
+});
+
+describe('aprobación con nutricionista elegida', () => {
+  it('asigna a la elegida y deja una sola aceptada', async () => {
+    const factura = await elegirPlan('nut');
+    await informar(factura);
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    como('pac');
+    const filas = readTable<CareRequest>('care_requests').filter((c) => c.patient_id === 'pac');
+    expect(filas.filter((c) => c.status === 'aceptada')).toEqual([
+      expect.objectContaining({ nutritionist_id: 'nut', status: 'aceptada' }),
+    ]);
+    expect(filas.filter((c) => c.status === 'abierta')).toHaveLength(0);
+  });
+
+  it('sin nutricionista elegida deja una solicitud abierta', async () => {
+    const factura = await elegirPlan(null);
+    await informar(factura);
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    const filas = readTable<CareRequest>('care_requests').filter((c) => c.patient_id === 'pac');
+    expect(filas).toEqual([expect.objectContaining({ status: 'abierta', nutritionist_id: null })]);
+  });
+
+  it('si la elegida ya no tiene cupo al aprobar, queda una solicitud abierta', async () => {
+    const factura = await elegirPlan('nut');
+    await informar(factura);
+    llenarCupo('nut');
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    const filas = readTable<CareRequest>('care_requests').filter((c) => c.patient_id === 'pac');
+    expect(filas).toEqual([expect.objectContaining({ status: 'abierta', nutritionist_id: null })]);
+  });
+
+  it('el admin ve el nombre de la nutricionista elegida y el comprobante', async () => {
+    const factura = await elegirPlan('nut');
+    const ruta = await informar(factura);
+    como('adm');
+    const fila = (await repo.adminSubscriptionsOverview()).pending.find((f) => f.invoice_id === factura.id);
+    expect(fila).toMatchObject({ nutritionist_name: 'Nutri con cupo', receipt_path: ruta });
+  });
+});

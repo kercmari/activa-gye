@@ -16,8 +16,9 @@ import type {
   SubscriptionPlanInput,
 } from '../types';
 import { AppError } from '../types';
+import { EXTENSION_COMPROBANTE, validarComprobante } from '../../lib/comprobante';
 import { supabase } from './client';
-import { toAppError, unwrap } from './errors';
+import { MENSAJES, toAppError, unwrap } from './errors';
 
 const DIA_REPETIDO = 'Ya hay un plan para ese día.';
 
@@ -327,6 +328,54 @@ async function adminListSubscriptions(): Promise<Subscription[]> {
   return rows.map(toAdminSubscription);
 }
 
+/* ------------------------------------------------------------------ comprobantes de suscripción (paciente) */
+
+const BUCKET_COMPROBANTES = 'comprobantes';
+const COMPROBANTE_URL_SECONDS = 600;
+const SIN_SESION_COMPROBANTE = 'Inicia sesión para continuar.';
+
+/** Id del usuario con sesión o SIN_SESION (la ruta del comprobante empieza con él). */
+async function uidComprobante(): Promise<string> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw toAppError(error);
+  const id = data.session?.user.id;
+  if (!id) throw new AppError('SIN_SESION', SIN_SESION_COMPROBANTE);
+  return id;
+}
+
+/** Sube el comprobante a comprobantes/<uid>/<invoiceId>.<ext> (reemplaza) y devuelve la ruta. */
+async function uploadReceipt(invoiceId: string, file: File): Promise<string> {
+  const error = validarComprobante(file);
+  if (error) throw new AppError(error, MENSAJES[error]);
+  const uid = await uidComprobante();
+  const ext = EXTENSION_COMPROBANTE[file.type];
+  const path = `${uid}/${invoiceId}.${ext}`;
+  const res = await supabase.storage
+    .from(BUCKET_COMPROBANTES)
+    .upload(path, file, { upsert: true, contentType: file.type });
+  if (res.error) throw toAppError(res.error);
+  return path;
+}
+
+async function reportSubscriptionReceipt(invoiceId: string, reference: string, path: string): Promise<void> {
+  unwrap(
+    await supabase.rpc('report_subscription_receipt', {
+      p_invoice: invoiceId,
+      p_reference: reference,
+      p_path: path,
+    }),
+  );
+}
+
+/** Enlace firmado de 10 minutos. Solo lo ve el dueño del archivo o un admin. */
+async function getReceiptUrl(path: string): Promise<string> {
+  const res = await supabase.storage
+    .from(BUCKET_COMPROBANTES)
+    .createSignedUrl(path, COMPROBANTE_URL_SECONDS);
+  if (res.error) throw toAppError(res.error);
+  return res.data.signedUrl;
+}
+
 /* ------------------------------------------------------------------ reseñas */
 
 async function listReviews(target: ReviewTarget, targetId: string): Promise<Review[]> {
@@ -392,4 +441,7 @@ export const planPart: Partial<Repo> = {
   getRating,
   saveReview,
   deleteMyReview,
+  uploadReceipt,
+  reportSubscriptionReceipt,
+  getReceiptUrl,
 };

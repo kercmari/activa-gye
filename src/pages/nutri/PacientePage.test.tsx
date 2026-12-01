@@ -63,7 +63,7 @@ const SEGUIMIENTO: Followup = {
 
 const FACTURA: Invoice = {
   id: 'inv1', payer_id: 'u1', payee_id: 'n1', kind: 'consulta', subscription_id: null,
-  concept: 'Consulta de seguimiento', amount: 25, status: 'pendiente', payment_reference: null,
+  concept: 'Consulta de seguimiento', amount: 25, status: 'pendiente', payment_reference: null, receipt_path: null,
   reported_at: null, paid_at: null, created_at: '2026-02-11T10:00:00Z',
 };
 

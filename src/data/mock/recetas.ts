@@ -8,12 +8,13 @@
  */
 import type {
   AdminSubscriptionRow, AdminSubscriptionsOverview, AppSettings, CareRequest, ContactSettingsInput,
-  Invoice, NutriAddPatientResult, NutriLimits, PatientSubscription, PlanDay, PlanDayInput,
+  Invoice, NutriAddPatientResult, NutriLimits, NutritionistOption, PatientSubscription, PlanDay, PlanDayInput,
   Prescription, PrescriptionInput, RecipeBalance, Repo, Role, Subscription, SubscriptionPlan,
   SubscriptionStatus,
 } from '../types';
 import { AppError } from '../types';
 import { readTable, writeTable, currentUser, wait, type StoredUser } from './store';
+import { EXTENSION_COMPROBANTE, validarComprobante } from '../../lib/comprobante';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GYE_MS = 5 * 60 * 60 * 1000; // Guayaquil: UTC-5, sin horario de verano
@@ -41,6 +42,8 @@ type PlanRow = SubscriptionPlan & { audience: Audience };
 type SubRow = {
   id: string; user_id: string; plan_id: string; status: SubscriptionStatus;
   current_period_end: string | null; created_at: string; recipes_left: number;
+  /** Solo suscripciones de paciente: la nutricionista elegida (null = VITGO asigna). */
+  nutritionist_id?: string | null;
 };
 
 const MSG = {
@@ -127,17 +130,33 @@ const SEED_PLANS: PlanRow[] = [
     features: ['Hasta 50 pacientes activos', 'Registros sin límite diario', 'Calendario y recetas'],
   },
   {
-    id: 'plan-paciente', audience: 'paciente', name: 'Seguimiento mensual', monthly_price: 40, patient_quota: 1,
-    active: true, sort: 3, daily_record_limit: null, recipe_quota: 10,
-    features: ['10 recetas al mes de tu nutricionista', 'Calendario con tus días', 'Pago por transferencia'],
+    id: 'plan-basico', audience: 'paciente', name: 'Plan básico', monthly_price: 25, patient_quota: 1,
+    active: true, sort: 1, daily_record_limit: null, recipe_quota: 5,
+    features: ['5 recetas de tu nutricionista al mes', 'Calendario armado por tu nutricionista'],
+  },
+  {
+    id: 'plan-paciente', audience: 'paciente', name: 'Plan avanzado', monthly_price: 40, patient_quota: 1,
+    active: true, sort: 2, daily_record_limit: null, recipe_quota: 10,
+    features: ['10 recetas de tu nutricionista al mes', 'Calendario armado por tu nutricionista', 'Seguimiento semanal'],
   },
 ];
 
 function plans(): PlanRow[] {
   const rows = readTable<PlanRow>(T.plans);
-  if (rows.length > 0) return rows;
-  writeTable(T.plans, SEED_PLANS);
-  return SEED_PLANS;
+  if (rows.length === 0) {
+    writeTable(T.plans, SEED_PLANS);
+    return SEED_PLANS;
+  }
+  // Simulador ya guardado con el plan viejo: el avanzado reemplaza a «Seguimiento mensual» y falta el básico.
+  const viejo = rows.some((r) => r.id === 'plan-paciente' && r.name === 'Seguimiento mensual');
+  const faltan = SEED_PLANS.filter((seed) => !rows.some((r) => r.id === seed.id));
+  if (!viejo && faltan.length === 0) return rows;
+  const todos = [
+    ...rows.map((r) => (viejo && r.id === 'plan-paciente' ? SEED_PLANS.find((seed) => seed.id === r.id) ?? r : r)),
+    ...faltan,
+  ];
+  writeTable(T.plans, todos);
+  return todos;
 }
 const planById = (id: string) => plans().find((p) => p.id === id);
 
@@ -170,6 +189,15 @@ function pickCurrent(subs: SubRow[]): SubRow | undefined {
 }
 
 /* ------------------------------------------------------------------ atención (solicitudes y pacientes) */
+
+/** Cupo libre de una nutricionista: cupo de su plan menos pacientes aceptados. */
+const cupoLibre = (nutriId: string): number => limitsOf(nutriId).patientQuota - myPatientsCount(nutriId);
+
+/** Nutricionista que puede recibir un paciente más. */
+function nutriConCupo(nutriId: string): boolean {
+  const u = userById(nutriId);
+  return u?.profile.role === 'nutricionista' && cupoLibre(nutriId) > 0;
+}
 
 const cares = () => readTable<CareRequest>(T.care);
 
@@ -232,9 +260,10 @@ function requirePatientOfNutri(nutriId: string, patientId: string): void {
 
 /* ------------------------------------------------------------------ facturas y suscripción */
 
-function solicitar(yo: StoredUser, planId: string, aud: Audience): Invoice {
+function solicitar(yo: StoredUser, planId: string, aud: Audience, nutriId: string | null = null): Invoice {
   const plan = plans().find((p) => p.id === planId && p.audience === aud && p.active);
   if (!plan) throw err('NO_EXISTE');
+  if (aud === 'paciente' && nutriId && !nutriConCupo(nutriId)) throw err('NUTRI_NO_DISPONIBLE');
   const tabla = aud === 'nutricionista' ? T.subs : T.patientSubs;
   const subs = readTable<SubRow>(tabla);
   const facturas = readTable<Invoice>(T.invoices);
@@ -252,12 +281,13 @@ function solicitar(yo: StoredUser, planId: string, aud: Audience): Invoice {
   const sub: SubRow = {
     id: newId('sub'), user_id: yo.id, plan_id: plan.id, status: 'pendiente',
     current_period_end: null, created_at: ahora, recipes_left: 0,
+    ...(aud === 'paciente' ? { nutritionist_id: nutriId } : {}),
   };
   const factura: Invoice = {
     id: newId('fac'), payer_id: yo.id, payee_id: null,
     kind: aud === 'nutricionista' ? 'suscripcion' : 'suscripcion_paciente',
     subscription_id: sub.id, concept: `Suscripción ${plan.name}`, amount: plan.monthly_price,
-    status: 'pendiente', payment_reference: null, reported_at: null, paid_at: null, created_at: ahora,
+    status: 'pendiente', payment_reference: null, receipt_path: null, reported_at: null, paid_at: null, created_at: ahora,
   };
   writeTable(tabla, [...subsSin, sub]);
   writeTable(T.invoices, [...facturasSin, factura]);
@@ -277,7 +307,47 @@ function filaAdmin(s: SubRow, aud: Audience, facturas: Invoice[]): AdminSubscrip
     amount: factura?.amount ?? plan.monthly_price, status: s.status, created_at: s.created_at,
     period_end: s.current_period_end, recipes_left: aud === 'paciente' ? s.recipes_left : null,
     payment_reference: factura?.payment_reference ?? null, invoice_status: factura?.status ?? 'pendiente',
+    receipt_path: factura?.receipt_path ?? null,
+    nutritionist_name: aud === 'paciente' && s.nutritionist_id ? userById(s.nutritionist_id)?.profile.full_name ?? null : null,
   };
+}
+
+/* ------------------------------------------------------------------ comprobantes (simulador: el archivo vive en memoria) */
+
+const comprobantes = new Map<string, Blob>();
+const MSG_COMPROBANTE: Record<string, string> = {
+  COMPROBANTE_TIPO: 'El comprobante debe ser una foto JPG, PNG o WEBP, o un PDF.',
+  COMPROBANTE_GRANDE: 'El comprobante no puede pesar más de 5 MB.',
+  COMPROBANTE_RUTA: 'El archivo del comprobante no corresponde a tu cuenta. Vuelve a subirlo.',
+  COMPROBANTE_NUMERO: 'El número de comprobante debe tener entre 4 y 100 caracteres.',
+};
+
+/** Caso paciente de la aprobación: con nutricionista con cupo, la asigna; si no, abre una solicitud. */
+function asignarPaciente(pacienteId: string, nutriId: string | null, ahora: string): void {
+  const filas = cares();
+  const yaSuya = nutriId !== null && filas.some((c) => c.patient_id === pacienteId && c.nutritionist_id === nutriId && c.status === 'aceptada');
+  if (nutriId !== null && (yaSuya || nutriConCupo(nutriId))) {
+    const siguientes = filas.map((c) => {
+      if (c.patient_id !== pacienteId) return c;
+      if (c.status === 'abierta') return { ...c, status: 'cancelada' as const, closed_at: ahora };
+      if (c.status === 'aceptada' && c.nutritionist_id !== nutriId) return { ...c, status: 'finalizada' as const, closed_at: ahora };
+      return c;
+    });
+    if (!yaSuya) {
+      siguientes.push({
+        id: newId('atencion'), patient_id: pacienteId, nutritionist_id: nutriId, status: 'aceptada',
+        message: null, created_at: ahora, accepted_at: ahora, closed_at: null, origin: 'plataforma',
+      } as CareRequest);
+    }
+    writeTable(T.care, siguientes);
+    return;
+  }
+  if (!filas.some((c) => c.patient_id === pacienteId && (c.status === 'abierta' || c.status === 'aceptada'))) {
+    writeTable(T.care, [...filas, {
+      id: newId('atencion'), patient_id: pacienteId, nutritionist_id: null, status: 'abierta',
+      message: null, created_at: ahora, accepted_at: null, closed_at: null, origin: 'plataforma',
+    } as CareRequest]);
+  }
 }
 
 /* ------------------------------------------------------------------ la pieza que se une al Repo */
@@ -564,8 +634,54 @@ export const recetasPart: Partial<Repo> = {
 
   choosePlan: (planId: string) => later(() => solicitar(requireNutri(), planId, 'nutricionista')),
 
-  choosePatientPlan: (planId: string) => later(() =>
-    solicitar(requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden pedir este plan.'), planId, 'paciente')),
+  choosePatientPlan: (planId: string, nutritionistId: string | null = null) => later(() =>
+    solicitar(requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden pedir este plan.'), planId, 'paciente', nutritionistId ?? null)),
+
+  async listAvailableNutritionists(): Promise<NutritionistOption[]> {
+    await wait();
+    requireMe();
+    return users()
+      .filter((u) => u.profile.role === 'nutricionista' && cupoLibre(u.id) > 0)
+      .map((u) => ({
+        id: u.id, full_name: u.profile.full_name, avatar_url: null,
+        rating: { average: null, count: 0 }, free_slots: cupoLibre(u.id),
+      }))
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
+  },
+
+  async uploadReceipt(invoiceId: string, file: File): Promise<string> {
+    await wait();
+    const yo = requireMe();
+    const fallo = validarComprobante(file);
+    if (fallo) throw err(fallo, MSG_COMPROBANTE[fallo]);
+    const path = `${yo.id}/${invoiceId}.${EXTENSION_COMPROBANTE[file.type]}`;
+    comprobantes.set(path, file);
+    return path;
+  },
+
+  reportSubscriptionReceipt: (invoiceId: string, reference: string, path: string) => later(() => {
+    const yo = requireMe();
+    const facturas = readTable<Invoice>(T.invoices);
+    const factura = facturas.find((f) => f.id === invoiceId);
+    if (!factura) throw err('NO_EXISTE');
+    if (factura.payer_id !== yo.id || factura.kind !== 'suscripcion_paciente') throw err('NO_PERMITIDO');
+    if (factura.status !== 'pendiente' && factura.status !== 'reportada') throw err('ESTADO_INVALIDO');
+    if (!path.startsWith(`${yo.id}/`)) throw err('COMPROBANTE_RUTA', MSG_COMPROBANTE.COMPROBANTE_RUTA);
+    const ref = reference.trim();
+    if (ref.length < 4 || ref.length > 100) throw err('COMPROBANTE_NUMERO', MSG_COMPROBANTE.COMPROBANTE_NUMERO);
+    writeTable(T.invoices, facturas.map((f) => (f.id === invoiceId
+      ? { ...f, status: 'reportada' as const, payment_reference: ref, receipt_path: path, reported_at: iso() }
+      : f)));
+  }),
+
+  async getReceiptUrl(path: string): Promise<string> {
+    await wait();
+    const yo = requireMe();
+    if (!path.startsWith(`${yo.id}/`) && yo.profile.role !== 'admin') throw err('NO_PERMITIDO');
+    const blob = comprobantes.get(path);
+    if (!blob) throw err('NO_EXISTE');
+    return URL.createObjectURL(blob);
+  },
 
   /**
    * Aprueba una factura (admin). Renovación (mismo plan): +30 días sobre el vencimiento vigente.
@@ -611,15 +727,7 @@ export const recetasPart: Partial<Repo> = {
       return s;
     }));
 
-    if (aud === 'paciente') {
-      const filas = cares();
-      if (!filas.some((c) => c.patient_id === nueva.user_id && (c.status === 'abierta' || c.status === 'aceptada'))) {
-        writeTable(T.care, [...filas, {
-          id: newId('atencion'), patient_id: nueva.user_id, nutritionist_id: null, status: 'abierta',
-          message: null, created_at: ahora, accepted_at: null, closed_at: null, origin: 'plataforma',
-        } as CareRequest]);
-      }
-    }
+    if (aud === 'paciente') asignarPaciente(nueva.user_id, nueva.nutritionist_id ?? null, ahora);
     notify(nueva.user_id, 'factura_pagada', 'Tu suscripción está activa', `Plan ${plan.name}, hasta ${activa.current_period_end?.slice(0, 10)}.`);
   }),
 
@@ -659,6 +767,8 @@ export const recetasPart: Partial<Repo> = {
     return {
       id: s.id, plan_id: plan.id, plan_name: plan.name, monthly_price: plan.monthly_price, status: s.status,
       current_period_end: s.current_period_end, created_at: s.created_at, recipes_left: s.recipes_left,
+      nutritionist_id: s.nutritionist_id ?? null,
+      nutritionist_name: s.nutritionist_id ? userById(s.nutritionist_id)?.profile.full_name ?? null : null,
     };
   },
 
