@@ -1,23 +1,17 @@
 import { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
-import { repo, type PatientSubscription, type RecipeBalance, type SubscriptionPlan } from '../../data';
+import { repo, type PatientSubscription, type RecipeBalance } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { useSettings, usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
 import { formatDateTimeLong } from '../../components/profile/labels';
 import { useAsync } from '../../components/profile/useAsync';
 import PageHeader from '../../components/ui/PageHeader';
-import { Button, LinkButton } from '../../components/ui/Button';
-import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
-import { subscriptionMailto } from '../../lib/mailto';
+import { LinkButton } from '../../components/ui/Button';
+import { ErrorState, Loading } from '../../components/ui/States';
 import DatosTransferencia from '../../components/plan/DatosTransferencia';
+import PlanesYPago from '../../components/pagos/PlanesYPago';
 
-/** Precio para mostrar: "$40", "$9,50". */
-function formatPrecio(amount: number): string {
-  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2).replace('.', ',')}`;
-}
-
-/** Suscripción del paciente: plan de recetas, pedido por correo y saldo de recetas. */
+/** Suscripción del paciente: estado del plan, flujo de planes y pago (mismo componente que Mi panel → Pagos). */
 export default function SuscribirmePage() {
   const fase2 = usePhase(2);
   // Fase 2 apagada: ni cabecera ni enlaces de la suscripción; solo el candado con salida a «Mi plan».
@@ -45,7 +39,6 @@ export default function SuscribirmePage() {
 
 interface Datos {
   sub: PatientSubscription | null;
-  planes: SubscriptionPlan[];
   saldo: RecipeBalance | null;
 }
 
@@ -54,11 +47,8 @@ function SuscripcionData() {
   const userId = session?.user.id ?? '';
   const state = useAsync<Datos>(async () => {
     const sub = await repo.getMyPatientSubscription();
-    const [planes, saldo] = await Promise.all([
-      repo.listPatientPlans(),
-      sub?.status === 'activa' ? repo.getRecipeBalance() : Promise.resolve(null),
-    ]);
-    return { sub, planes, saldo };
+    const saldo = sub?.status === 'activa' ? await repo.getRecipeBalance() : null;
+    return { sub, saldo };
   }, [userId]);
 
   if (state.status === 'loading') return <Loading text="Cargando tu suscripción…" />;
@@ -67,7 +57,8 @@ function SuscripcionData() {
 }
 
 function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) {
-  const { sub, planes, saldo } = datos;
+  const { sub, saldo } = datos;
+  const { settings } = useSettings();
   // Momento de la carga: fija la comparación de vigencia sin llamar a Date.now() en cada render.
   const [ahora] = useState(() => Date.now());
   const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
@@ -91,8 +82,9 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
             <LinkButton to="/mi-plan/agenda" variant="secondary">Ver mi agenda y mis recetas</LinkButton>
           </div>
         </div>
-        <p className="text-sm text-slate-600">Para renovar o cambiar de plan, usa el mismo botón de abajo.</p>
-        <PlanesPaciente planes={planes} onRetry={onRetry} />
+        <p className="text-sm text-slate-600">Para renovar o cambiar de plan, elige aquí abajo.</p>
+        <PlanesYPago onDone={onRetry} />
+        <SoporteCorreo adminEmail={settings.admin_email} />
       </div>
     );
   }
@@ -109,7 +101,7 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
           </div>
         </div>
         <DatosTransferencia />
-        <PlanesPaciente planes={planes} onRetry={onRetry} />
+        <SoporteCorreo adminEmail={settings.admin_email} />
       </div>
     );
   }
@@ -126,110 +118,23 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
           </p>
           <p className="mt-2 text-sm text-slate-600">Elige un plan para volver a recibir recetas de tu nutricionista.</p>
         </div>
-        <PlanesPaciente planes={planes} onRetry={onRetry} />
+        <PlanesYPago onDone={onRetry} />
+        <SoporteCorreo adminEmail={settings.admin_email} />
       </div>
     );
   }
 
-  return <PlanesPaciente planes={planes} onRetry={onRetry} />;
-}
-
-function PlanesPaciente({ planes, onRetry }: { planes: SubscriptionPlan[]; onRetry: () => void }) {
-  const { session } = useAuth();
-  const { settings } = useSettings();
-  if (planes.length === 0) {
-    return (
-      <EmptyState
-        title="Suscripción"
-        text="Por ahora no hay planes disponibles. Vuelve a intentarlo más tarde."
-        action={{ label: 'Reintentar', onClick: onRetry }}
-      />
-    );
-  }
   return (
-    <section className="space-y-4" aria-label="Planes para pacientes">
-      <h2 className="display text-2xl text-navy-900">Elige tu plan</h2>
-      <ul className="grid gap-6 md:grid-cols-2">
-        {planes.map((plan) => (
-          <PlanCard
-            key={plan.id}
-            plan={plan}
-            adminEmail={settings.admin_email}
-            fullName={session?.profile.full_name ?? ''}
-            email={session?.user.email ?? ''}
-          />
-        ))}
-      </ul>
-    </section>
+    <div className="space-y-6">
+      <PlanesYPago onDone={onRetry} />
+      <SoporteCorreo adminEmail={settings.admin_email} />
+    </div>
   );
 }
 
-interface PlanCardProps {
-  plan: SubscriptionPlan;
-  adminEmail: string;
-  fullName: string;
-  email: string;
-}
-
-/** Tarjeta de un plan de paciente. El único pago es el correo: se registra la solicitud y luego se abre el mailto. */
-function PlanCard({ plan, adminEmail, fullName, email }: PlanCardProps) {
-  const [enviando, setEnviando] = useState(false);
-  const [registrada, setRegistrada] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const pedir = async () => {
-    setEnviando(true);
-    setError(null);
-    try {
-      await repo.choosePatientPlan(plan.id);
-      setRegistrada(true);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setEnviando(false);
-    }
-  };
-  const correo = subscriptionMailto(adminEmail, { plan: plan.name, price: plan.monthly_price, fullName, email });
-
-  const recetas = plan.recipe_quota ?? 0;
+/** Enlace de correo a la administración para dudas (no es un pedido de suscripción). */
+function SoporteCorreo({ adminEmail }: { adminEmail: string }) {
   return (
-    <li className="flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <p className="font-extrabold text-navy-900">{plan.name}</p>
-      <p className="display mt-2 text-3xl text-navy-900">
-        {`${formatPrecio(plan.monthly_price)} al mes`}
-      </p>
-      <p className="mt-2 font-semibold text-slate-700">{`${recetas} recetas de tu nutricionista`}</p>
-      {plan.features.length > 0 ? (
-        <ul className="mt-5 space-y-2 text-sm text-slate-600">
-          {plan.features.map((texto) => (
-            <li key={texto} className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
-              {texto}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
-          {`No pudimos registrar tu solicitud: ${error}`}
-        </p>
-      ) : null}
-      {registrada ? (
-        <div className="mt-4 space-y-4">
-          <p role="status" className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
-            Tu solicitud quedó registrada. Transfiere e informa el comprobante; la administradora la aprobará al confirmar tu pago.
-          </p>
-          <DatosTransferencia monto={formatPrecio(plan.monthly_price)} />
-          <LinkButton to="/mi-panel?tab=pagos" variant="blue">Ya transferí: informar comprobante</LinkButton>
-        </div>
-      ) : (
-        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
-          <Button variant="primary" onClick={() => void pedir()} disabled={enviando} className="w-full md:w-auto">
-            {enviando ? 'Registrando…' : 'Solicitar suscripción y pagar por transferencia'}
-          </Button>
-          <a href={correo} className="text-sm font-bold text-brand-blue underline">¿Dudas? Escríbenos por correo</a>
-        </div>
-      )}
-    </li>
+    <a href={`mailto:${adminEmail}`} className="text-sm font-bold text-brand-blue underline">¿Dudas? Escríbenos por correo</a>
   );
 }

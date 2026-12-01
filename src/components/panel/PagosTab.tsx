@@ -1,14 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { repo } from '../../data';
-import type { Invoice, InvoiceStatus } from '../../data/types';
+import type { Invoice, InvoiceStatus, PatientSubscription, RecipeBalance } from '../../data/types';
 import { useAuth } from '../../auth/AuthContext';
-import { formatDateLong } from '../profile/labels';
+import { usePhase } from '../../auth/SettingsContext';
+import { formatDateLong, formatDateTimeLong } from '../profile/labels';
 import { useAsync } from '../profile/useAsync';
 import Badge, { type BadgeTone } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/Field';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../ui/States';
 import DatosTransferencia from '../plan/DatosTransferencia';
+import PlanesYPago from '../pagos/PlanesYPago';
+import ComprobanteForm from '../pagos/ComprobanteForm';
+import VerComprobante from '../pagos/VerComprobante';
+import { formatMoney } from '../pagos/formato';
 
 const STATUS: Record<InvoiceStatus, { label: string; tone: BadgeTone }> = {
   pendiente: { label: 'Pendiente', tone: 'orange' },
@@ -25,32 +30,43 @@ const KIND_LABELS: Partial<Record<Invoice['kind'], string>> = {
 const REF_MIN = 4;
 const REF_MAX = 100;
 
-/** Monto en dólares con coma decimal y punto de miles: 12.5 → "$12,50", 1234 → "$1.234,00". */
-function formatMoney(amount: number): string {
-  const [entero, decimales] = amount.toFixed(2).split('.');
-  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales}`;
-}
-
-/** Pestaña "Pagos": cobros del paciente y envío del número de comprobante. */
+/** Pestaña "Pagos": estado del plan (fase 2), cobros del paciente y envío del número de comprobante. */
 export default function PagosTab() {
   const { session } = useAuth();
   if (!session) return null;
   return <PagosContent userId={session.user.id} />;
 }
 
+interface Datos {
+  facturas: Invoice[];
+  sub: PatientSubscription | null;
+  saldo: RecipeBalance | null;
+}
+
 function PagosContent({ userId }: { userId: string }) {
-  const state = useAsync(() => repo.listMyInvoices(), [userId]);
+  const fase2 = usePhase(2);
+  const state = useAsync<Datos>(async () => {
+    const facturas = await repo.listMyInvoices();
+    if (!fase2) return { facturas, sub: null, saldo: null };
+    const sub = await repo.getMyPatientSubscription();
+    const saldo = sub?.status === 'activa' ? await repo.getRecipeBalance() : null;
+    return { facturas, sub, saldo };
+  }, [userId, fase2]);
   // Facturas informadas en esta sesión; así la lista se actualiza sin recargar.
   const [overrides, setOverrides] = useState<Record<string, Invoice>>({});
+  const [cambiando, setCambiando] = useState(false);
+  // Momento de la carga: fija la comparación de vigencia sin llamar a Date.now() en cada render.
+  const [ahora] = useState(() => Date.now());
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={state.reload} />;
 
-  const invoices = state.data
+  const { sub, saldo } = state.data;
+  const invoices = state.data.facturas
     .filter((inv) => inv.payer_id === userId)
     .map((inv) => overrides[inv.id] ?? inv);
 
-  if (invoices.length === 0) {
+  if (!fase2 && invoices.length === 0) {
     return (
       <EmptyState
         title="Pagos"
@@ -60,35 +76,115 @@ function PagosContent({ userId }: { userId: string }) {
     );
   }
 
+  const onReported = (inv: Invoice) => setOverrides((prev) => ({ ...prev, [inv.id]: inv }));
+
   const pendiente = invoices
     .filter((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente')
     .reduce((total, inv) => total + inv.amount, 0);
-
-  const onReported = (inv: Invoice) => setOverrides((prev) => ({ ...prev, [inv.id]: inv }));
+  const suscripcionPendiente = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'pendiente');
+  const suscripcionEnRevision = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'reportada');
+  const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
+  const activa = sub?.status === 'activa' && Number.isFinite(finMs) && finMs > ahora;
 
   return (
     <section className="space-y-6">
-      <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-        <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
-        {invoices.some((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente') ? (
-          <p className="mt-2 text-sm text-slate-600">
-            Paga por transferencia a tu nutricionista y escribe aquí el número de comprobante. Tu nutricionista confirmará el pago.
-          </p>
-        ) : null}
-      </div>
+      {fase2 ? (
+        suscripcionPendiente ? (
+          <PendienteBlock invoice={suscripcionPendiente} onSent={onReported} />
+        ) : suscripcionEnRevision ? (
+          <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
+        ) : activa && sub && !cambiando ? (
+          <ActivaBlock sub={sub} saldo={saldo} onCambiar={() => setCambiando(true)} />
+        ) : (
+          <div className="space-y-4">
+            {cambiando ? (
+              <Button variant="ghost" onClick={() => setCambiando(false)}>Cancelar y volver a mi plan</Button>
+            ) : null}
+            <PlanesYPago onDone={() => { setCambiando(false); state.reload(); }} />
+          </div>
+        )
+      ) : null}
 
-      <ul className="space-y-4">
-        {invoices.map((inv) => (
-          <InvoiceRow key={inv.id} invoice={inv} onReported={onReported} />
-        ))}
-      </ul>
+      {invoices.length === 0 ? <p className="text-sm text-slate-600">No tienes cobros.</p> : null}
+
+      {invoices.length > 0 ? (
+        <>
+          <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+            <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
+            {invoices.some((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente') ? (
+              <p className="mt-2 text-sm text-slate-600">
+                Paga por transferencia a tu nutricionista y escribe aquí el número de comprobante. Tu nutricionista confirmará el pago.
+              </p>
+            ) : null}
+          </div>
+
+          <ul className="space-y-4">
+            {invoices.map((inv) => (
+              <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
 
-function InvoiceRow({ invoice, onReported }: { invoice: Invoice; onReported: (inv: Invoice) => void }) {
+function PendienteBlock({ invoice, onSent }: { invoice: Invoice; onSent: (inv: Invoice) => void }) {
+  return (
+    <section aria-label="Suscripción pendiente" className="space-y-6 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+      <div>
+        <p className="eyebrow text-brand-orange">Paso 3 · Paga y envía tu comprobante</p>
+        <p className="mt-2 text-sm text-slate-600">
+          Pendiente de aprobación de la administración. Transfiere {formatMoney(invoice.amount)} a la cuenta de abajo y envía tu comprobante.
+        </p>
+      </div>
+      <DatosTransferencia monto={formatMoney(invoice.amount)} />
+      <ComprobanteForm invoice={invoice} onSent={onSent} />
+    </section>
+  );
+}
+
+function EnRevisionBlock({ invoice, nutricionista }: { invoice: Invoice; nutricionista: string | null }) {
+  return (
+    <section aria-label="Comprobante en revisión" className="space-y-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="eyebrow text-brand-orange">En revisión</p>
+        <Badge tone="blue">En revisión</Badge>
+      </div>
+      <p role="status" className="font-bold text-navy-900">
+        {`Comprobante enviado · la administradora lo revisará y activará tu plan con ${nutricionista ?? 'el nutricionista que VITGO te asigne'}.`}
+      </p>
+      {invoice.payment_reference ? (
+        <p className="text-sm text-slate-600">
+          Número de comprobante: <span className="font-bold">{invoice.payment_reference}</span>
+        </p>
+      ) : null}
+      {invoice.receipt_path ? <VerComprobante path={invoice.receipt_path} /> : null}
+    </section>
+  );
+}
+
+function ActivaBlock({ sub, saldo, onCambiar }: { sub: PatientSubscription; saldo: RecipeBalance | null; onCambiar: () => void }) {
+  return (
+    <section aria-label="Tu plan activo" className="space-y-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+      <p className="eyebrow text-brand-orange">Plan activo</p>
+      <h2 className="display text-2xl text-navy-900">{sub.plan_name}</h2>
+      <p className="text-slate-700">{`Nutricionista: ${sub.nutritionist_name ?? 'por asignar'}`}</p>
+      {saldo ? (
+        <p className="font-extrabold text-navy-900">
+          {`Te quedan ${saldo.left} de ${saldo.quota} recetas`}
+          {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
+        </p>
+      ) : null}
+      <Button variant="secondary" onClick={onCambiar}>Cambiar o renovar plan</Button>
+    </section>
+  );
+}
+
+function InvoiceRow({ invoice, fase2, onReported }: { invoice: Invoice; fase2: boolean; onReported: (inv: Invoice) => void }) {
   const badge = STATUS[invoice.status];
   const payee = invoice.payee_name ?? (invoice.payee_id ? 'Tu nutricionista' : 'VITGO');
+  const esSuscripcion = invoice.kind === 'suscripcion_paciente';
 
   return (
     <li className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
@@ -111,26 +207,24 @@ function InvoiceRow({ invoice, onReported }: { invoice: Invoice; onReported: (in
         </p>
       ) : null}
 
-      {invoice.status === 'pendiente' && invoice.kind === 'suscripcion_paciente' ? (
-        <div className="mt-4 space-y-4">
-          <p className="text-sm text-slate-600">
-            Pendiente de aprobación de la administración. Transfiere a la cuenta de abajo y escribe el número de comprobante.
-          </p>
-          <DatosTransferencia monto={formatMoney(invoice.amount)} />
+      {esSuscripcion && fase2 && invoice.status === 'reportada' && invoice.receipt_path ? (
+        <div className="mt-4">
+          <VerComprobante path={invoice.receipt_path} />
         </div>
       ) : null}
 
-      {invoice.status === 'pendiente' ? (
-        <ReportForm invoice={invoice} onReported={onReported} />
+      {esSuscripcion && invoice.status === 'reportada' ? (
+        <p className="mt-2 text-sm text-slate-600">La administradora revisará tu comprobante y activará tu suscripción.</p>
       ) : null}
 
-      {invoice.status === 'reportada' && invoice.kind === 'suscripcion_paciente' ? (
-        <p className="mt-2 text-sm text-slate-600">La administradora revisará tu comprobante y activará tu suscripción.</p>
+      {!esSuscripcion && invoice.status === 'pendiente' ? (
+        <ReportForm invoice={invoice} onReported={onReported} />
       ) : null}
     </li>
   );
 }
 
+/** Formulario de número de comprobante para las facturas de consulta (sin archivo). */
 function ReportForm({ invoice, onReported }: { invoice: Invoice; onReported: (inv: Invoice) => void }) {
   const [reference, setReference] = useState('');
   const [error, setError] = useState<string | null>(null);
