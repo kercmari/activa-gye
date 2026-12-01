@@ -9,7 +9,7 @@ vi.mock('../../data', () => ({
 }));
 
 describe('BottomNav', () => {
-  it('muestra 4 enlaces: Hoy, Progreso, Agenda y Guía', () => {
+  it('muestra 3 enlaces: Hoy, Progreso y Agenda', () => {
     render(
       <MemoryRouter>
         <BottomNav active="hoy" />
@@ -17,12 +17,11 @@ describe('BottomNav', () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Secciones de Mi plan' });
     const enlaces = within(nav).getAllByRole('link');
-    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Progreso', 'Agenda', 'Guía']);
+    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Progreso', 'Agenda']);
     expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
       '/mi-plan/hoy',
       '/mi-plan/progreso',
       '/mi-plan/agenda',
-      '/guia',
     ]);
   });
 
@@ -35,7 +34,7 @@ describe('BottomNav', () => {
     const activa = screen.getByRole('link', { name: 'Agenda' });
     expect(activa).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Hoy' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'Guía' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('link', { name: 'Guía' })).not.toBeInTheDocument();
   });
 });
 

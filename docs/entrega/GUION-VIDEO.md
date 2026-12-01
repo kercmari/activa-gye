@@ -16,7 +16,7 @@ Antes de grabar: usa las cuentas de `docs/entrega/CUENTAS-DE-PRUEBA.md`. Pantall
 | 10 | Muestra la guía: IMC, kcal, comidas y actividad sugerida. | "Esta es la guía básica. Aclara que no reemplaza una consulta." |
 | 11 | Cierra sesión. Entra como `nutri@activagye.test`. Abre **Panel** y luego **Solicitudes**. | "Ahora entra la nutricionista." |
 | 12 | Pulsa **Ver** en la solicitud y luego **Tomar solicitud**. Escribe el plan y pulsa **Enviar plan**. | "La nutricionista toma la solicitud y responde." |
-| 13 | Cierra sesión. Entra como `usuario@activagye.test`. Abre **Mi plan** y **Ver guía completa**. | "El usuario ve la respuesta de la nutricionista." |
+| 13 | Cierra sesión. Entra como `usuario@activagye.test`. Abre **Mi plan**, baja a **Guía de hoy** en el registro y pulsa **Ver toda la guía**. | "El usuario ve la respuesta de la nutricionista." |
 | 14 | Pulsa **Volver a mi perfil**, luego **Volver**. | "Y siempre puedo volver." |
 | 15 | En el celular (360 px), abre el menú y muestra **Salir** al final. | "En celular, el menú se puede desplazar hasta Salir." |
 

@@ -84,6 +84,35 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
   });
 });
 
+test('paciente en Hoy: «Guía de hoy» en el registro, despliega un consejo y «Ver toda la guía» abre /guia', async ({ page }) => {
+  await conCandadoDeFases(async () => {
+    await fijarFases(page, { phase1: true, phase2: false, phase3: false });
+    await registrar(page, 'Paciente Guia Hoy E2E');
+    await llenarFicha(page);
+    await page.getByRole('link', { name: 'Ver mi semana gratis', exact: true }).click();
+    await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
+    await page.getByRole('button', { name: 'Generar mi semana gratis', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Día 1 de 7', exact: true })).toBeVisible();
+
+    // La guía va dentro del registro diario de Hoy, con el día del plan en el encabezado.
+    await expect(page.getByText(/^Guía de hoy · Día \d+$/)).toBeVisible();
+    await expect(page.getByText('Contenido general; no reemplaza a tu nutricionista.', { exact: false })).toBeVisible();
+
+    // Despliega el consejo: el botón queda expandido y su detalle se muestra.
+    const ver = page.getByRole('button', { name: 'Ver consejo', exact: true }).first();
+    await ver.click();
+    await expect(ver).toHaveAttribute('aria-expanded', 'true');
+    const detalle = page.locator(`[id="${await ver.getAttribute('aria-controls')}"]`);
+    await expect(detalle).toBeVisible();
+
+    // «Ver toda la guía» lleva a la guía pública.
+    await page.getByRole('link', { name: 'Ver toda la guía', exact: true }).click();
+    await expect.poll(() => ruta(page)).toBe('/guia');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await salir(page);
+  });
+});
+
 test('ficha con Diabetes: recibe su semana gratis (migración 19, sin aviso a la nutricionista)', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
