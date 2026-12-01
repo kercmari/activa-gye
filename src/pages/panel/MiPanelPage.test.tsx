@@ -16,6 +16,9 @@ vi.mock('../../data', () => ({
     listMyInvoices: vi.fn(),
     listProgress: vi.fn(),
     listPlanDays: vi.fn(),
+    getMyPatientSubscription: vi.fn(),
+    getRecipeBalance: vi.fn(),
+    listPatientPlans: vi.fn(),
   },
 }));
 
@@ -46,6 +49,9 @@ beforeEach(() => {
   vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
   vi.mocked(repo.listProgress).mockResolvedValue([]);
   vi.mocked(repo.listPlanDays).mockResolvedValue([]);
+  vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
+  vi.mocked(repo.getRecipeBalance).mockResolvedValue(null);
+  vi.mocked(repo.listPatientPlans).mockResolvedValue([]);
 });
 
 describe('MiPanelPage', () => {
@@ -54,8 +60,10 @@ describe('MiPanelPage', () => {
 
     expect(screen.getByRole('tab', { name: 'Pagos' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'false');
-    expect(await screen.findByText('No tienes cobros.')).toBeInTheDocument();
+    // Con fase 2 encendida, Pagos ofrece los planes (ronda 14) en vez de quedarse en «No tienes cobros».
+    expect(await screen.findByRole('heading', { name: 'Elige tu plan' })).toBeInTheDocument();
     expect(repo.listMyInvoices).toHaveBeenCalled();
+    expect(repo.getMyPatientSubscription).toHaveBeenCalled();
   });
 
   it('con fase 2 apagada solo muestra la pestaña de la ficha', async () => {
