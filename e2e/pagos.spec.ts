@@ -103,7 +103,7 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     await expect(fila.getByRole('button', { name: 'Aprobar', exact: true })).toHaveCount(0);
     await salir(page);
 
-    // 5. Paciente ve su plan activo con el nutricionista, y «Mi nutricionista» lo muestra.
+    // 5. Paciente ve su plan activo con el nutricionista, y la pestaña «Profesionales» lo muestra.
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/mi-panel?tab=pagos');
