@@ -181,7 +181,7 @@ test('suscripción por transferencia: solicitud → datos de demostración → c
 
     // 2. Elige plan y paga: aparecen los datos de transferencia de demostración y envía el comprobante.
     await page.goto('/mi-plan/suscripcion');
-    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: 'Elegir este plan' }).click();
+    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     const datos = page.getByRole('region', { name: 'Datos para transferencia' });
     await expect(datos).toBeVisible();
