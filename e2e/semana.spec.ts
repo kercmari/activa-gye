@@ -54,7 +54,7 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
     const total = await items.count();
     expect(total).toBeGreaterThan(0);
 
-    // 3. Marcar la mitad de los ítems (redondeo hacia arriba) y guardar el chequeo.
+    // 3. Marcar la mitad de los ítems (redondeo hacia arriba) y guardar el registro de hoy.
     const minimo = Math.ceil(total / 2);
     for (let i = 0; i < minimo; i++) {
       // El cambio se guarda en el servidor: esperamos a que la casilla quede marcada.
@@ -62,8 +62,8 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
       await expect(items.nth(i)).toBeChecked();
     }
     await page.getByRole('button', { name: '4 de 5, Bien', exact: true }).click();
-    await page.getByRole('button', { name: 'Guardar chequeo', exact: true }).click();
-    await expect(page.getByText('Tu chequeo de hoy')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar mi registro de hoy', exact: true }).click();
+    await expect(page.getByText('Registro de hoy guardado')).toBeVisible();
     // El Día 1 ya cumple: el siguiente día se abre mañana.
     await expect(page.getByText(/se abre/).first()).toBeVisible();
 

@@ -1,4 +1,4 @@
-/** Piezas de recetas del paciente: día de la receta (Hoy y Agenda) y la lista «Mis recetas» (Agenda). */
+/** Piezas de recetas del paciente: día de la receta (Hoy y Agenda) y la lista «Mis recetas» (Hoy). */
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { repo, type PlanDay, type Prescription } from '../../data';
@@ -67,8 +67,11 @@ export function RecetaDeHoy() {
   );
 }
 
-/** Lista de las recetas entregadas al paciente, con el texto completo al expandir. */
-export function MisRecetas() {
+/**
+ * Lista de las recetas entregadas al paciente, con el texto completo al expandir.
+ * `ocultarSiVacio`: no ocupa lugar mientras carga ni cuando no hay recetas (sin estado vacío); el error sigue visible.
+ */
+export function MisRecetas({ ocultarSiVacio = false }: { ocultarSiVacio?: boolean }) {
   const [estado, setEstado] = useState<Estado<Prescription[]>>({ status: 'loading' });
   const [abierta, setAbierta] = useState<string | null>(null);
 
@@ -84,6 +87,9 @@ export function MisRecetas() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  if (ocultarSiVacio && estado.status === 'loading') return null;
+  if (ocultarSiVacio && estado.status === 'ok' && estado.data.length === 0) return null;
 
   return (
     <section className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5" aria-labelledby="mis-recetas-titulo">

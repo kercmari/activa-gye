@@ -4,7 +4,7 @@ import { repo, type DailyCheckin, type Trial } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
 import { CheckinCard } from '../../components/plan/CheckinCard';
 import { TrialItemRow } from '../../components/plan/TrialItemRow';
-import { RecetaDeHoy } from '../../components/plan/RecetasPaciente';
+import { MisRecetas, RecetaDeHoy } from '../../components/plan/RecetasPaciente';
 import { useTrial } from '../../components/plan/useTrial';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
@@ -39,12 +39,13 @@ function fechaLarga(iso: string): string {
   return new Date(y, m - 1, d, 12).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-/** Hoy (Hoy de Mi plan): receta del día (fase 2), semana gratis, ítems del día, chequeo y qué falta para abrir el siguiente día. */
+/** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */
 export default function HoyPage() {
   const phase2 = usePhase(2);
   return (
     <div className="space-y-6">
       {phase2 ? <RecetaDeHoy /> : null}
+      {phase2 ? <MisRecetas ocultarSiVacio /> : null}
       <SemanaHoy />
     </div>
   );
@@ -160,7 +161,7 @@ function SinSemana({ onCreated }: SinSemanaProps) {
       <p className="eyebrow">Tu semana gratis</p>
       <h2 id="semana-titulo" className="display mt-2 text-2xl text-navy-900">Genera tu plan de 7 días</h2>
       <p className="mt-3 max-w-xl text-slate-600">
-        Tu ficha ya está lista. Cada día se abre cuando haces tu chequeo y marcas la mitad de tus ítems.
+        Tu ficha ya está lista. Cada día se abre cuando haces tu registro de hoy y marcas la mitad de tus ítems.
       </p>
       {error?.codigo === 'REQUIERE_NUTRICIONISTA' && !phase2 ? (
         <div role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -291,8 +292,8 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
 
       {!trial.finished ? <AvisoAvance trial={trial} numeroDia={numeroDia} tieneChequeo={checkin !== null} /> : null}
 
-      <section aria-labelledby="chequeo-titulo" className="space-y-3">
-        <h2 id="chequeo-titulo" className="sr-only">Chequeo diario</h2>
+      <section aria-labelledby="registro-titulo" className="space-y-3">
+        <h2 id="registro-titulo" className="sr-only">Registro de hoy</h2>
         {checkinError ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
             <p className="text-sm font-bold text-red-700">{checkinError}</p>
@@ -333,9 +334,11 @@ function AvisoAvance({ trial, numeroDia, tieneChequeo }: AvisoAvanceProps) {
 
   if (marcados && tieneChequeo) {
     return (
-      <section className="flex items-center gap-3 rounded-[1.75rem] border border-green-200 bg-green-50 p-5">
-        <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-green-700" />
-        <p className="font-bold text-green-900">¡Listo! El Día {numeroDia + 1} se abre mañana.</p>
+      <section className="flex items-start gap-3 rounded-[1.75rem] border border-green-200 bg-green-50 p-5">
+        <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
+        <p className="font-bold text-green-900">
+          ¡Día {numeroDia} completado! El Día {numeroDia + 1} se abre mañana al comenzar el día (00:00, hora de Guayaquil).
+        </p>
       </section>
     );
   }
@@ -343,16 +346,34 @@ function AvisoAvance({ trial, numeroDia, tieneChequeo }: AvisoAvanceProps) {
   return (
     <section aria-labelledby="falta-titulo" className="rounded-[1.75rem] border border-brand-blue/20 bg-white p-5 shadow-sm">
       <h2 id="falta-titulo" className="font-bold text-navy-900">Para abrir el Día {numeroDia + 1}</h2>
-      <ul className="mt-3 space-y-2 text-sm text-slate-700">
-        <li className="flex items-center gap-2">
+      <ul className="mt-3 space-y-3 text-sm text-slate-700">
+        <li className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {tieneChequeo ? <Check aria-hidden="true" className="h-4 w-4 text-green-700" /> : <Circle aria-hidden="true" className="h-4 w-4 text-slate-400" />}
-          <span>{tieneChequeo ? 'Chequeo de hoy hecho' : 'Haz tu chequeo de hoy'}</span>
+          {tieneChequeo ? (
+            <span>Registro de hoy guardado</span>
+          ) : (
+            <>
+              <span>Guarda tu registro de hoy (ánimo, peso y agua)</span>
+              <Button variant="secondary" onClick={irARegistro}>Ir a mi registro</Button>
+            </>
+          )}
         </li>
         <li className="flex items-center gap-2">
           {marcados ? <Check aria-hidden="true" className="h-4 w-4 text-green-700" /> : <Circle aria-hidden="true" className="h-4 w-4 text-slate-400" />}
-          <span>Marca al menos {minimo} de {dia.items_total} ítems ({dia.items_done} marcados)</span>
+          <span>Marca al menos {minimo} de tus {dia.items_total} actividades (llevas {dia.items_done})</span>
         </li>
       </ul>
+      <p className="mt-4 text-xs text-slate-500">
+        El Día {numeroDia + 1} se abre al comenzar el día de mañana (00:00, hora de Guayaquil), cuando cumplas los dos puntos.
+      </p>
     </section>
   );
+}
+
+/** Baja a la tarjeta del registro de hoy y le da el foco. */
+function irARegistro() {
+  const tarjeta = document.getElementById('registro-de-hoy');
+  if (!tarjeta) return;
+  tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  tarjeta.focus({ preventScroll: true });
 }

@@ -71,6 +71,30 @@ describe('MisRecetas', () => {
     expect(screen.getByRole('link', { name: 'Ir a Hoy' })).toBeInTheDocument();
   });
 
+  it('con ocultarSiVacio y sin recetas no muestra nada, ni el estado vacío', async () => {
+    vi.mocked(repo.listMyPrescriptions).mockResolvedValue([]);
+    const { container } = render(
+      <MemoryRouter>
+        <MisRecetas ocultarSiVacio />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(repo.listMyPrescriptions).toHaveBeenCalled());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(screen.queryByText('Aún no tienes recetas')).toBeNull();
+  });
+
+  it('con ocultarSiVacio y con recetas muestra la lista', async () => {
+    vi.mocked(repo.listMyPrescriptions).mockResolvedValue([receta()]);
+    render(
+      <MemoryRouter>
+        <MisRecetas ocultarSiVacio />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Plan de desayunos')).toBeInTheDocument();
+  });
+
   it('si falla la carga muestra el error y Reintentar vuelve a cargar', async () => {
     vi.mocked(repo.listMyPrescriptions).mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce([receta()]);
     renderLista();
