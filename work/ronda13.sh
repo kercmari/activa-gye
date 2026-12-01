@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # VITGO — Ronda 13 (01/12/2026): arreglos de las revisiones de 11 y 12 (recuadro de día completado real, columna sin parpadeo).
 # Plan: docs/superpowers/plans/2026-11-30-ronda13-arreglos.md. Implementa haiku, revisa opus. 20 min por fase. Nunca push, deploy ni nube.
-#   R1: XF1 Hoy ‖ XF2 Agenda → unión + gates
+#   R1: XH1 Hoy ‖ XH2 Agenda → unión + gates
 #   R2: e2e completa sobre main
-#   R3: RF1 base/datos ‖ RF2 pantallas (opus) → si alguna DO NOT SHIP: XF3 → e2e → RF3 (hasta 2 vueltas)
+#   R3: RH1 base/datos ‖ RH2 pantallas (opus) → si alguna DO NOT SHIP: XH3 → e2e → RH3 (hasta 2 vueltas)
 # Reanudable: vuelve a lanzarlo y salta las tareas que ya tienen informe.
 main() {
   set -uo pipefail
@@ -22,27 +22,27 @@ main() {
   say 'INICIO ronda 13 (arreglos de 11 y 12)'
   plan_en_main || exit 3
   base_main
-  ronda "R1: XF1 (Hoy) ‖ XF2 (Agenda)" XF1:haiku:4 XF2:haiku:4
+  ronda "R1: XH1 (Hoy) ‖ XH2 (Agenda)" XH1:haiku:4 XH2:haiku:4
   base_main
-  e2e_main E2E-RF
-  ronda "R3: RF1 (código) ‖ RF2 (pantallas) — opus" RF1:opus:5 RF2:opus:5
-  if ship RF1 && ship RF2; then
-    say 'LISTO: RF1 y RF2 SHIP. No se publica solo.'
+  e2e_main E2E-RH
+  ronda "R3: RH1 (código) ‖ RH2 (pantallas) — opus" RH1:opus:5 RH2:opus:5
+  if ship RH1 && ship RH2; then
+    say 'LISTO: RH1 y RH2 SHIP. No se publica solo.'
   else
     local vuelta
     for vuelta in 1 2; do
-      say "DO NOT SHIP → arreglo XF3 y re-revisión RF3 (vuelta $vuelta)"
+      say "DO NOT SHIP → arreglo XH3 y re-revisión RH3 (vuelta $vuelta)"
       if [ "$vuelta" = 2 ]; then
-        mv "$MAIN/work/out/XF3" "$MAIN/work/out/XF3-v1" 2>/dev/null; mv "$MAIN/work/out/RF3" "$MAIN/work/out/RF3-v1" 2>/dev/null
-        local w; for w in XF3 RF3; do git -C "$MAIN" worktree remove --force "$WT/$w" >> "$LOG" 2>&1; git -C "$MAIN" branch -D "t/$w" >> "$LOG" 2>&1; done
+        mv "$MAIN/work/out/XH3" "$MAIN/work/out/XH3-v1" 2>/dev/null; mv "$MAIN/work/out/RH3" "$MAIN/work/out/RH3-v1" 2>/dev/null
+        local w; for w in XH3 RH3; do git -C "$MAIN" worktree remove --force "$WT/$w" >> "$LOG" 2>&1; git -C "$MAIN" branch -D "t/$w" >> "$LOG" 2>&1; done
       fi
-      ronda "ARREGLO: XF3" XF3:haiku:4
+      ronda "ARREGLO: XH3" XH3:haiku:4
       base_main
-      e2e_main E2E-RF2
-      ronda "RE-REVISIÓN: RF3 (opus)" RF3:opus:5
-      if ship RF3; then say 'LISTO: RF3 SHIP. No se publica solo.'; break; fi
+      e2e_main E2E-RH2
+      ronda "RE-REVISIÓN: RH3 (opus)" RH3:opus:5
+      if ship RH3; then say 'LISTO: RH3 SHIP. No se publica solo.'; break; fi
     done
-    ship RF3 || say 'NO SHIP tras 2 vueltas: ver work/out/RF3/report.md (queda para la dueña)'
+    ship RH3 || say 'NO SHIP tras 2 vueltas: ver work/out/RH3/report.md (queda para la dueña)'
   fi
   resumen
   say 'FIN ronda 13'
@@ -52,7 +52,7 @@ say() { printf '%s %s\n' "$(date '+%F %T')" "$1" | tee -a "$LOG"; }
 
 # El diseño, el generador y los briefs entran en main para que cada worktree los tenga.
 plan_en_main() {
-  local files="docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md docs/superpowers/plans/2026-11-30-ronda13-arreglos.md work/gen/briefs_ronda13.py work/ronda13.sh $(for i in XF1 XF2 XF3 RF1 RF2 RF3; do printf "work/briefs/%s.md " $i; done)"
+  local files="docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md docs/superpowers/plans/2026-11-30-ronda13-arreglos.md work/gen/briefs_ronda13.py work/ronda13.sh $(for i in XH1 XH2 XH3 RH1 RH2 RH3; do printf "work/briefs/%s.md " $i; done)"
   git -C "$MAIN" add $files >> "$LOG" 2>&1 || { say 'no pude preparar el plan en main'; return 1; }
   git -C "$MAIN" diff --cached --quiet || git -C "$MAIN" commit -qm "Plan ronda 13: arreglos de las revisiones de 11 y 12" >> "$LOG" 2>&1
   return 0
@@ -72,11 +72,11 @@ preparar() {
   return 0
 }
 
-puerto() { case $1 in XF1) echo 4421;; XF2) echo 4422;; XF3) echo 4423;; XF3) echo 4424;; RF1) echo 4425;; RF2) echo 4426;; RF3) echo 4427;; *) echo 4379;; esac; }
+puerto() { case $1 in XH1) echo 4421;; XH2) echo 4422;; XH3) echo 4423;; XH3) echo 4424;; RH1) echo 4425;; RH2) echo 4426;; RH3) echo 4427;; *) echo 4379;; esac; }
 
 correr() {
   local id=$1 model=$2 budget=$3 dir="$WT/$1" cap=1200
-  case $id in RF*) cap=900;; esac
+  case $id in RH*) cap=900;; esac
   if [ -f "$MAIN/work/out/$id/report.md" ]; then say "$id ya tiene informe: lo salto"; return 0; fi
   preparar "$id" || return 1
   echo "$id $model work/briefs/$id.md $budget" > "$dir/work/blocks/$id.txt"
@@ -88,7 +88,7 @@ correr() {
 
 veredicto() {
   local f="$MAIN/work/out/$1/report.md" v
-  case $1 in RF*) ;; *) return 0;; esac
+  case $1 in RH*) ;; *) return 0;; esac
   [ -f "$f" ] || { echo " sin informe"; return 0; }
   v="$(grep -oiE 'verdict[^A-Za-z]*\**[^A-Za-z]*(DO NOT SHIP|SHIP)' "$f" | head -1 | grep -oiE 'DO NOT SHIP|SHIP')"
   echo " veredicto=${v:-ninguno}"
@@ -117,7 +117,7 @@ ronda() {
     sleep 5
   done
   wait "${pids[@]}"
-  for t in "$@"; do IFS=: read -r id _ _ <<< "$t"; case $id in RF*) ;; *) unir "$id";; esac; done
+  for t in "$@"; do IFS=: read -r id _ _ <<< "$t"; case $id in RH*) ;; *) unir "$id";; esac; done
   gates_main
 }
 
@@ -152,7 +152,7 @@ resumen() {
     echo "# Resumen ronda 13: arreglos de 11 y 12 ($(date '+%F %T'))"
     echo; echo '## Commits en main'; git -C "$MAIN" log --oneline "$INICIO..main"
     echo; echo '## Veredictos'
-    local r; for r in RF1 RF2 RF3; do [ -f "$MAIN/work/out/$r/report.md" ] && echo "- $r:$(veredicto $r)"; done
+    local r; for r in RH1 RH2 RH3; do [ -f "$MAIN/work/out/$r/report.md" ] && echo "- $r:$(veredicto $r)"; done
     echo; echo '## Gates main'; tail -5 "$MAIN/work/out/gate-test.txt" 2>/dev/null
     echo; echo '## Pendiente para publicar (solo con OK de la dueña)'
     echo '- Sin SQL nuevo en esta ronda (la 24 de la ronda 11 sí va a la nube).'

@@ -1,25 +1,34 @@
-# XF1 — IMPLEMENTADOR (haiku) — recuadro de día completado con datos reales y columna sin parpadeo en Hoy
+# XF1 — IMPLEMENTADOR (haiku) — Arreglos del front: público, registro y paciente
 **Reporte:** `work/out/XF1/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
 **Commits:** empiezan con `XF1: `.
-**Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
-**Lee primero:** `work/TOKEN-PROTOCOL.md` (reglas y gates, obligatorio); `docs/superpowers/plans/2026-11-30-ronda13-arreglos.md` (plan e INTERFACES EXACTAS: úsalas tal cual, otros agentes dependen de ellas); `docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md` (sección 6 manda); `docs/superpowers/specs/2026-11-29-inicio-vitalidad-psicologia-design.md`; `docs/superpowers/specs/2026-11-29-transferencia-y-semana-siempre.md`. Regla de fases: con una fase apagada sus vistas NO se ven (ni enlaces, ni tarjetas, ni «Próximamente»); la URL abierta a mano muestra `PhaseGate` con salida. `git log --oneline -12`.
-**Convenciones:** datos SOLO con `import { repo } from '<ruta>/data'`; fases con `usePhase(n)` y `PhaseGate`; UI de `src/components/ui/`; estilo de las páginas existentes; bien a 360 y 1280 px; cada carga con cargando / vacío / error + «Reintentar»; ningún botón sin acción ni pantalla sin salida; textos en español de Ecuador.
-**Reglas SQL:** nunca edites migraciones anteriores; SQL nuevo solo en tu migración nueva con su pgTAP (`begin; select plan(n); … select * from finish(); rollback;`, patrón de `supabase/tests/0*.sql`). NUNCA `supabase start/stop`, `db push`, `link`.
-**Otros agentes trabajan a la vez en otros worktrees:** toca SOLO tus archivos. Nunca push, deploy ni nube (`supabase link`, `db push`, `db query --remote`, `wrangler`). No leas ni imprimas `.env*`. No instales dependencias.
-**Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
+**Proyecto:** Activa GYE, plataforma de **seguimiento nutricional** intermediaria (tipo Uber), sin IA. Al llenar su ficha, el paciente recibe **gratis 7 días** de comidas y rutinas sacados de **plantillas de nutricionista** guardadas en la base (elegidas por IMC, edad, género y objetivo). Los días **se abren uno a uno con el progreso diario** (chequeo + mitad de los ítems → el siguiente se abre mañana). Desde el día 8 hay que **suscribirse**. La interfaz copia el concepto de **Base Vital** (Hoy · Progreso · Agenda · Guía con barra inferior). Ya existe y NO se rompe: buscador de lugares, ficha, solicitudes, nutricionista, pagos manuales, reseñas, fases.
+**Lee primero:** `work/TOKEN-PROTOCOL.md` (reglas y gates, obligatorio); `docs/superpowers/specs/2026-11-21-semana-gratis-design.md` (todo); `docs/superpowers/plans/2026-11-21-db-contrato-semana.md` (nombres exactos de tablas y funciones: NO inventes otros); `src/data/types.ts`, sección «SEMANA GRATIS» y los métodos nuevos al final de `Repo` (el contrato: NO lo cambies).
+**Referencia visual (solo lectura, NO se importa ni se copia la carpeta):** `work/ref-base-vital/` tiene las pantallas originales de Base Vital (React 18 + CSS propio). Tradúcelas a React 19 + Tailwind con los colores de Activa GYE; textos en español; sin voz, sin 3D, sin IA.
+**Convenciones fijas:**
+- Stack: React 19 + TypeScript + Vite + Tailwind v4 + `react-router` v8 (importa SIEMPRE desde `'react-router'`). Íconos `lucide-react`. **No hay recharts**: gráficos con SVG propio o `src/components/profile/WeightChart`. Tests: Vitest + Testing Library (jsdom, `src/test/setup.ts`), con `vi.mock` del repo.
+- Datos: SOLO con `import { repo } from '<ruta>/data'`. Sesión: `useAuth()` de `src/auth/AuthContext`. Fases: `usePhase(n)` de `src/auth/SettingsContext` y `src/components/PhaseGate.tsx`.
+- UI reutilizable: `src/components/ui/` (`Button`, `LinkButton`, `BackButton`, `PageHeader`, `States` → `Loading`, `EmptyState`, `ErrorState`, `errorMessage`; `Field` → `TextField`, `SelectField`, `TextArea`; `Badge`), `src/components/profile/` (`ConfirmDialog`, `WeightChart`, `useAsync`), `src/components/admin/AdminShell.tsx`, `src/components/panel/PagosTab.tsx` (facturas y reporte de transferencia). Míralos antes de crear algo parecido.
+- Estilo: el de las páginas existentes (`bg-navy-900`, `text-navy-900`, `bg-brand-orange`, `text-brand-orange`, `bg-surface`, tarjetas `rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5`, `.display`, `.eyebrow`, `mx-auto max-w-6xl px-4`). Bien a 360 px y a 1280 px.
+- Cada carga: cargando (`role="status"`), vacío (mensaje + acción), error (mensaje + «Reintentar»). **Ningún botón sin acción ni pantalla sin salida.**
+- Textos en español de Ecuador. Errores con `errorMessage(e)`; agrega a mano mensajes claros para `REQUIERE_NUTRICIONISTA`, `SIN_PLANTILLA`, `FALTA_FICHA`, `SIN_SUSCRIPCION` donde apliquen. Sin datos inventados presentados como reales: si la plantilla es `borrador`, muestra «Plan de muestra pendiente de revisión por una nutricionista».
+- Marcadores (`Pending`) de tu tarea: reemplázalos por completo.
+- **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos (solo estos):** `src/pages/plan/HoyPage.tsx` y su test, `e2e/semana.spec.ts`. NO toques `src/pages/plan/AgendaPage*`, `src/components/guide/**` (XF2), ni `supabase/**`. **No hagas `db reset`**.
-**Lee:** `work/out/RQ2/report.md` (non-blocking 1, con archivo:línea y cómo reproducir) y `supabase/migrations/20261121000006_semana_gratis.sql` (cómo se calcula `current_day`: no la cambies).
 
-## Qué construir (sección 6 del diseño, textos EXACTOS)
-1. `AvisoAvance`, rama `current_day === null`: recuadro verde de día completado según el diseño (mañana / otra fecha). Si no hay día anterior completado, deja el mensaje actual.
-2. Encabezado de Hoy en ese estado: muestra el día completado (el último con `completed_at`) con ✓ «Día completado», no un día cerrado.
-3. `GuiaSemanal` se monta solo cuando la carga de la semana terminó (usa el estado del hook: ni con «cargando» ni antes).
-4. Vitest: el caso de día completado con `current_day: null` + `completed_at` del día 1 + día 2 con `unlocked_on` = mañana → recuadro con el texto exacto; corrige el mock viejo que simulaba `current_day: 1` completo (cámbialo, no lo borres sin reemplazo). Caso cargando → sin columna.
-5. e2e `semana.spec.ts`: paciente nuevo → guarda el registro → marca la mitad → ve «¡Día 1 completado!» y «se abre mañana».
-Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
+**Archivos que son tuyos (solo estos):** `src/pages/*.tsx` de la raíz de `src/pages/` (portada, deportes, lugares, lugar, deporte, comparar, guía, conócenos, contacto, privacidad, ingresar, registro, recuperar, perfil, perfil editar, notificaciones, no encontrada), `src/pages/plan/*`, `src/pages/panel/*`, `src/components/**` EXCEPTO `src/components/admin/**` y `src/components/nutri/**`, `src/index.css`, y sus `*.test.tsx`. NO toques `supabase/`, `src/data/`, ni `e2e/`.
+
+## Qué construir
+Lee `work/ref/CHECKLIST-FRONT.md` y los informes `work/out/RF1/report.md` y `work/out/RF2/report.md`.
+- Arregla TODOS los hallazgos **A** que caen en tus archivos, de los dos informes (un componente compartido como el encabezado es tuyo aunque lo reporte RF2). Luego los **B** baratos (≤ 10 min en total) de tus archivos.
+- Cambia lo mínimo: clases Tailwind, etiquetas, `aria-label`, `min-h-11`/`min-w-11` para 44 px, `text-base` en campos, `truncate`/`min-w-0`, `overflow-x-auto` en tablas, estados vacíos. No rediseñes pantallas ni cambies textos aprobados salvo que el hallazgo lo pida.
+- Lo que no es tuyo (admin/nutri, base, e2e): no lo toques; anótalo en «Pedidos al orquestador».
+- En el reporte, una tabla: hallazgo (P1, S3…) → arreglado / no tuyo / no reproducido, con archivo:línea.
+
+## Tests obligatorios
+- Los tests existentes siguen verdes; si un texto o rol cambió por un hallazgo, actualiza su test sin debilitarlo.
+- Un test nuevo por cada cambio de comportamiento (por ejemplo, el foco al primer error o un `aria-label`). Los cambios puramente de clases no necesitan test.
 
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
-**Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
+**Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena une, corre la e2e completa y las revisiones RF1 ‖ RF2.`
+**Última línea del reporte:** `NEXT: la cadena sigue con XF2 y la re-revisión RF3.`

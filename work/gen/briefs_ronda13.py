@@ -23,7 +23,7 @@ def rev(id_, titulo, alcance, e2efile, extra_lee=''):
     return f'''# {id_} — REVISOR (opus) — {titulo}
 **Reglas:** solo revisar: nunca edites código, nunca commit, nunca push, nunca la nube. Sigue `work/TOKEN-PROTOCOL.md` (regla 3). **Máximo 15 minutos: informe escrito en los primeros 5 y reescrito tras cada paso.**
 **Hallazgos:** `work/out/{id_}/report.md`
-**Lee:** `docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md` (manda), `docs/superpowers/plans/2026-11-30-ronda13-arreglos.md`, `work/out/{{XF1,XF2,XF3}}/report.md` que existan, `work/out/gate-*.txt` y `work/out/{e2efile}` (suite e2e completa ya medida sobre este main: no la repitas). {extra_lee}Commits a revisar: los de XF1..XF3 (`git log --oneline -20`, `git log -p`).
+**Lee:** `docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md` (manda), `docs/superpowers/plans/2026-11-30-ronda13-arreglos.md`, `work/out/{{XH1,XH2,XH3}}/report.md` que existan, `work/out/gate-*.txt` y `work/out/{e2efile}` (suite e2e completa ya medida sobre este main: no la repitas). {extra_lee}Commits a revisar: los de XH1..XH3 (`git log --oneline -20`, `git log -p`).
 **Alcance:** {alcance}
 **NO hagas** `db reset`/`start`/`stop` ni la suite e2e completa. SQL: `docker exec supabase_db_activa-gye psql -U postgres -c "begin; ...; rollback;"` (con `set local role authenticated; set local request.jwt.claims = '{{"sub":"<uid>","role":"authenticated"}}';`). Navegador: TU preview en `$E2E_PORT` (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`), script Playwright propio en `work/out/{id_}/`, capturas a 360 y 1280; mátalo por PID. Cuentas: `docs/entrega/CUENTAS-DE-PRUEBA.md`. No cambies `app_settings` fuera de una transacción con rollback (otro revisor trabaja a la vez); lo que necesite fase 2 encendida y no puedas medir, revísalo en el código y anótalo como «revisado en código».
 **Intenta romper:** busca pruebas debilitadas (aserciones quitadas, `.first()` de parche, timeouts inflados, `test.skip` nuevos).
@@ -35,8 +35,8 @@ def rev(id_, titulo, alcance, e2efile, extra_lee=''):
 
 
 
-NXT='la cadena une, corre la e2e completa y las revisiones RF1 ‖ RF2.'
-XF1 = impl('XF1', 'recuadro de día completado con datos reales y columna sin parpadeo en Hoy', f"""**Archivos que son tuyos (solo estos):** `src/pages/plan/HoyPage.tsx` y su test, `e2e/semana.spec.ts`. NO toques `src/pages/plan/AgendaPage*`, `src/components/guide/**` (XF2), ni `supabase/**`. **No hagas `db reset`**.
+NXT='la cadena une, corre la e2e completa y las revisiones RH1 ‖ RH2.'
+XH1 = impl('XH1', 'recuadro de día completado con datos reales y columna sin parpadeo en Hoy', f"""**Archivos que son tuyos (solo estos):** `src/pages/plan/HoyPage.tsx` y su test, `e2e/semana.spec.ts`. NO toques `src/pages/plan/AgendaPage*`, `src/components/guide/**` (XH2), ni `supabase/**`. **No hagas `db reset`**.
 **Lee:** `work/out/RQ2/report.md` (non-blocking 1, con archivo:línea y cómo reproducir) y `supabase/migrations/20261121000006_semana_gratis.sql` (cómo se calcula `current_day`: no la cambies).
 
 ## Qué construir (sección 6 del diseño, textos EXACTOS)
@@ -47,7 +47,7 @@ XF1 = impl('XF1', 'recuadro de día completado con datos reales y columna sin pa
 5. e2e `semana.spec.ts`: paciente nuevo → guarda el registro → marca la mitad → ve «¡Día 1 completado!» y «se abre mañana».
 {E2E}""", NXT)
 
-XF2 = impl('XF2', 'columna de consejos sin parpadeo en Agenda', f"""**Archivos que son tuyos (solo estos):** `src/pages/plan/AgendaPage.tsx` y su test, `src/components/guide/GuiaSemanal.tsx` y su test (solo si hace falta), `src/components/guide/guideModel.ts` y su test (solo si hace falta). NO toques `src/pages/plan/HoyPage*` ni `e2e/**` (XF1). **No hagas `db reset`**.
+XH2 = impl('XH2', 'columna de consejos sin parpadeo en Agenda', f"""**Archivos que son tuyos (solo estos):** `src/pages/plan/AgendaPage.tsx` y su test, `src/components/guide/GuiaSemanal.tsx` y su test (solo si hace falta), `src/components/guide/guideModel.ts` y su test (solo si hace falta). NO toques `src/pages/plan/HoyPage*` ni `e2e/**` (XH1). **No hagas `db reset`**.
 **Lee:** `work/out/RG1/report.md` y `work/out/RG2/report.md` (parpadeo de la columna).
 
 ## Qué construir
@@ -55,15 +55,15 @@ XF2 = impl('XF2', 'columna de consejos sin parpadeo en Agenda', f"""**Archivos q
 2. Vitest de Agenda: con la semana cargando no hay «Consejos de esta semana»; ya cargada (mock de `listGuide` con 3 entradas) sí, con los consejos de la semana correcta. Añade el caso total = 1 en `guideModel.test.ts`.
 {E2E}""", NXT)
 
-XF3 = impl('XF3', 'arreglos de la revisión', f"""**Archivos que son tuyos:** los que nombren los BLOCKING de `work/out/RF1/report.md` y `work/out/RF2/report.md` (y en la segunda vuelta `work/out/RF3-v1/report.md`). Sin SQL.
-**Lee además:** `work/out/E2E-RF.txt` (y `E2E-RF2.txt` si existe).
+XH3 = impl('XH3', 'arreglos de la revisión', f"""**Archivos que son tuyos:** los que nombren los BLOCKING de `work/out/RH1/report.md` y `work/out/RH2/report.md` (y en la segunda vuelta `work/out/RH3-v1/report.md`). Sin SQL.
+**Lee además:** `work/out/E2E-RH.txt` (y `E2E-RH2.txt` si existe).
 Arregla CADA BLOCKING con el cambio mínimo y su prueba. {E2E}
-En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (evidencia).""", 'la cadena corre la e2e completa y la re-revisión RF3.')
+En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (evidencia).""", 'la cadena corre la e2e completa y la re-revisión RH3.')
 
-RF1 = rev('RF1', 'código y e2e', 'el recuadro de día completado sale del estado REAL de la base (comprueba en la base local cómo queda `current_day` tras completar un día con `get`/RPC de la semana como paciente, en transacción con rollback), los mocks de Vitest coinciden con ese estado, el e2e nuevo lo cubre sin debilitar nada; la columna no se monta antes de cargar en Hoy ni en Agenda. Gates y la e2e completa: para cada rojo corre ese spec solo y clasifícalo.', 'E2E-RF.txt')
-RF2 = rev('RF2', 'pantallas reales', 'a 360 y 1280 con un paciente nuevo real de la base local: guarda el registro, marca la mitad → se ve ✓ «Registro de hoy guardado», ✓ «Día completado» y el recuadro verde «¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).»; la columna «Consejos de esta semana» aparece una sola vez sin cambiar de consejos al cargar (graba o captura en dos momentos). Ingredientes y tip, Agenda sin recetas y Psicología siguen bien. Sin scroll horizontal ni errores de consola.', 'E2E-RF.txt')
-RF3 = rev('RF3', 're-revisión tras los arreglos', 'cada BLOCKING de RF1 y RF2: ¿arreglado de verdad? (mide). Gates y la e2e más reciente (`E2E-RF2.txt`) en verde.', 'E2E-RF2.txt', '`work/out/{RF1,RF2,RF3-v1}/report.md` que existan, ')
+RH1 = rev('RH1', 'código y e2e', 'el recuadro de día completado sale del estado REAL de la base (comprueba en la base local cómo queda `current_day` tras completar un día con `get`/RPC de la semana como paciente, en transacción con rollback), los mocks de Vitest coinciden con ese estado, el e2e nuevo lo cubre sin debilitar nada; la columna no se monta antes de cargar en Hoy ni en Agenda. Gates y la e2e completa: para cada rojo corre ese spec solo y clasifícalo.', 'E2E-RH.txt')
+RH2 = rev('RH2', 'pantallas reales', 'a 360 y 1280 con un paciente nuevo real de la base local: guarda el registro, marca la mitad → se ve ✓ «Registro de hoy guardado», ✓ «Día completado» y el recuadro verde «¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).»; la columna «Consejos de esta semana» aparece una sola vez sin cambiar de consejos al cargar (graba o captura en dos momentos). Ingredientes y tip, Agenda sin recetas y Psicología siguen bien. Sin scroll horizontal ni errores de consola.', 'E2E-RH.txt')
+RH3 = rev('RH3', 're-revisión tras los arreglos', 'cada BLOCKING de RH1 y RH2: ¿arreglado de verdad? (mide). Gates y la e2e más reciente (`E2E-RH2.txt`) en verde.', 'E2E-RH2.txt', '`work/out/{RH1,RH2,RH3-v1}/report.md` que existan, ')
 
-for k, v in dict(XF1=XF1, XF2=XF2, XF3=XF3, RF1=RF1, RF2=RF2, RF3=RF3).items():
+for k, v in dict(XH1=XH1, XH2=XH2, XH3=XH3, RH1=RH1, RH2=RH2, RH3=RH3).items():
     (OUT / f'{k}.md').write_text(v)
 print('ok')

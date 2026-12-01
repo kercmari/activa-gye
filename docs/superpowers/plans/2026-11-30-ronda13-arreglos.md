@@ -5,7 +5,7 @@
 
 | Fase | Agentes | Qué |
 |---|---|---|
-| R1 | **XF1** ‖ **XF2** (haiku) | XF1 `[hoy]`: recuadro de día completado con datos reales + montaje de GuiaSemanal en Hoy + Vitest + e2e. XF2 `[agenda]`: montaje de GuiaSemanal en Agenda + Vitest. |
+| R1 | **XH1** ‖ **XH2** (haiku) | XH1 `[hoy]`: recuadro de día completado con datos reales + montaje de GuiaSemanal en Hoy + Vitest + e2e. XH2 `[agenda]`: montaje de GuiaSemanal en Agenda + Vitest. |
 | R2 | — | gates + e2e completa |
-| R3 | **RF1** ‖ **RF2** (opus) | RF1 código y e2e; RF2 pantallas reales 360/1280 |
-| R4 | **XF3** → e2e → **RF3** | si DO NOT SHIP (hasta 2 vueltas) |
+| R3 | **RH1** ‖ **RH2** (opus) | RH1 código y e2e; RH2 pantallas reales 360/1280 |
+| R4 | **XH3** → e2e → **RH3** | si DO NOT SHIP (hasta 2 vueltas) |
