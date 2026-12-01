@@ -41,17 +41,31 @@ describe('PsicologiaPage (/psicologia)', () => {
     expect(video!.muted).toBe(true);
   });
 
-  it('oculta las tarjetas hasta pulsar Empezar y luego muestra 6', () => {
+  it('muestra el botón Empezar en la portada y no la sección «Empieza hoy»', () => {
     renderPage();
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
-    expect(screen.queryByRole('heading', { name: 'Psicólogos disponibles' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Empieza hoy' })).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
-
+  it('el listado siempre está visible con 6 tarjetas', () => {
+    renderPage();
     expect(screen.getByRole('heading', { name: 'Psicólogos disponibles' })).toBeInTheDocument();
     expect(screen.getByText('Perfiles de demostración')).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(6);
+  });
+
+  it('Empezar baja al listado y le da foco', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(document.getElementById('psicologos')).toHaveFocus();
+  });
+
+  it('el rótulo Psicología no usa el azul de marca', () => {
+    const { container } = renderPage();
+    const eyebrow = container.querySelector('p.eyebrow');
+    expect(eyebrow).toHaveTextContent('Psicología');
+    expect(eyebrow?.className).not.toContain('text-brand-blue');
   });
 
   it('enlace de vuelta al inicio', () => {

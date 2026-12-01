@@ -32,7 +32,7 @@ test('desde el inicio, Nutricionista lleva a Nutrición', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Acompañamiento nutricional' })).toBeVisible();
 });
 
-test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar → 6 tarjetas → WhatsApp', async ({ page }) => {
+test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar (portada) → 6 tarjetas → WhatsApp', async ({ page }) => {
   await conCandadoDeFases(async () => {
     const antes = await fijarFases(page, { phase3: true });
     try {
@@ -45,8 +45,8 @@ test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar →
       await expect(video).toHaveAttribute('src', '/video/psicologia-portada.mp4');
       await expect(video).toHaveJSProperty('muted', true);
 
-      await expect(page.locator('article')).toHaveCount(0);
       await page.getByRole('button', { name: 'Empezar', exact: true }).click();
+      await expect(page.locator('#psicologos')).toBeInViewport();
       await expect(page.locator('article')).toHaveCount(6);
       await expect(page.getByText('Perfiles de demostración', { exact: true })).toBeVisible();
 

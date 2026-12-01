@@ -11,7 +11,6 @@ const psicologo: Psicologo = {
   pacientes: 212,
   anios: 9,
   calificacion: 4.9,
-  instagram: '@demo.valeria',
 };
 
 describe('PsicologoCard', () => {
@@ -51,5 +50,29 @@ describe('PsicologoCard', () => {
     );
     const article = screen.getByRole('article', { name: 'Andrés Cedeño Loor' });
     expect(within(article).getByText('AC')).toBeInTheDocument();
+  });
+
+  it('sin redes no muestra fila de redes ni enlaces sociales', () => {
+    render(
+      <MemoryRouter>
+        <PsicologoCard psicologo={psicologo} />
+      </MemoryRouter>,
+    );
+    const article = screen.getByRole('article', { name: 'Valeria Mendoza' });
+    expect(within(article).queryAllByRole('link', { name: /^(Instagram|Facebook|TikTok|Sitio web) de / })).toHaveLength(0);
+    expect(article.querySelector('svg.lucide-external-link')).toBeNull();
+  });
+
+  it('con redes muestra solo las que tiene, como enlace nuevo en pestaña', () => {
+    render(
+      <MemoryRouter>
+        <PsicologoCard psicologo={{ ...psicologo, redes: { instagram: 'https://www.instagram.com/valeria.demo' } }} />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'Instagram de Valeria Mendoza' });
+    expect(link).toHaveAttribute('href', 'https://www.instagram.com/valeria.demo');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByRole('link', { name: 'Facebook de Valeria Mendoza' })).not.toBeInTheDocument();
   });
 });
