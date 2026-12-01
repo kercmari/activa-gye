@@ -1,6 +1,7 @@
 /** Lista de actividades de un día abierto: hora, punto, título, detalle y casilla para marcar. */
 import { Check } from 'lucide-react';
 import type { TrialItem } from '../../data';
+import MealDetail from './MealDetail';
 
 interface Props {
   items: TrialItem[];
@@ -20,7 +21,11 @@ export default function DayActivities({ items, busyId, onToggle }: Props) {
           <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-brand-orange" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className={`font-semibold ${item.done ? 'text-slate-400 line-through' : 'text-navy-900'}`}>{item.title}</p>
-            {item.detail ? <p className="text-sm text-slate-500">{item.detail}</p> : null}
+            {item.detail ? (
+              <div className="mt-1">
+                <MealDetail text={item.detail} />
+              </div>
+            ) : null}
           </div>
           <button
             type="button"
