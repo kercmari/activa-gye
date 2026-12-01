@@ -7,7 +7,7 @@ Activa GYE se entrega en tres fases. Cada fase se enciende desde la base (tabla 
 | Fase | Qué se entrega | Quién lo usa |
 |---|---|---|
 | **1. Ingreso y ficha** | Registro e ingreso reales (Supabase). Panel del paciente con su **ficha inicial**: nombre, fecha de nacimiento (muestra la edad), género, peso, estatura y una **foto de cuerpo entero** (estado inicial, con consentimiento). Pestañas «Calendario y progreso» y «Pagos» visibles pero bloqueadas con «Próximamente». **Cupo de pacientes** (límite configurable). Lugares deportivos guardados en la base. | Paciente, admin |
-| **2. Nutricionista** | El paciente **solicita nutricionista**; los nutricionistas ven la bolsa de solicitudes y el primero que la **acepta** la atiende (como Uber). Panel del nutricionista: **tablero**, **notificaciones**, **ficha de seguimiento** de cada paciente, **calendario** del plan (el paciente marca cada día como cumplido = su progreso). **Suscripción** del nutricionista a la plataforma y **facturas** del paciente, con **pago manual** por transferencia (el admin o el nutricionista marca «pagada»). **Pagos con planes:** en Mi panel → Pagos (y en la suscripción) el paciente elige **Gratis**, **Plan básico** o **Plan avanzado**, y elige su **nutricionista**. Paga por transferencia con los **datos de transferencia de demostración** (banco y cuenta de prueba, marcados «Datos de demostración»; no son datos reales) y **sube la foto o el PDF del comprobante** (hasta 5 MB) con su número. Queda «En revisión». **Solo la administradora** activa la suscripción al marcarla pagada en Admin → Suscripciones, donde ve el nutricionista elegido y «Ver comprobante»; recién entonces se activa su plan con el nutricionista y se desbloquean los días 8 en adelante del calendario. | Paciente, nutricionista, admin |
+| **2. Nutricionista** | El paciente **solicita nutricionista**; los nutricionistas ven la bolsa de solicitudes y el primero que la **acepta** la atiende (como Uber). Panel del nutricionista: **tablero**, **notificaciones**, **ficha de seguimiento** de cada paciente, **calendario** del plan (el paciente marca cada día como cumplido = su progreso). **Suscripción** del nutricionista a la plataforma y **facturas** del paciente, con **pago manual** por transferencia (el admin o el nutricionista marca «pagada»). **Pagos con planes:** en Mi panel → Pagos (y en la suscripción) el paciente elige **Gratis**, **Plan básico** o **Plan avanzado**, y elige su **nutricionista**. Paga por transferencia con los **datos de transferencia de demostración** (banco y cuenta de prueba, marcados «Datos de demostración»; no son datos reales) y **sube la foto o el PDF del comprobante** (hasta 5 MB) con su número. Queda «En revisión». **Solo la administración** activa la suscripción al aprobarla en Admin → Aprobaciones (sección «Suscripciones por aprobar»), donde ve el nutricionista elegido y «Ver comprobante»; recién entonces se activa su plan con el nutricionista y se desbloquean los días 8 en adelante del calendario. | Paciente, nutricionista, admin |
 | **3. Para todos** | **Registro abierto** (sin cupo). **Psicología** (`/psicologia`, con su video y los perfiles de demostración; «Contactar» abre WhatsApp con un mensaje prellenado, sin número). **300 lugares con datos referenciales** (precios, horarios y servicios de referencia, marcados «Dato referencial · confirma con el lugar» hasta que el lugar los verifique). **Completar datos de los lugares** (precios, horarios, servicios) con la pantalla «Datos de lugares» del admin. **Calificaciones y reseñas** (estrellas + comentario) de nutricionistas y lugares. **Reporte de progreso en PDF** (descargable desde el navegador) y **correos** de aviso enviados con **Gmail** (función `enviar-correo`; no usa Brevo). | Todos |
 
 ## Mi plan y la guía
@@ -17,11 +17,37 @@ Activa GYE se entrega en tres fases. Cada fase se enciende desde la base (tabla 
 ## Cómo se activa
 
 1. Entrar como administrador (`admin@activagye.test` en la base local; ver `CUENTAS-DE-PRUEBA.md`).
-2. Abrir **Admin → Fases**.
+2. Abrir **Admin → Fases** (solo lo ve la cuenta con permiso de fases; ver «Quién ve Fases»).
 3. Marcar o desmarcar **Fase 1**, **Fase 2** o **Fase 3**, o cambiar el **cupo de pacientes** (mientras la fase 3 está apagada).
 4. Pulsar **Guardar cambios**. Aparece «Cambios guardados».
 
-Las páginas leen las fases al abrir (`get_public_settings()`). Lo que está apagado muestra «Próximamente».
+Las páginas leen las fases al abrir (`get_public_settings()`). Con una fase apagada, sus vistas **no aparecen** en el menú, ni en los enlaces, ni en las tarjetas. Si alguien abre a mano la dirección de una vista apagada, ve el aviso «Próximamente» con un enlace de salida.
+
+## Quién ve Fases (solo la dueña)
+
+Las fases son una decisión de la dueña. Por eso **Fases** está reservada a una sola cuenta de administración, la que tiene el permiso `manages_phases` en la base.
+
+- En el menú de administración, **Fases** aparece solo para esa cuenta, y en Admin → Resumen su tarjeta tampoco aparece para las demás.
+- Otra administradora (por ejemplo `admin2@activagye.test` en la base local) ve y hace todo lo demás: aprobaciones, suscripciones, planes, lugares y usuarios.
+- Si una administradora sin el permiso abre `/admin/fases` a mano, ve «No tienes acceso» con un enlace de vuelta a `/admin`.
+- La base hace cumplir la regla: si una administradora sin el permiso intenta cambiar las fases o el cupo, aunque llame directo a la base de datos, la base lo rechaza con `SOLO_DUENA`.
+
+**No hay botón para dar este permiso, y la app no puede cambiarlo.** Se da desde la base: es una columna de la tabla de perfiles (`profiles.manages_phases`), y ningún usuario la puede modificar desde la aplicación (un guardia en la base congela la columna para las cuentas comunes). Por eso, al desplegar, la cuenta de la dueña recibe `manages_phases = true` con una consulta hecha a mano, solo para su correo, y el correo no se guarda en el repositorio. Así nadie puede darse el permiso a sí mismo desde la pantalla, y una cuenta no puede escalar sus privilegios.
+
+## Profesionales y Aprobaciones
+
+**Profesionales** (en Mi panel; antes se llamaba «Mi nutricionista», y `?tab=nutricionista` sigue abriendo la misma pestaña). Es de la fase 2.
+
+- **Tu nutricionista:** lo de siempre (solicitar, ver el asignado, seguimientos, reseñas y cancelar). Con una **suscripción activa**, aparece el botón **«Cambiar de nutricionista»** (o **«Elegir mi nutricionista»** si todavía no tiene uno). Abre la lista de nutricionistas con cupo, sin el nutricionista actual. El cambio es inmediato. Si nadie tiene cupo, dice «Por ahora no hay nutricionistas con cupo». Sin suscripción aparece la franja «Suscríbete para elegir tu nutricionista» con el botón **Suscribirme**.
+- **Elige tu psicólogo** (solo con la fase 3 encendida): con suscripción activa, las tarjetas de psicólogos de demostración. Elegir es **contactar por WhatsApp**; la elección no se guarda, porque son perfiles de demostración. Sin suscripción aparece la franja «Suscríbete para elegir tu psicólogo».
+- Con la fase 2 apagada, la pestaña no existe. Con la fase 3 apagada, no hay nada de psicólogos.
+
+**Aprobaciones** (Admin → Aprobaciones, el primer punto del menú después de Resumen; muestra un contador de pendientes). Tiene dos secciones, cada una con su mensaje de «No hay nada por aprobar» cuando está vacía:
+
+- **Suscripciones por aprobar:** las mismas filas que antes estaban en Admin → Suscripciones (plan, monto, nutricionista elegido o «VITGO asigna», número de comprobante, «Ver comprobante», aprobar y anular).
+- **Nutricionistas por aprobar:** las cuentas de nutricionista pendientes, con nombre, correo y fecha, y los botones **Aprobar** y **Rechazar**.
+
+Admin → Resumen tiene una tarjeta destacada «Aprobaciones pendientes: N» con un enlace al panel. Admin → Suscripciones queda para el historial y las suscripciones activas.
 
 Orden recomendado: fase 1 → fase 2 → fase 3. Cada fase solo añade; no quita lo anterior.
 
