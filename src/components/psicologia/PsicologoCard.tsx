@@ -1,4 +1,4 @@
-import { AtSign, Camera, Globe, Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import type { Psicologo } from '../../data/psicologos';
 import { whatsappLink } from '../../lib/whatsapp';
 
@@ -31,7 +31,13 @@ export default function PsicologoCard({ psicologo }: Props) {
     { value: formatRating(calificacion), label: 'Calificación' },
   ];
 
-  const socials = [Camera, AtSign, Globe];
+  const redes = psicologo.redes ?? {};
+  const socials = [
+    { label: 'Instagram', url: redes.instagram },
+    { label: 'Facebook', url: redes.facebook },
+    { label: 'TikTok', url: redes.tiktok },
+    { label: 'Sitio web', url: redes.web },
+  ].filter((red): red is { label: string; url: string } => Boolean(red.url));
 
   return (
     <article aria-label={nombre} className="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-navy-900/5">
@@ -74,13 +80,22 @@ export default function PsicologoCard({ psicologo }: Props) {
           </dl>
         </div>
 
-        <div className="mt-5 flex items-center justify-center gap-5 text-slate-500">
-          {socials.map((Icon, index) => (
-            <span key={index} aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100">
-              <Icon className="h-4 w-4" />
-            </span>
-          ))}
-        </div>
+        {socials.length > 0 ? (
+          <div className="mt-5 flex items-center justify-center gap-3 text-slate-500">
+            {socials.map(({ label, url }) => (
+              <a
+                key={label}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${label} de ${nombre}`}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 transition-colors hover:bg-sky-100 hover:text-navy-900"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        ) : null}
       </div>
     </article>
   );
