@@ -48,8 +48,8 @@ select is((select daily_record_limit from public.subscription_plans where name =
 select is((select monthly_price from public.subscription_plans where name = 'Profesional'), 19.00::numeric, 'Profesional cuesta $19');
 select is((select patient_quota from public.subscription_plans where name = 'Profesional'), 50, 'Profesional tiene 50 pacientes');
 select is((select daily_record_limit from public.subscription_plans where name = 'Profesional'), null::int, 'Profesional no tiene límite diario');
-select is((select monthly_price from public.subscription_plans where name = 'Seguimiento mensual'), 40.00::numeric, 'Seguimiento mensual cuesta $40');
-select is((select recipe_quota from public.subscription_plans where name = 'Seguimiento mensual'), 10, 'Seguimiento mensual trae 10 recetas');
+select is((select monthly_price from public.subscription_plans where name = 'Plan avanzado'), 40.00::numeric, 'Plan avanzado cuesta $40');
+select is((select recipe_quota from public.subscription_plans where name = 'Plan avanzado'), 10, 'Plan avanzado trae 10 recetas');
 select is((public.get_public_settings()->>'admin_email'), 'kerlyeliz19@gmail.com', 'el correo de la administradora es el inicial');
 select is((public.get_public_settings()->>'free_patient_limit')::int, 3, 'el gratis permite 3 pacientes');
 select is((public.get_public_settings()->>'free_daily_record_limit')::int, 10, 'el gratis permite 10 registros por día');
@@ -128,8 +128,8 @@ select is(public.nutri_patient_quota('00000000-0000-0000-0000-0000000009b0'), 50
 
 -- ============ 5. Pacientes: 10 recetas, saldo y renovación ============
 select pg_temp.as_user('00000000-0000-0000-0000-0000000009c1');
-select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Seguimiento mensual')) $$,
-  'el paciente pide Seguimiento mensual');
+select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Plan avanzado')) $$,
+  'el paciente pide Plan avanzado');
 select pg_temp.as_super();
 select set_config('t.inv_pac1', (select id::text from public.invoices
   where payer_id = '00000000-0000-0000-0000-0000000009c1' and kind = 'suscripcion_paciente' and status = 'pendiente'
@@ -147,7 +147,7 @@ select is((select recipes_left from public.patient_subscriptions
 update public.patient_subscriptions set recipes_left = 4
  where patient_id = '00000000-0000-0000-0000-0000000009c1' and status = 'activa';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000009c1');
-select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Seguimiento mensual')) $$,
+select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Plan avanzado')) $$,
   'el paciente pide renovar estando vigente');
 select pg_temp.as_super();
 select set_config('t.inv_pac1b', (select id::text from public.invoices
@@ -178,8 +178,8 @@ select lives_ok($$ select public.choose_plan((select id from public.subscription
 select pg_temp.as_super();
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000009c2');
-select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Seguimiento mensual')) $$,
-  'el paciente B pide Seguimiento mensual (queda pendiente)');
+select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Plan avanzado')) $$,
+  'el paciente B pide Plan avanzado (queda pendiente)');
 select pg_temp.as_super();
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000009a0');

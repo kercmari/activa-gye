@@ -47,7 +47,7 @@ insert into public.care_requests (patient_id, nutritionist_id, status, origin, a
 
 insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end, recipes_left)
 select '00000000-0000-0000-0000-0000000012c0', sp.id, 'activa', now() + interval '30 days', 1
-  from public.subscription_plans sp where sp.name = 'Seguimiento mensual';
+  from public.subscription_plans sp where sp.name = 'Plan avanzado';
 
 -- Fixtures del calendario: no cuentan para el límite diario (flag del sistema).
 select set_config('activa.registro_automatico', 'on', false);

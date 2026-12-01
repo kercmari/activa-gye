@@ -58,7 +58,7 @@ insert into public.care_requests (patient_id, nutritionist_id, status, origin, a
 -- Suscripción de p10a: 10 recetas al mes.
 insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end, recipes_left)
 select '00000000-0000-0000-0000-0000000010c0', sp.id, 'activa', now() + interval '30 days', 10
-  from public.subscription_plans sp where sp.name = 'Seguimiento mensual';
+  from public.subscription_plans sp where sp.name = 'Plan avanzado';
 
 -- Fijtures del calendario: no cuentan para el límite diario (flag del sistema).
 select set_config('activa.registro_automatico', 'on', false);

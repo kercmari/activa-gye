@@ -30,7 +30,7 @@ insert into public.patient_intakes (user_id, weight_kg, height_cm) values
 
 -- Desde la migración 6 la agenda pagada exige suscripción activa del paciente (§6.8).
 insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end)
-select p.id, (select sp.id from public.subscription_plans sp where sp.name = 'Seguimiento mensual'), 'activa', now() + interval '30 days'
+select p.id, (select sp.id from public.subscription_plans sp where sp.name = 'Plan avanzado'), 'activa', now() + interval '30 days'
   from (values ('00000000-0000-0000-0000-0000000000c1'::uuid), ('00000000-0000-0000-0000-0000000000c2'::uuid)) as p(id);
 
 -- Recetas (migración 13): los días van dentro de una receta. La paciente uno tiene saldo de 10.

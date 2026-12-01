@@ -31,10 +31,10 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 insert into public.patient_intakes (user_id, weight_kg, height_cm) values
   ('00000000-0000-0000-0000-0000000016c1', 80.0, 170.0);
 
--- ============ 1. El paciente pide Seguimiento mensual: la factura queda pendiente sin comprobante ============
+-- ============ 1. El paciente pide Plan avanzado: la factura queda pendiente sin comprobante ============
 select pg_temp.as_user('00000000-0000-0000-0000-0000000016c1');
-select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Seguimiento mensual')) $$,
-  'el paciente pide Seguimiento mensual');
+select lives_ok($$ select public.choose_patient_plan((select id from public.subscription_plans where name = 'Plan avanzado')) $$,
+  'el paciente pide Plan avanzado');
 select pg_temp.as_super();
 select set_config('t.inv16', (select id::text from public.invoices
   where payer_id = '00000000-0000-0000-0000-0000000016c1' and kind = 'suscripcion_paciente' and status = 'pendiente'

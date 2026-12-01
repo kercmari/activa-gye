@@ -34,12 +34,12 @@ select t.id, d.n, time '07:30', 'comida', 'Comida de prueba', 'Porción de prueb
 -- p1 y p5 tienen suscripción: p1 activa cuyo período ya terminó; p5 activa vigente.
 insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end)
 select '00000000-0000-0000-0000-0000000007a1', p.id, 'activa', now() - interval '1 day'
-  from public.subscription_plans p where p.name = 'Seguimiento mensual';
+  from public.subscription_plans p where p.name = 'Plan avanzado';
 insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end)
 select '00000000-0000-0000-0000-0000000007a5', p.id, 'activa', now() + interval '30 days'
-  from public.subscription_plans p where p.name = 'Seguimiento mensual';
+  from public.subscription_plans p where p.name = 'Plan avanzado';
 
-select set_config('test.plan', (select id::text from public.subscription_plans where name = 'Seguimiento mensual'), true);
+select set_config('test.plan', (select id::text from public.subscription_plans where name = 'Plan avanzado'), true);
 
 -- ============ (a) Activa vencida se muestra como vencida ============
 do $$ begin

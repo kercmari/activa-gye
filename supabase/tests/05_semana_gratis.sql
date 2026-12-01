@@ -58,7 +58,7 @@ insert into public.guide_entries (slug, category, title, published) values
   ('guia-prueba-pub', 'compras', 'Guía publicada de prueba', true),
   ('guia-prueba-oculta', 'compras', 'Guía oculta de prueba', false);
 
-select set_config('test.plan', (select id::text from public.subscription_plans where name = 'Seguimiento mensual'), true);
+select set_config('test.plan', (select id::text from public.subscription_plans where name = 'Plan avanzado'), true);
 
 -- ============ 1. Sin ficha y con condiciones de salud ============
 do $$ begin
