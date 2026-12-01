@@ -47,6 +47,7 @@ import AdminPlantillasPage from './pages/admin/AdminPlantillasPage';
 import AdminPlantillaPage from './pages/admin/AdminPlantillaPage';
 import AdminGuiaPage from './pages/admin/AdminGuiaPage';
 import AdminSuscripcionesPage from './pages/admin/AdminSuscripcionesPage';
+import AdminAprobacionesPage from './pages/admin/AdminAprobacionesPage';
 import AdminPlanesPage from './pages/admin/AdminPlanesPage';
 import GuiaPage from './pages/GuiaPage';
 import PlanShell from './components/plan/PlanShell';
@@ -110,6 +111,7 @@ export function AppRoutes() {
           <Route path="admin/datos-lugares" element={<AdminDatosLugaresPage />} />
           <Route path="admin/pagos" element={<AdminPagosPage />} />
           <Route path="admin/suscripciones" element={<AdminSuscripcionesPage />} />
+          <Route path="admin/aprobaciones" element={<AdminAprobacionesPage />} />
           <Route path="admin/planes" element={<AdminPlanesPage />} />
           <Route path="admin/lugares" element={<AdminLugaresPage />} />
           <Route path="admin/lugares/nuevo" element={<AdminLugarPage />} />
