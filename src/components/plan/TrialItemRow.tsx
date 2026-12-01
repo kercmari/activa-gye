@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dumbbell, Target, Utensils, ChevronDown, type LucideIcon } from 'lucide-react';
 import type { TrialItem, TrialItemKind } from '../../data';
 import { errorMessage } from '../ui/States';
+import MealDetail from './MealDetail';
 
 const KIND: Record<TrialItemKind, { label: string; icon: LucideIcon }> = {
   comida: { label: 'Comida', icon: Utensils },
@@ -73,9 +74,9 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
                 <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
               </button>
               {open ? (
-                <p id={detailId} className="mt-2 whitespace-pre-line text-sm text-slate-600">
-                  {item.detail}
-                </p>
+                <div className="mt-2">
+                  <MealDetail id={detailId} text={item.detail} />
+                </div>
               ) : null}
             </>
           ) : null}

@@ -3,6 +3,7 @@ import { repo, type PlanTemplateItem, type PlanTemplateItemInput, type TrialItem
 import { Button } from '../ui/Button';
 import { SelectField, TextArea, TextField } from '../ui/Field';
 import { errorMessage } from '../ui/States';
+import MealDetail from '../plan/MealDetail';
 import ConfirmDialog from '../profile/ConfirmDialog';
 import { DAYS, KIND_LABELS, isValidTime, sortItems } from './labels';
 
@@ -243,7 +244,7 @@ export default function DayEditor({ templateId, dayNumber, items, onChanged }: P
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-navy-900">{item.title}</p>
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{KIND_LABELS[item.kind]}</p>
-                {item.detail ? <p className="mt-1 text-sm text-slate-600">{item.detail}</p> : null}
+                {item.detail ? <div className="mt-1"><MealDetail text={item.detail} /></div> : null}
               </div>
               <div className="flex gap-2">
                 <Button variant="ghost" size="md" onClick={() => { setDraft(draftFrom(item)); setError(null); }} disabled={busy}>Editar</Button>
