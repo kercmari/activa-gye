@@ -9,6 +9,8 @@ export const NUTRI = { correo: 'nutri@activagye.test', clave: 'ActivaNutri2026!'
 export const PACIENTE = { correo: 'usuario@activagye.test', clave: 'ActivaUser2026!' };
 
 export const FOTO_CUERPO = resolve('e2e/fixtures/cuerpo.jpg');
+/** Comprobante de transferencia de prueba (PNG pequeño), para el flujo de pagos. */
+export const COMPROBANTE = resolve('e2e/fixtures/comprobante.png');
 
 export function esMovil(page: Page): boolean {
   return (page.viewportSize()?.width ?? 1280) < 1024;
@@ -258,8 +260,9 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
   await expect.poll(() => ruta(page)).toBe('/perfil');
   await page.goto('/mi-plan/suscripcion');
   const activa = page.getByText('Suscripción activa', { exact: true }).first();
-  const enviada = page.getByRole('status').filter({ hasText: 'Tu solicitud quedó registrada' });
-  const pedir = page.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia', exact: true }).first();
+  // Pagos con planes (XB3): elegir plan → continuar al pago → subir comprobante y número.
+  const enviada = page.getByRole('status').filter({ hasText: /Tu solicitud (quedó|de suscripción está) registrada|Comprobante enviado/ });
+  const pedir = page.getByRole('button', { name: 'Elegir este plan', exact: true }).first();
   await expect(activa.or(enviada).or(pedir)).toBeVisible();
   if (await activa.isVisible()) {
     await salir(page);
@@ -267,6 +270,10 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
   }
   if (!(await enviada.isVisible())) {
     await pedir.click();
+    await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
+    await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
+    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-SUS-${Date.now()}`);
+    await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(enviada).toBeVisible();
   }
   await salir(page);

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   ADMIN,
   aceptarSolicitudDe,
+  COMPROBANTE,
   conCandadoDeFases,
   expectVolver,
   finalizarAtencion,
@@ -178,20 +179,21 @@ test('suscripción por transferencia: solicitud → datos de demostración → c
     const paciente = await registrar(page, nombrePaciente);
     await llenarFicha(page);
 
-    // 2. Solicita la suscripción: aparecen los datos de transferencia de demostración.
+    // 2. Elige plan y paga: aparecen los datos de transferencia de demostración y envía el comprobante.
     await page.goto('/mi-plan/suscripcion');
-    await page.getByRole('button', { name: 'Solicitar suscripción y pagar por transferencia', exact: true }).click();
+    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: 'Elegir este plan' }).click();
+    await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     const datos = page.getByRole('region', { name: 'Datos para transferencia' });
     await expect(datos).toBeVisible();
     await expect(datos.getByText('Banco Guayaquil', { exact: false })).toBeVisible();
     await expect(datos.getByText('Datos de demostración', { exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Ya transferí: informar comprobante', exact: true }).click();
-    await expect.poll(() => ruta(page)).toBe('/mi-panel');
-
-    // 3. Informa el comprobante en Pagos: queda «En revisión».
-    await page.goto('/mi-panel?tab=pagos');
+    await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-AUTO-${stamp}`);
-    await page.getByRole('button', { name: 'Informar pago', exact: true }).click();
+    await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /Tu solicitud de suscripción está registrada|Comprobante enviado/ })).toBeVisible();
+
+    // 3. En Pagos la suscripción queda «En revisión».
+    await page.goto('/mi-panel?tab=pagos');
     await expect(page.getByText('En revisión', { exact: true }).first()).toBeVisible();
     await salir(page);
 
