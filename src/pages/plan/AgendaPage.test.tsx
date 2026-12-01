@@ -182,34 +182,15 @@ function guia(n: number): GuideEntry {
   };
 }
 
-describe('AgendaPage · columna «Consejos de esta semana»', () => {
-  it('con la semana cargando no muestra la columna ni pide la guía', async () => {
-    mocks.getMyTrial.mockReturnValue(new Promise(() => {}));
-    mocks.listGuide.mockResolvedValue([guia(1), guia(2), guia(3)]);
+describe('AgendaPage · sin «Consejos de esta semana»', () => {
+  it('con la semana cargada no muestra consejos ni pide la guía', async () => {
+    mocks.getMyTrial.mockResolvedValue(trial());
+    mocks.listGuide.mockResolvedValue([1, 2, 3].map(guia));
     renderAgenda();
-    expect(screen.getByText('Cargando tu agenda…')).toBeInTheDocument();
+    expect(await screen.findByText('Planificación diaria')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Consejos de esta semana' })).not.toBeInTheDocument();
-    expect(mocks.listGuide).not.toHaveBeenCalled();
-  });
-
-  it('con la semana cargada muestra los 3 consejos de la guía', async () => {
-    mocks.listGuide.mockResolvedValue([guia(1), guia(2), guia(3)]);
-    renderAgenda();
-    expect(await screen.findByRole('heading', { name: 'Consejos de esta semana' })).toBeInTheDocument();
-    expect(await screen.findByText('Consejo 1')).toBeInTheDocument();
-    expect(screen.getByText('Consejo 2')).toBeInTheDocument();
-    expect(screen.getByText('Consejo 3')).toBeInTheDocument();
-  });
-
-  it('usa la semana del plan: en la semana 1 muestra los consejos que tocan', async () => {
-    // started_on 14 nov y hoy 21 nov: 7 días → semana 1 → inicio (1*3) % 6 = 3 → consejos 4, 5 y 6.
-    mocks.getMyTrial.mockResolvedValue(trial({ started_on: '2026-11-14' }));
-    mocks.listGuide.mockResolvedValue([1, 2, 3, 4, 5, 6].map(guia));
-    renderAgenda();
-    expect(await screen.findByText('Consejo 4')).toBeInTheDocument();
-    expect(screen.getByText('Consejo 5')).toBeInTheDocument();
-    expect(screen.getByText('Consejo 6')).toBeInTheDocument();
     expect(screen.queryByText('Consejo 1')).not.toBeInTheDocument();
+    expect(mocks.listGuide).not.toHaveBeenCalled();
   });
 });
 

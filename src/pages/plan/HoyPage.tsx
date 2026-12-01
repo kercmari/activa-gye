@@ -7,8 +7,8 @@ import { CheckinCard } from '../../components/plan/CheckinCard';
 import { TrialItemRow } from '../../components/plan/TrialItemRow';
 import { MisRecetas, RecetaDeHoy } from '../../components/plan/RecetasPaciente';
 import { useTrial, type UseTrial } from '../../components/plan/useTrial';
-import GuiaSemanal from '../../components/guide/GuiaSemanal';
-import { semanaDelPlan } from '../../components/guide/guideModel';
+import GuiaDelDia from '../../components/guide/GuiaDelDia';
+import { diaDelPlan } from '../../components/guide/guideModel';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
@@ -84,32 +84,21 @@ export default function HoyPage() {
   const phase2 = usePhase(2);
   const cta = useCtaSuscripcion(phase2);
   const semana = useTrial();
-  const numeroSemana = semana.trial ? semanaDelPlan(semana.trial.started_on, semana.trial.today) : 0;
-  // La columna de consejos se monta solo cuando la carga terminó (con semana o sin semana),
-  // para que no aparezca vacía y luego cambie. Un recargo posterior no la desmonta.
-  const columnaLista = !semana.loading || semana.trial !== null;
   return (
-    <div className="lg:grid lg:grid-cols-3 lg:gap-8">
-      <div className="min-w-0 space-y-6 lg:col-span-2">
-        {cta ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] bg-white p-5 shadow">
-            <p className="text-sm font-bold text-navy-900">
-              {cta === 'suscribirme' ? '¿Quieres seguir con un nutricionista?' : 'Tienes una solicitud en revisión.'}
-            </p>
-            <LinkButton to="/mi-panel?tab=pagos" variant="primary">
-              {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
-            </LinkButton>
-          </div>
-        ) : null}
-        {phase2 ? <RecetaDeHoy /> : null}
-        {phase2 ? <MisRecetas ocultarSiVacio /> : null}
-        <SemanaHoy semana={semana} />
-      </div>
-      {columnaLista ? (
-        <div className="mt-6 self-start lg:sticky lg:top-24 lg:mt-0">
-          <GuiaSemanal semana={numeroSemana} />
+    <div className="min-w-0 space-y-6">
+      {cta ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] bg-white p-5 shadow">
+          <p className="text-sm font-bold text-navy-900">
+            {cta === 'suscribirme' ? '¿Quieres seguir con un nutricionista?' : 'Tienes una solicitud en revisión.'}
+          </p>
+          <LinkButton to="/mi-panel?tab=pagos" variant="primary">
+            {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
+          </LinkButton>
         </div>
       ) : null}
+      {phase2 ? <RecetaDeHoy /> : null}
+      {phase2 ? <MisRecetas ocultarSiVacio /> : null}
+      <SemanaHoy semana={semana} />
     </div>
   );
 }
@@ -374,6 +363,7 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
           </div>
         ) : null}
         <CheckinCard checkin={checkin} onSaved={onCheckinSaved} />
+        <GuiaDelDia dia={diaDelPlan(trial.started_on, trial.today)} />
       </section>
     </>
   );

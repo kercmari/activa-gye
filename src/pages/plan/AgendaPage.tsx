@@ -14,8 +14,6 @@ import PageHeader from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { useAsync } from '../../components/profile/useAsync';
-import GuiaSemanal from '../../components/guide/GuiaSemanal';
-import { semanaDelPlan } from '../../components/guide/guideModel';
 
 const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -72,7 +70,6 @@ export default function AgendaPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [viewKey, setViewKey] = useState<string | null>(null);
 
-  const semanaActual = tr.trial ? semanaDelPlan(tr.trial.started_on, tr.trial.today) : 0;
   const today = trial?.today ?? todayGuayaquil();
   const selected = picked ?? today;
   const monthKey = viewKey ?? today.slice(0, 7);
@@ -195,37 +192,32 @@ export default function AgendaPage() {
         ) : tr.error ? (
           <ErrorState message={tr.error} onRetry={() => void tr.reload()} />
         ) : (
-          <div className="lg:grid lg:grid-cols-3 lg:gap-8">
-            <div className="min-w-0 lg:col-span-2">
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                  <h2 className="display text-2xl text-navy-900">Planificación diaria</h2>
-                  <div className="mt-5">
-                    <MonthCalendar
-                      year={year}
-                      month={month}
-                      selected={selected}
-                      today={today}
-                      dotDates={dotDates}
-                      lockedDates={lockedDates}
-                      onSelect={setPicked}
-                      onPrev={() => shiftMonth(-1)}
-                      onNext={() => shiftMonth(1)}
-                    />
-                  </div>
-                </div>
-
-                <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                  <p className="eyebrow text-brand-orange">Actividades del día</p>
-                  <h2 className="display mt-2 text-2xl text-navy-900">{longDate(selected)}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{count} {count === 1 ? 'actividad' : 'actividades'}</p>
-                  {actionError ? <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{actionError}</p> : null}
-                  <div className="mt-6">{renderDay()}</div>
+          <div className="min-w-0">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+                <h2 className="display text-2xl text-navy-900">Planificación diaria</h2>
+                <div className="mt-5">
+                  <MonthCalendar
+                    year={year}
+                    month={month}
+                    selected={selected}
+                    today={today}
+                    dotDates={dotDates}
+                    lockedDates={lockedDates}
+                    onSelect={setPicked}
+                    onPrev={() => shiftMonth(-1)}
+                    onNext={() => shiftMonth(1)}
+                  />
                 </div>
               </div>
-            </div>
-            <div className="mt-6 self-start lg:sticky lg:top-24 lg:mt-0">
-              <GuiaSemanal semana={semanaActual} />
+
+              <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+                <p className="eyebrow text-brand-orange">Actividades del día</p>
+                <h2 className="display mt-2 text-2xl text-navy-900">{longDate(selected)}</h2>
+                <p className="mt-1 text-sm text-slate-500">{count} {count === 1 ? 'actividad' : 'actividades'}</p>
+                {actionError ? <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{actionError}</p> : null}
+                <div className="mt-6">{renderDay()}</div>
+              </div>
             </div>
           </div>
         )}

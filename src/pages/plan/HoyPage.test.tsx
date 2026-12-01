@@ -10,9 +10,9 @@ vi.mock('../../auth/SettingsContext', () => ({
   usePhase: vi.fn(() => true),
 }));
 
-// La columna de consejos tiene su propio test; aquí solo se marca cuándo se monta.
-vi.mock('../../components/guide/GuiaSemanal', () => ({
-  default: () => <div data-testid="guia-semanal" />,
+// La guía de hoy tiene su propio test; aquí solo se marca cuándo se monta y con qué día.
+vi.mock('../../components/guide/GuiaDelDia', () => ({
+  default: ({ dia }: { dia: number }) => <div data-testid="guia-del-dia">{`Día ${dia}`}</div>,
 }));
 
 vi.mock('../../data', () => ({
@@ -345,15 +345,18 @@ describe('HoyPage con semana', () => {
     expect(await screen.findByText(/Vuelve mañana: tu Día 2 se abre el/)).toBeInTheDocument();
   });
 
-  it('mientras carga la semana no monta la columna de consejos; con la semana cargada sí', async () => {
+  it('mientras carga la semana no monta la guía de hoy; con la semana cargada va dentro del registro', async () => {
     mock.getMyTrial.mockReturnValue(new Promise(() => undefined));
     mock.getMyIntake.mockReturnValue(new Promise(() => undefined));
     const { unmount } = renderPagina();
-    expect(screen.queryByTestId('guia-semanal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guia-del-dia')).not.toBeInTheDocument();
     unmount();
     mock.getMyTrial.mockResolvedValue(semana());
     renderPagina();
-    expect(await screen.findByTestId('guia-semanal')).toBeInTheDocument();
+    const guia = await screen.findByTestId('guia-del-dia');
+    expect(guia).toHaveTextContent('Día 1');
+    expect(guia.closest('[aria-labelledby="registro-titulo"]')).not.toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Consejos de esta semana' })).not.toBeInTheDocument();
   });
 
   it('semana completada: tarjeta con enlace a suscribirse', async () => {

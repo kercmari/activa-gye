@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo, type GuideEntry } from '../../data';
-import GuiaSemanal from './GuiaSemanal';
+import GuiaDelDia from './GuiaDelDia';
 
 vi.mock('../../data', () => ({
   repo: { listGuide: vi.fn() },
@@ -30,23 +30,23 @@ function entrada(n: number, over: Partial<GuideEntry> = {}): GuideEntry {
   };
 }
 
-function renderizar(semana = 0) {
+function renderizar(dia = 1) {
   return render(
     <MemoryRouter>
-      <GuiaSemanal semana={semana} />
+      <GuiaDelDia dia={dia} />
     </MemoryRouter>,
   );
 }
 
-describe('GuiaSemanal', () => {
+describe('GuiaDelDia', () => {
   beforeEach(() => {
     mock.listGuide.mockReset();
   });
 
-  it('muestra cargando mientras llega la guía', () => {
+  it('mientras carga muestra «Cargando la guía de hoy…»', () => {
     mock.listGuide.mockReturnValue(new Promise(() => {}));
     renderizar();
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando consejos');
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando la guía de hoy…');
   });
 
   it('con error muestra el mensaje y Reintentar, que vuelve a pedir la guía', async () => {
@@ -56,11 +56,11 @@ describe('GuiaSemanal', () => {
     renderizar();
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal');
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('heading', { name: 'Consejos de esta semana' })).toBeInTheDocument();
+    expect(await screen.findByText('Guía de hoy · Día 1')).toBeInTheDocument();
     expect(mock.listGuide).toHaveBeenCalledTimes(2);
   });
 
-  it('sin entradas publicadas no muestra nada', async () => {
+  it('sin entradas publicadas no pinta nada', async () => {
     mock.listGuide.mockResolvedValue([entrada(1, { published: false })]);
     const { container } = renderizar();
     await waitFor(() => expect(mock.listGuide).toHaveBeenCalled());
@@ -68,52 +68,33 @@ describe('GuiaSemanal', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('muestra 3 consejos de la semana, con el pie de la guía y el rótulo', async () => {
-    mock.listGuide.mockResolvedValue([entrada(1), entrada(2), entrada(3), entrada(4)]);
-    renderizar(0);
-    expect(await screen.findByRole('heading', { name: 'Consejos de esta semana' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Consejo 1' })).toBeInTheDocument();
+  it('muestra el eyebrow con el día, un solo consejo y el pie de la guía', async () => {
+    mock.listGuide.mockResolvedValue([entrada(1), entrada(2), entrada(3)]);
+    renderizar(3);
+    expect(await screen.findByText('Guía de hoy · Día 3')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Consejo 3' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Consejo 4' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver toda la guía' })).toHaveAttribute('href', '/guia');
+    expect(screen.queryByRole('heading', { name: 'Consejo 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Consejo 2' })).not.toBeInTheDocument();
     expect(screen.getByText('Contenido general; no reemplaza a tu nutricionista.')).toBeInTheDocument();
   });
 
-  it('cambia los consejos según la semana', async () => {
-    mock.listGuide.mockResolvedValue([entrada(1), entrada(2), entrada(3), entrada(4)]);
-    renderizar(1);
-    expect(await screen.findByRole('heading', { name: 'Consejo 4' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Consejo 1' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Consejo 3' })).not.toBeInTheDocument();
+  it('enlaza a la guía completa con «Ver toda la guía»', async () => {
+    mock.listGuide.mockResolvedValue([entrada(1)]);
+    renderizar();
+    expect(await screen.findByRole('link', { name: 'Ver toda la guía' })).toHaveAttribute('href', '/guia');
   });
 
-  it('«Ver consejo» despliega Sí, Evita y Pasos y actualiza aria-expanded', async () => {
+  it('«Ver consejo» despliega Sí, Evita y Pasos', async () => {
     const user = userEvent.setup();
     mock.listGuide.mockResolvedValue([entrada(1)]);
     renderizar();
     const boton = await screen.findByRole('button', { name: 'Ver consejo' });
     expect(boton).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('Sí 1').closest('[hidden]')).not.toBeNull();
-
     await user.click(boton);
     expect(boton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Sí 1').closest('[hidden]')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Sí' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Evita' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pasos' })).toBeInTheDocument();
     expect(screen.getByText('Paso 1')).toBeInTheDocument();
-
-    await user.click(boton);
-    expect(boton).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('omite las secciones vacías del consejo', async () => {
-    mock.listGuide.mockResolvedValue([entrada(1, { do_items: [], avoid_items: [], steps: ['Solo paso'] })]);
-    renderizar();
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Ver consejo' }));
-    expect(screen.queryByRole('heading', { name: 'Sí' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Evita' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Pasos' })).toBeInTheDocument();
   });
 });
