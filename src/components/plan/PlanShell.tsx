@@ -7,11 +7,10 @@ function tabFromPath(pathname: string): PlanTab | null {
   if (pathname.startsWith('/mi-plan/hoy')) return 'hoy';
   if (pathname.startsWith('/mi-plan/progreso')) return 'progreso';
   if (pathname.startsWith('/mi-plan/agenda')) return 'agenda';
-  if (pathname.startsWith('/guia')) return 'guia';
   return null;
 }
 
-/** Marco de «Mi plan» (Hoy · Progreso · Agenda · Guía), con la barra inferior estilo Base Vital. */
+/** Marco de «Mi plan» (Hoy · Progreso · Agenda), con la barra inferior estilo Base Vital. */
 export default function PlanShell() {
   const { pathname } = useLocation();
   const active = tabFromPath(pathname);
