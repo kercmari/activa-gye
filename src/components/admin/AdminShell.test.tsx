@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import AdminShell from './AdminShell';
 
@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   role: 'nutricionista' as 'nutricionista' | 'admin',
   phase2: true,
   phase3: true,
+  dueña: true,
 }));
 
 vi.mock('../../auth/SettingsContext', () => ({
@@ -15,7 +16,7 @@ vi.mock('../../auth/SettingsContext', () => ({
 
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({
-    session: { user: { id: 'x', email: 'x@activagye.test' }, profile: { role: h.role } },
+    session: { user: { id: 'x', email: 'x@activagye.test' }, profile: { role: h.role, manages_phases: h.dueña } },
     loading: false,
     refresh: async () => {},
   }),
@@ -35,6 +36,7 @@ beforeEach(() => {
   h.role = 'nutricionista';
   h.phase2 = true;
   h.phase3 = true;
+  h.dueña = true;
 });
 
 describe('AdminShell', () => {
@@ -52,6 +54,7 @@ describe('AdminShell', () => {
     h.role = 'admin';
     h.phase2 = false;
     h.phase3 = false;
+    h.dueña = true;
     renderShell();
 
     expect(screen.queryByRole('link', { name: 'Pagos' })).not.toBeInTheDocument();
@@ -66,6 +69,35 @@ describe('AdminShell', () => {
 
     expect(screen.getByRole('link', { name: 'Lugares' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mensajes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
+  });
+
+  it('Aprobaciones va primero después de Resumen y lleva a /admin/aprobaciones', () => {
+    h.role = 'admin';
+    renderShell();
+
+    const nav = screen.getByRole('navigation', { name: 'Panel de administración' });
+    const nombres = within(nav).getAllByRole('link').map((a) => a.textContent ?? '').filter((n) => !n.startsWith('← Volver'));
+    expect(nombres[0]).toBe('Resumen');
+    expect(nombres[1]).toMatch(/^Aprobaciones/);
+    expect(within(nav).getByRole('link', { name: /Aprobaciones/ })).toHaveAttribute('href', '/admin/aprobaciones');
+  });
+
+  it('con manages_phases true se ve «Fases» en el menú', () => {
+    h.role = 'admin';
+    h.dueña = true;
+    renderShell();
+
+    expect(screen.getByRole('link', { name: 'Fases' })).toHaveAttribute('href', '/admin/fases');
+  });
+
+  it('admin sin manages_phases no ve «Fases» en el menú, pero sí el resto del panel', () => {
+    h.role = 'admin';
+    h.dueña = false;
+    renderShell();
+
+    expect(screen.queryByRole('link', { name: 'Fases' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lugares' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
   });
 });

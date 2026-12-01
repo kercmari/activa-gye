@@ -5,11 +5,12 @@ import AdminHomePage from './AdminHomePage';
 
 const h = vi.hoisted(() => ({
   settings: { phase1: true, phase2: false, phase3: false, patient_limit: 5, patients_count: 2 },
+  dueña: true,
 }));
 
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({
-    session: { user: { id: 'yo', email: 'yo@activagye.test' }, profile: { role: 'admin' } },
+    session: { user: { id: 'yo', email: 'yo@activagye.test' }, profile: { role: 'admin', manages_phases: h.dueña } },
     loading: false,
     refresh: async () => {},
   }),
@@ -21,6 +22,16 @@ vi.mock('../../auth/SettingsContext', () => ({
 
 beforeEach(() => {
   h.settings = { phase1: true, phase2: false, phase3: false, patient_limit: 5, patients_count: 2 };
+  h.dueña = true;
+});
+
+it('sin manages_phases no aparece la tarjeta de Fases, pero sí Aprobaciones', () => {
+  h.dueña = false;
+  renderPage();
+
+  const resumen = screen.getByRole('list', { name: 'Secciones de administración' });
+  expect(within(resumen).queryByRole('link', { name: 'Fases' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Ir a Aprobaciones' })).toHaveAttribute('href', '/admin/aprobaciones');
 });
 
 function renderPage() {

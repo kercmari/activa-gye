@@ -5,8 +5,9 @@ import AdminShell from '../../components/admin/AdminShell';
 import Badge from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
-import { ErrorState, Loading, errorMessage } from '../../components/ui/States';
+import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { useAsync } from '../../components/profile/useAsync';
+import { useAuth } from '../../auth/AuthContext';
 import { useSettings } from '../../auth/SettingsContext';
 
 const PHASES = [
@@ -207,8 +208,25 @@ function FasesForm({ initial, onSaved }: { initial: AppSettings; onSaved: (saved
   );
 }
 
-/** Admin → Fases: enciende o apaga las fases y fija el cupo de pacientes. */
+/** Admin → Fases: enciende o apaga las fases y fija el cupo. Solo la dueña (profiles.manages_phases); sin el permiso muestra «No tienes acceso». */
 export default function AdminFasesPage() {
+  const { session } = useAuth();
+  if (!session?.profile.manages_phases) {
+    return (
+      <AdminShell title="Fases">
+        <EmptyState
+          title="No tienes acceso"
+          text="Solo la dueña de VITGO puede cambiar las fases y el cupo de pacientes."
+          action={{ to: '/admin', label: 'Volver al resumen' }}
+        />
+      </AdminShell>
+    );
+  }
+  return <FasesContenido />;
+}
+
+/** Formulario y check de fases, ya con permiso. */
+function FasesContenido() {
   const { reload: reloadSettings } = useSettings();
   const load = useAsync(() => repo.getSettings(), []);
   const [latest, setLatest] = useState<AppSettings | null>(null);
