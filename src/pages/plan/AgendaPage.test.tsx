@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlanDay, Session, Trial, TrialDay } from '../../data';
+import type { GuideEntry, PlanDay, Session, Trial, TrialDay } from '../../data';
 import AgendaPage from './AgendaPage';
 
 const mocks = vi.hoisted(() => ({
@@ -171,6 +171,45 @@ describe('AgendaPage', () => {
     renderAgenda();
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Avena con fruta')).toBeInTheDocument();
+  });
+});
+
+function guia(n: number): GuideEntry {
+  return {
+    id: `g${n}`, slug: `g-${n}`, category: 'hidratacion', title: `Consejo ${n}`, summary: `Resumen ${n}`,
+    objective: null, do_items: [`Sí ${n}`], avoid_items: [`Evita ${n}`], steps: [], source: null,
+    published: true, sort: n, updated_at: '2026-11-01T00:00:00Z',
+  };
+}
+
+describe('AgendaPage · columna «Consejos de esta semana»', () => {
+  it('con la semana cargando no muestra la columna ni pide la guía', async () => {
+    mocks.getMyTrial.mockReturnValue(new Promise(() => {}));
+    mocks.listGuide.mockResolvedValue([guia(1), guia(2), guia(3)]);
+    renderAgenda();
+    expect(screen.getByText('Cargando tu agenda…')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Consejos de esta semana' })).not.toBeInTheDocument();
+    expect(mocks.listGuide).not.toHaveBeenCalled();
+  });
+
+  it('con la semana cargada muestra los 3 consejos de la guía', async () => {
+    mocks.listGuide.mockResolvedValue([guia(1), guia(2), guia(3)]);
+    renderAgenda();
+    expect(await screen.findByRole('heading', { name: 'Consejos de esta semana' })).toBeInTheDocument();
+    expect(await screen.findByText('Consejo 1')).toBeInTheDocument();
+    expect(screen.getByText('Consejo 2')).toBeInTheDocument();
+    expect(screen.getByText('Consejo 3')).toBeInTheDocument();
+  });
+
+  it('usa la semana del plan: en la semana 1 muestra los consejos que tocan', async () => {
+    // started_on 14 nov y hoy 21 nov: 7 días → semana 1 → inicio (1*3) % 6 = 3 → consejos 4, 5 y 6.
+    mocks.getMyTrial.mockResolvedValue(trial({ started_on: '2026-11-14' }));
+    mocks.listGuide.mockResolvedValue([1, 2, 3, 4, 5, 6].map(guia));
+    renderAgenda();
+    expect(await screen.findByText('Consejo 4')).toBeInTheDocument();
+    expect(screen.getByText('Consejo 5')).toBeInTheDocument();
+    expect(screen.getByText('Consejo 6')).toBeInTheDocument();
+    expect(screen.queryByText('Consejo 1')).not.toBeInTheDocument();
   });
 });
 

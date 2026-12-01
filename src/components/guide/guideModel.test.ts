@@ -53,6 +53,12 @@ describe('consejosDeLaSemana', () => {
     expect(ids(consejosDeLaSemana(dos, 3))).toEqual(['e2', 'e1']);
   });
 
+  it('con total 1 muestra 1 en cualquier semana', () => {
+    const una = [entrada(1)];
+    expect(ids(consejosDeLaSemana(una, 0))).toEqual(['e1']);
+    expect(ids(consejosDeLaSemana(una, 5))).toEqual(['e1']);
+  });
+
   it('ignora las entradas no publicadas', () => {
     const mezcla = [entrada(1, { published: false }), entrada(2), entrada(3), entrada(4, { published: false }), entrada(5)];
     expect(ids(consejosDeLaSemana(mezcla, 0))).toEqual(['e2', 'e3', 'e5']);
