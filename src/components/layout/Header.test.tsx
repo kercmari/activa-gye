@@ -94,13 +94,13 @@ describe('Header', () => {
     second.unmount();
   });
 
-  it('menú de escritorio: Inicio, Deportes, Guía, Conócenos y Contacto, sin Nutricionista ni Buscar lugares', () => {
+  it('menú de escritorio: Inicio, Deportes, Conócenos y Contacto, sin Nutricionista ni Buscar lugares', () => {
     vi.mocked(usePhase).mockReturnValue(false);
     renderHeader();
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     const enlaces = within(nav).getAllByRole('link');
-    expect(enlaces.map((a) => a.textContent)).toEqual(['Inicio', 'Deportes', 'Guía', 'Conócenos', 'Contacto']);
-    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/', '/deportes', '/guia', '/conocenos', '/contacto']);
+    expect(enlaces.map((a) => a.textContent)).toEqual(['Inicio', 'Deportes', 'Conócenos', 'Contacto']);
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/', '/deportes', '/conocenos', '/contacto']);
     expect(screen.queryByText('Nutricionista')).not.toBeInTheDocument();
     expect(screen.queryByText('Buscar lugares')).not.toBeInTheDocument();
   });
@@ -110,7 +110,7 @@ describe('Header', () => {
     renderHeader();
     await user.click(screen.getByRole('button', { name: 'Abrir menú' }));
     const nav = screen.getByRole('navigation', { name: 'Menú móvil' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Deportes', 'Guía', 'Conócenos', 'Contacto']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Deportes', 'Conócenos', 'Contacto']);
     expect(within(nav).queryByText('Nutricionista')).not.toBeInTheDocument();
   });
 

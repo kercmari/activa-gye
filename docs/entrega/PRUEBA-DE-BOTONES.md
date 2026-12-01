@@ -107,6 +107,7 @@ La guía antigua (`/nutricion/nueva`, `/nutricion/:id`) se retiró. `/nutricion`
 | **Calendario**: marcar día cumplido | Registra el progreso del día | Misma página ✓ (`fase2`) | Sí |
 | **Tu reseña**: Enviar reseña (lugar y nutricionista) | Guarda la calificación y el comentario | Misma página ✓ (`fase3`) | Sí |
 | **Reporte**: Descargar PDF | Abre el diálogo de imprimir (PDF) | `/mi-panel/reporte` ✓ (`fase3`) | Sí, con Volver |
+| **Consejos de esta semana**: Ver toda la guía | Abre la guía de nutrición (no está en el menú) | `/guia` ✓ (`navegacion`) | Sí, con Volver (a Mi plan si hay sesión; si no, a Inicio) |
 
 ## Nutricionista (fase 2)
 
