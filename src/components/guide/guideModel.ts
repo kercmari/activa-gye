@@ -51,3 +51,28 @@ export function linesToList(text: string): string[] {
 export function listToLines(items: string[]): string {
   return items.join('\n');
 }
+
+/**
+ * Consejos de la semana: entradas publicadas ordenadas por `sort`, desde `(semana * cuantos) % total`,
+ * dando la vuelta; sin repetir si hay menos entradas que `cuantos`.
+ */
+export function consejosDeLaSemana(entries: GuideEntry[], semana: number, cuantos = 3): GuideEntry[] {
+  const publicadas = entries.filter((e) => e.published).sort((a, b) => a.sort - b.sort);
+  const total = publicadas.length;
+  if (total === 0) return [];
+  const n = Math.min(cuantos, total);
+  const inicio = (semana * cuantos) % total;
+  const consejos: GuideEntry[] = [];
+  for (let i = 0; i < n; i += 1) consejos.push(publicadas[(inicio + i) % total]);
+  return consejos;
+}
+
+const MS_POR_DIA = 86_400_000;
+
+/** Semana del plan: floor((hoy − inicio) / 7), nunca negativa; 0 si no hay semana gratis. Fechas 'AAAA-MM-DD'. */
+export function semanaDelPlan(startedOn: string | null, today: string): number {
+  if (!startedOn) return 0;
+  const dias = Math.round((Date.parse(today) - Date.parse(startedOn)) / MS_POR_DIA);
+  if (!Number.isFinite(dias)) return 0;
+  return Math.max(0, Math.floor(dias / 7));
+}

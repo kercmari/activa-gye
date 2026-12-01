@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getMyPatientSubscription: vi.fn(),
   listPlanDays: vi.fn(),
   listMyPrescriptions: vi.fn(),
+  listGuide: vi.fn(),
   phase2: { on: true },
 }));
 
@@ -20,6 +21,7 @@ vi.mock('../../data', () => ({
     getMyPatientSubscription: mocks.getMyPatientSubscription,
     listPlanDays: mocks.listPlanDays,
     listMyPrescriptions: mocks.listMyPrescriptions,
+    listGuide: mocks.listGuide,
   },
 }));
 
@@ -83,6 +85,7 @@ beforeEach(() => {
   mocks.getMyPatientSubscription.mockReset().mockResolvedValue(null);
   mocks.listPlanDays.mockReset().mockResolvedValue([]);
   mocks.listMyPrescriptions.mockReset().mockResolvedValue([]);
+  mocks.listGuide.mockReset().mockResolvedValue([]);
 });
 
 describe('AgendaPage', () => {

@@ -5,7 +5,9 @@ import { usePhase } from '../../auth/SettingsContext';
 import { CheckinCard } from '../../components/plan/CheckinCard';
 import { TrialItemRow } from '../../components/plan/TrialItemRow';
 import { MisRecetas, RecetaDeHoy } from '../../components/plan/RecetasPaciente';
-import { useTrial } from '../../components/plan/useTrial';
+import { useTrial, type UseTrial } from '../../components/plan/useTrial';
+import GuiaSemanal from '../../components/guide/GuiaSemanal';
+import { semanaDelPlan } from '../../components/guide/guideModel';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
@@ -42,17 +44,27 @@ function fechaLarga(iso: string): string {
 /** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */
 export default function HoyPage() {
   const phase2 = usePhase(2);
+  const semana = useTrial();
+  const numeroSemana = semana.trial ? semanaDelPlan(semana.trial.started_on, semana.trial.today) : 0;
   return (
-    <div className="space-y-6">
-      {phase2 ? <RecetaDeHoy /> : null}
-      {phase2 ? <MisRecetas ocultarSiVacio /> : null}
-      <SemanaHoy />
+    <div className="lg:grid lg:grid-cols-3 lg:gap-8">
+      <div className="min-w-0 space-y-6 lg:col-span-2">
+        {phase2 ? <RecetaDeHoy /> : null}
+        {phase2 ? <MisRecetas ocultarSiVacio /> : null}
+        <SemanaHoy semana={semana} />
+      </div>
+      <div className="mt-6 self-start lg:sticky lg:top-24 lg:mt-0">
+        <GuiaSemanal semana={numeroSemana} />
+      </div>
     </div>
   );
 }
 
-function SemanaHoy() {
-  const semana = useTrial();
+interface SemanaHoyProps {
+  semana: UseTrial;
+}
+
+function SemanaHoy({ semana }: SemanaHoyProps) {
   const [checkin, setCheckin] = useState<DailyCheckin | null>(null);
   const [checkinError, setCheckinError] = useState<string | null>(null);
 

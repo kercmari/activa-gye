@@ -20,6 +20,7 @@ vi.mock('../../data', () => ({
     saveTodayCheckin: vi.fn(),
     listMyPrescriptions: vi.fn(),
     listPlanDays: vi.fn(),
+    listGuide: vi.fn(),
   },
 }));
 
@@ -93,6 +94,7 @@ beforeEach(() => {
   mock.getTodayCheckin.mockResolvedValue(null);
   mock.listMyPrescriptions.mockResolvedValue([]);
   mock.listPlanDays.mockResolvedValue([]);
+  mock.listGuide.mockResolvedValue([]);
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -166,7 +168,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyTrial.mockReturnValue(new Promise(() => undefined));
     mock.getMyIntake.mockReturnValue(new Promise(() => undefined));
     renderPagina();
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getByText('Cargando tu semana…')).toBeInTheDocument();
   });
 
   it('error al cargar la semana: muestra Reintentar', async () => {
