@@ -30,15 +30,19 @@ const SESSION: Session = {
   },
 };
 
-function renderAt(url: string) {
-  return render(
+function arbol(url: string) {
+  return (
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/mi-panel" element={<MiPanelPage />} />
         <Route path="/perfil" element={<p>PANTALLA PERFIL</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderAt(url: string) {
+  return render(arbol(url));
 }
 
 function suscripcion(over: Partial<PatientSubscription> = {}): PatientSubscription {
@@ -135,6 +139,20 @@ describe('MiPanelPage', () => {
     renderAt('/mi-panel');
 
     await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
+  });
+
+  it('al encender la fase 2 no muestra Suscribirme hasta que responde la suscripción', async () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    const { rerender } = renderAt('/mi-panel');
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(repo.getMyPatientSubscription).mockReturnValue(new Promise(() => {}));
+    rerender(arbol('/mi-panel'));
+
+    expect(repo.getMyPatientSubscription).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
   });

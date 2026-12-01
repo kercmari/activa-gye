@@ -64,15 +64,19 @@ function ctaDe(sub: PatientSubscription | null, ahora: number): CtaSuscripcion {
   return 'suscribirme';
 }
 
-/** Solo con la fase 2 encendida; sin fase no hace ninguna llamada. */
+/**
+ * Solo con la fase 2 encendida; sin fase no hace ninguna llamada.
+ * El resultado va envuelto en `{ s }`: el `null` de «fase apagada» (estado ok sin dato) no se confunde
+ * con «sin suscripción» al encender la fase, así que no hay botón hasta que responde la suscripción.
+ */
 function useCtaSuscripcion(fase2: boolean): CtaSuscripcion {
   const [ahora] = useState(() => Date.now());
-  const sub = useAsync<PatientSubscription | null>(
-    () => (fase2 ? repo.getMyPatientSubscription() : Promise.resolve(null)),
+  const sub = useAsync<{ s: PatientSubscription | null } | null>(
+    () => (fase2 ? repo.getMyPatientSubscription().then((s) => ({ s })) : Promise.resolve(null)),
     [fase2],
   );
-  if (!fase2 || sub.status !== 'ok') return null;
-  return ctaDe(sub.data, ahora);
+  if (!fase2 || sub.status !== 'ok' || sub.data === null) return null;
+  return ctaDe(sub.data.s, ahora);
 }
 
 /** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */

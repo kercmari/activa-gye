@@ -415,6 +415,24 @@ describe('botón Suscribirme (Hoy)', () => {
     expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
   });
 
+  it('al encender la fase 2 no hay botón hasta que responde la suscripción', async () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    const { rerender } = renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+
+    vi.mocked(usePhase).mockReturnValue(true);
+    mock.getMyPatientSubscription.mockReturnValue(new Promise(() => {}));
+    rerender(
+      <MemoryRouter>
+        <HoyPage />
+      </MemoryRouter>,
+    );
+
+    expect(mock.getMyPatientSubscription).toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
+  });
+
   it('con la fase 2 apagada no hay botón ni llamada', async () => {
     vi.mocked(usePhase).mockReturnValue(false);
     renderPagina();
