@@ -4,15 +4,16 @@ import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import { usePendingCount } from './usePendingCount';
 
-const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phase?: 2 | 3; pendientes?: boolean }[] = [
+const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phase?: 2 | 3; pendientes?: boolean; dueña?: boolean }[] = [
   { to: '/admin', label: 'Resumen', end: true, adminOnly: true },
+  { to: '/admin/aprobaciones', label: 'Aprobaciones', end: false, adminOnly: true, pendientes: true },
   { to: '/nutri', label: 'Panel nutricionista', end: false, adminOnly: false, phase: 2 },
   { to: '/admin/plantillas', label: 'Plantillas', end: false, adminOnly: false },
   { to: '/admin/guia', label: 'Guía', end: false, adminOnly: false },
-  { to: '/admin/fases', label: 'Fases', end: false, adminOnly: true },
+  { to: '/admin/fases', label: 'Fases', end: false, adminOnly: true, dueña: true },
   { to: '/admin/lugares', label: 'Lugares', end: false, adminOnly: true },
   { to: '/admin/datos-lugares', label: 'Datos de lugares', end: false, adminOnly: true, phase: 3 },
-  { to: '/admin/suscripciones', label: 'Suscripciones', end: false, adminOnly: true, pendientes: true },
+  { to: '/admin/suscripciones', label: 'Suscripciones', end: false, adminOnly: true },
   { to: '/admin/planes', label: 'Planes y correo', end: false, adminOnly: true },
   { to: '/admin/mensajes', label: 'Mensajes', end: false, adminOnly: true },
   { to: '/admin/usuarios', label: 'Usuarios', end: false, adminOnly: true },
@@ -27,10 +28,13 @@ interface Props {
 export default function AdminShell({ title, children }: Props) {
   const { session } = useAuth();
   const isAdmin = session?.profile.role === 'admin';
+  // Fases solo para la dueña (profiles.manages_phases).
+  const isDueña = Boolean(session?.profile.manages_phases);
   const phase2 = usePhase(2);
   const phase3 = usePhase(3);
   // Las vistas de una fase apagada no aparecen en el menú.
   const items = ITEMS.filter((item) => (isAdmin || !item.adminOnly)
+    && (!item.dueña || isDueña)
     && (item.phase === 2 ? phase2 : item.phase === 3 ? phase3 : true));
   // Suscripciones y Planes y correo se ven siempre, no dependen de la fase 2.
   const pendientes = usePendingCount(isAdmin);

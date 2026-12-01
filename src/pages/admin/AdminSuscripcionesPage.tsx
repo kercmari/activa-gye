@@ -1,85 +1,20 @@
 import { useState } from 'react';
-import { repo, type AdminSubscriptionRow, type AdminSubscriptionsOverview } from '../../data';
+import { repo, type AdminSubscriptionsOverview } from '../../data';
 import AdminShell from '../../components/admin/AdminShell';
 import { formatDate } from '../../components/admin/format';
 import { useLoad } from '../../components/admin/useLoad';
-import ConfirmDialog from '../../components/profile/ConfirmDialog';
-import VerComprobanteAdmin from '../../components/admin/VerComprobanteAdmin';
-import { Button, buttonClasses } from '../../components/ui/Button';
+import FilaSuscripcionPendiente, {
+  ConfirmarAccionSuscripcion,
+  DatosSuscripcion,
+  ejecutarAccionSuscripcion,
+  type AccionSuscripcion,
+} from '../../components/admin/FilaSuscripcionPendiente';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
-import { contactMailto } from '../../lib/mailto';
-
-type Accion = { tipo: 'aprobar' | 'rechazar'; row: AdminSubscriptionRow };
-
-const AUDIENCIA: Record<AdminSubscriptionRow['audience'], string> = {
-  nutricionista: 'Nutricionista',
-  paciente: 'Paciente',
-};
-
-function formatMoney(amount: number): string {
-  return `$${amount.toFixed(2)}`;
-}
-
-/** Estado del pago de una solicitud pendiente: esperando la transferencia o ya informada. */
-function EstadoPago({ row }: { row: AdminSubscriptionRow }) {
-  if (row.invoice_status === 'reportada') {
-    return (
-      <div className="mt-3">
-        <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-extrabold text-blue-800">En revisión</span>
-        {row.payment_reference ? (
-          <p className="mt-2 text-sm text-navy-900">Comprobante: <strong className="break-all">{row.payment_reference}</strong></p>
-        ) : null}
-      </div>
-    );
-  }
-  return (
-    <div className="mt-3">
-      <span className="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-800">Esperando pago</span>
-    </div>
-  );
-}
-
-/** Nutricionista que eligió el paciente, o «VITGO asigna». Solo para pacientes. */
-function Elegido({ row }: { row: AdminSubscriptionRow }) {
-  if (row.audience !== 'paciente') return null;
-  return row.nutritionist_name ? (
-    <p className="mt-2 break-words text-sm text-navy-900">
-      Nutricionista elegido: <strong>{row.nutritionist_name}</strong>
-    </p>
-  ) : (
-    <p className="mt-2 text-sm font-semibold text-navy-900">VITGO asigna</p>
-  );
-}
-
-/** Comprobante que subió el paciente: botón «Ver comprobante», o «Sin archivo». */
-function ComprobanteArchivo({ row }: { row: AdminSubscriptionRow }) {
-  return row.receipt_path ? (
-    <div className="mt-3">
-      <VerComprobanteAdmin path={row.receipt_path} />
-    </div>
-  ) : (
-    <p className="mt-3 text-sm text-slate-500">Sin archivo</p>
-  );
-}
-
-/** Quién, plan, precio y fecha de una solicitud o suscripción. */
-function Datos({ row }: { row: AdminSubscriptionRow }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs font-extrabold uppercase tracking-wider text-brand-blue">{AUDIENCIA[row.audience]}</p>
-      <h3 className="mt-1 truncate text-lg font-extrabold text-navy-900">{row.full_name || row.email}</h3>
-      <p className="truncate text-sm text-slate-600">{row.email}</p>
-      <p className="mt-2 text-sm text-navy-900">
-        <strong>{row.plan_name}</strong> · {formatMoney(row.amount)} al mes
-      </p>
-    </div>
-  );
-}
 
 /** Admin → Suscripciones: solicitudes por correo (aprobar o rechazar) y suscripciones activas. */
 export default function AdminSuscripcionesPage() {
   const { state, retry } = useLoad<AdminSubscriptionsOverview>(() => repo.adminSubscriptionsOverview());
-  const [accion, setAccion] = useState<Accion | null>(null);
+  const [accion, setAccion] = useState<AccionSuscripcion | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -89,13 +24,7 @@ export default function AdminSuscripcionesPage() {
     setBusy(true);
     setError(null);
     try {
-      if (accion.tipo === 'aprobar') {
-        await repo.markInvoicePaid(accion.row.invoice_id);
-        setAviso(`Suscripción de ${accion.row.full_name || accion.row.email} aprobada. Quedó activa por 30 días.`);
-      } else {
-        await repo.cancelInvoice(accion.row.invoice_id);
-        setAviso(`Solicitud de ${accion.row.full_name || accion.row.email} rechazada.`);
-      }
+      setAviso(await ejecutarAccionSuscripcion(accion));
       setAccion(null);
       retry();
     } catch (e) {
@@ -134,27 +63,11 @@ export default function AdminSuscripcionesPage() {
             ) : (
               <ul className="mt-5 grid grid-cols-1 gap-4">
                 {state.data.pending.map((row) => (
-                  <li key={row.invoice_id} className="min-w-0 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                    <Datos row={row} />
-                    <p className="mt-2 text-xs text-slate-500">Solicitada el {formatDate(row.created_at)}</p>
-                    <EstadoPago row={row} />
-                    <Elegido row={row} />
-                    <ComprobanteArchivo row={row} />
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                      <a
-                        href={contactMailto(row.email, 'Tu suscripción VITGO')}
-                        className={buttonClasses({ variant: 'secondary' })}
-                      >
-                        Escribir
-                      </a>
-                      <Button variant="primary" onClick={() => { setError(null); setAccion({ tipo: 'aprobar', row }); }}>
-                        Aprobar
-                      </Button>
-                      <Button variant="danger" onClick={() => { setError(null); setAccion({ tipo: 'rechazar', row }); }}>
-                        Rechazar
-                      </Button>
-                    </div>
-                  </li>
+                  <FilaSuscripcionPendiente
+                    key={row.invoice_id}
+                    row={row}
+                    onAccion={(nueva) => { setError(null); setAccion(nueva); }}
+                  />
                 ))}
               </ul>
             )}
@@ -170,7 +83,7 @@ export default function AdminSuscripcionesPage() {
               <ul className="mt-5 grid grid-cols-1 gap-4">
                 {state.data.active.map((row) => (
                   <li key={row.subscription_id} className="min-w-0 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                    <Datos row={row} />
+                    <DatosSuscripcion row={row} />
                     <p className="mt-3 text-sm text-slate-700">
                       Vence el {formatDate(row.period_end)}
                       {row.recipes_left !== null ? ` · Recetas restantes: ${row.recipes_left}` : ''}
@@ -184,18 +97,7 @@ export default function AdminSuscripcionesPage() {
       ) : null}
 
       {accion ? (
-        <ConfirmDialog
-          title={accion.tipo === 'aprobar' ? '¿Aprobar esta suscripción?' : '¿Rechazar esta solicitud?'}
-          text={
-            accion.tipo === 'aprobar'
-              ? `Confirma que recibiste el pago de ${accion.row.full_name || accion.row.email}. La suscripción quedará activa por 30 días.`
-              : `La solicitud de ${accion.row.full_name || accion.row.email} se cancelará.`
-          }
-          confirmLabel={accion.tipo === 'aprobar' ? 'Sí, aprobar' : 'Sí, rechazar'}
-          busy={busy}
-          onConfirm={() => void confirmar()}
-          onCancel={cerrar}
-        />
+        <ConfirmarAccionSuscripcion accion={accion} busy={busy} onConfirm={() => void confirmar()} onCancel={cerrar} />
       ) : null}
     </AdminShell>
   );

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import AdminFasesPage from './AdminFasesPage';
 
 const h = vi.hoisted(() => ({
+  dueña: true,
   repo: {
     getSettings: vi.fn(),
     adminSaveSettings: vi.fn(),
@@ -16,7 +17,7 @@ const h = vi.hoisted(() => ({
 vi.mock('../../data', () => ({ repo: h.repo }));
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({
-    session: { user: { id: 'yo', email: 'yo@activagye.test' }, profile: { role: 'admin' } },
+    session: { user: { id: 'yo', email: 'yo@activagye.test' }, profile: { role: 'admin', manages_phases: h.dueña } },
     loading: false,
     refresh: async () => {},
   }),
@@ -34,6 +35,7 @@ const AJUSTES = { phase1: true, phase2: false, phase3: false, patient_limit: 5, 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.dueña = true;
   h.repo.getSettings.mockResolvedValue(AJUSTES);
   h.repo.adminSaveSettings.mockImplementation(async (input: object) => ({ ...AJUSTES, ...input }));
   h.repo.adminPlacesCompleteness.mockResolvedValue(COMPLETO);
@@ -158,5 +160,20 @@ describe('AdminFasesPage', () => {
     h.repo.getSettings.mockResolvedValueOnce(AJUSTES);
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Fase 2 · Nutricionista')).toBeInTheDocument();
+  });
+});
+
+describe('AdminFasesPage sin manages_phases', () => {
+  it('muestra «No tienes acceso» con salida al resumen y no pide los ajustes', () => {
+    h.dueña = false;
+    render(
+      <MemoryRouter>
+        <AdminFasesPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('No tienes acceso')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver al resumen' })).toHaveAttribute('href', '/admin');
+    expect(h.repo.getSettings).not.toHaveBeenCalled();
   });
 });
