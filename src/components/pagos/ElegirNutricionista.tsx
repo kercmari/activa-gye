@@ -6,20 +6,29 @@ import { useAsync } from '../profile/useAsync';
 import { ErrorState, Loading } from '../ui/States';
 import { Stars } from '../reviews/Stars';
 
-export default function ElegirNutricionista({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+interface Props {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  /** Oculta la opción «Que VITGO me asigne uno» (cambio de nutricionista). Por defecto, se muestra. */
+  sinVitgo?: boolean;
+  /** Quita de la lista a este nutricionista (el actual). */
+  excluir?: string;
+}
+
+export default function ElegirNutricionista({ value, onChange, sinVitgo = false, excluir }: Props) {
   const grupo = useId();
   const state = useAsync(() => repo.listAvailableNutritionists(), []);
 
   if (state.status === 'loading') return <Loading text="Buscando nutricionistas con cupo…" />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={state.reload} />;
 
-  const lista = state.data;
+  const lista = state.data.filter((n) => n.id !== excluir);
   return (
     <fieldset className="space-y-3">
       <legend className="mb-3 text-sm font-bold text-navy-900">Elige con quién quieres trabajar</legend>
       {lista.length === 0 ? (
         <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          Por ahora no hay nutricionistas con cupo; VITGO te asignará uno.
+          {sinVitgo ? 'Por ahora no hay nutricionistas con cupo' : 'Por ahora no hay nutricionistas con cupo; VITGO te asignará uno.'}
         </p>
       ) : null}
       <ul className="space-y-3">
@@ -28,22 +37,24 @@ export default function ElegirNutricionista({ value, onChange }: { value: string
             <OpcionNutricionista grupo={grupo} nutri={n} checked={value === n.id} onChange={() => onChange(n.id)} />
           </li>
         ))}
-        <li>
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-4">
-            <input
-              type="radio"
-              name={grupo}
-              className="peer sr-only"
-              checked={value === null}
-              onChange={() => onChange(null)}
-            />
-            <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-400 peer-checked:border-[5px] peer-checked:border-brand-blue peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue/40" aria-hidden="true" />
-            <span>
-              <span className="block font-extrabold text-navy-900">Que VITGO me asigne uno</span>
-              <span className="block text-sm text-slate-600">VITGO elige por ti un nutricionista con cupo.</span>
-            </span>
-          </label>
-        </li>
+        {sinVitgo ? null : (
+          <li>
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-4">
+              <input
+                type="radio"
+                name={grupo}
+                className="peer sr-only"
+                checked={value === null}
+                onChange={() => onChange(null)}
+              />
+              <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-400 peer-checked:border-[5px] peer-checked:border-brand-blue peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue/40" aria-hidden="true" />
+              <span>
+                <span className="block font-extrabold text-navy-900">Que VITGO me asigne uno</span>
+                <span className="block text-sm text-slate-600">VITGO elige por ti un nutricionista con cupo.</span>
+              </span>
+            </label>
+          </li>
+        )}
       </ul>
     </fieldset>
   );

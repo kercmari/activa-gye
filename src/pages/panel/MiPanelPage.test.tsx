@@ -19,6 +19,10 @@ vi.mock('../../data', () => ({
     getMyPatientSubscription: vi.fn(),
     getRecipeBalance: vi.fn(),
     listPatientPlans: vi.fn(),
+    getMyCareRequest: vi.fn(async () => null),
+    listAvailableNutritionists: vi.fn(async () => []),
+    getRating: vi.fn(async () => ({ average: null, count: 0 })),
+    listReviews: vi.fn(async () => []),
   },
 }));
 
@@ -85,7 +89,7 @@ describe('MiPanelPage', () => {
     expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('tab', { name: 'Calendario y progreso' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Suscripción y pagos' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Mi nutricionista' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Profesionales' })).not.toBeInTheDocument();
     expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
     expect(repo.listPlanDays).not.toHaveBeenCalled();
   });
@@ -167,5 +171,12 @@ describe('MiPanelPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Volver/ }));
     expect(await screen.findByText('PANTALLA PERFIL')).toBeInTheDocument();
+  });
+
+  it('?tab=nutricionista abre la pestaña «Profesionales»', async () => {
+    renderAt('/mi-panel?tab=nutricionista');
+
+    expect(screen.getByRole('tab', { name: 'Profesionales' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: 'Tu nutricionista' })).toBeInTheDocument();
   });
 });

@@ -11,18 +11,23 @@ import PageHeader from '../../components/ui/PageHeader';
 import FichaTab from '../../components/panel/FichaTab';
 import CalendarioTab from '../../components/panel/CalendarioTab';
 import PagosTab from '../../components/panel/PagosTab';
-import MiNutricionistaTab from '../../components/panel/MiNutricionistaTab';
+import ProfesionalesTab from '../../components/panel/ProfesionalesTab';
 
 const TABS = [
   { id: 'ficha', label: 'Mi ficha', phase: null },
   { id: 'calendario', label: 'Calendario y progreso', phase: 2 },
   { id: 'pagos', label: 'Suscripción y pagos', phase: 2 },
-  { id: 'nutricionista', label: 'Mi nutricionista', phase: 2 },
+  { id: 'profesionales', label: 'Profesionales', phase: 2 },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
 function isTab(value: string | null): value is TabId {
   return TABS.some((t) => t.id === value);
+}
+
+/** `?tab=nutricionista` es el nombre anterior de «Profesionales»: sigue abriendo la misma pestaña. */
+function tabDe(value: string | null): string | null {
+  return value === 'nutricionista' ? 'profesionales' : value;
 }
 
 /** Qué botón de suscripción ofrecer: null = no pintar nada (cargando, error o suscripción vigente). */
@@ -63,7 +68,7 @@ export default function MiPanelPage() {
   const firstName = session.profile.full_name.trim().split(/\s+/)[0] || '';
   // Con la fase 2 apagada solo existe la pestaña de la ficha: nada que anuncie lo que viene.
   const visibleTabs = TABS.filter((t) => t.phase === null || phase2);
-  const tabParam = params.get('tab');
+  const tabParam = tabDe(params.get('tab'));
   const tab: TabId = isTab(tabParam) && visibleTabs.some((t) => t.id === tabParam) ? tabParam : 'ficha';
 
   const selectTab = (id: TabId) => {
@@ -159,8 +164,8 @@ export default function MiPanelPage() {
           {tab === 'pagos' ? (
             <PhaseGate phase={2} title="Suscripción y pagos" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><PagosTab /></PhaseGate>
           ) : null}
-          {tab === 'nutricionista' ? (
-            <PhaseGate phase={2} title="Mi nutricionista" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><MiNutricionistaTab /></PhaseGate>
+          {tab === 'profesionales' ? (
+            <PhaseGate phase={2} title="Profesionales" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><ProfesionalesTab /></PhaseGate>
           ) : null}
         </div>
       </section>
