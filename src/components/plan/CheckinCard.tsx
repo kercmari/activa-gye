@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { repo, type CheckinInput, type DailyCheckin } from '../../data';
 import { Button } from '../ui/Button';
 import { TextArea, TextField } from '../ui/Field';
@@ -22,7 +22,7 @@ export interface CheckinCardProps {
   onSaved: (checkin: DailyCheckin) => void;
 }
 
-/** «¿Cómo te sientes hoy?»: ánimo 1–5, peso opcional, vasos de agua y nota. */
+/** «¿Cómo te sientes hoy?» (registro de hoy): ánimo 1–5, peso opcional, vasos de agua y nota. Raíz con id `registro-de-hoy` para el enlace del aviso. */
 export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
   const [editing, setEditing] = useState(checkin === null);
   const [mood, setMood] = useState<number | null>(checkin?.mood ?? null);
@@ -75,8 +75,11 @@ export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
   if (!editing && checkin) {
     const moodInfo = MOODS.find((m) => m.value === checkin.mood);
     return (
-      <section aria-labelledby="checkin-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-        <h2 id="checkin-titulo" className="display text-2xl text-navy-900">Tu chequeo de hoy</h2>
+      <section id="registro-de-hoy" tabIndex={-1} aria-labelledby="checkin-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+        <h2 id="checkin-titulo" className="display flex items-center gap-2 text-2xl text-navy-900">
+          <Check aria-hidden="true" className="h-6 w-6 shrink-0 text-green-700" />
+          Registro de hoy guardado
+        </h2>
         <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <div>
             <dt className="font-bold text-slate-500">Ánimo</dt>
@@ -107,7 +110,7 @@ export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
   }
 
   return (
-    <section aria-labelledby="checkin-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+    <section id="registro-de-hoy" tabIndex={-1} aria-labelledby="checkin-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <form onSubmit={(e) => void save(e)} noValidate className="space-y-6">
         <h2 id="checkin-titulo" className="display text-2xl text-navy-900">¿Cómo te sientes hoy?</h2>
 
@@ -187,7 +190,7 @@ export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
 
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={saving}>
-            {saving ? 'Guardando…' : 'Guardar chequeo'}
+            {saving ? 'Guardando…' : 'Guardar mi registro de hoy'}
           </Button>
           {checkin ? (
             <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>

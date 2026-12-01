@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { repo, type DailyCheckin, type Trial, type TrialDay } from '../../data';
+import { repo, type DailyCheckin, type Prescription, type Trial, type TrialDay } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
 import HoyPage from './HoyPage';
 
@@ -18,6 +18,8 @@ vi.mock('../../data', () => ({
     setTrialItemDone: vi.fn(),
     getTodayCheckin: vi.fn(),
     saveTodayCheckin: vi.fn(),
+    listMyPrescriptions: vi.fn(),
+    listPlanDays: vi.fn(),
   },
 }));
 
@@ -89,7 +91,27 @@ function renderPagina() {
 beforeEach(() => {
   vi.resetAllMocks();
   mock.getTodayCheckin.mockResolvedValue(null);
+  mock.listMyPrescriptions.mockResolvedValue([]);
+  mock.listPlanDays.mockResolvedValue([]);
+  Element.prototype.scrollIntoView = vi.fn();
 });
+
+function receta(over: Partial<Prescription> = {}): Prescription {
+  return {
+    id: 'rx-1',
+    patient_id: 'pac-1',
+    nutritionist_id: 'nut-1',
+    kind: 'dieta',
+    title: 'Plan de desayunos',
+    body: 'Avena con fruta',
+    status: 'entregada',
+    counts_against_patient: true,
+    delivered_at: '2026-11-20T15:00:00Z',
+    created_at: '2026-11-20T14:00:00Z',
+    updated_at: '2026-11-20T15:00:00Z',
+    ...over,
+  };
+}
 
 describe('HoyPage sin semana', () => {
   it('sin ficha: invita a llenarla con enlace a la ficha', async () => {
@@ -178,23 +200,23 @@ describe('HoyPage con semana', () => {
     expect(await screen.findByText('Plan de muestra pendiente de revisión por una nutricionista.')).toBeInTheDocument();
   });
 
-  it('chequeo guardado: llama saveTodayCheckin con los datos', async () => {
+  it('registro guardado: llama saveTodayCheckin con los datos', async () => {
     const user = userEvent.setup();
     mock.getMyTrial.mockResolvedValue(semana());
     mock.saveTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
     await user.click(await screen.findByRole('button', { name: '4 de 5, Bien' }));
-    await user.click(screen.getByRole('button', { name: 'Guardar chequeo' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar mi registro de hoy' }));
     await waitFor(() =>
       expect(mock.saveTodayCheckin).toHaveBeenCalledWith({ mood: 4, weight_kg: null, water_glasses: 0, note: null }),
     );
   });
 
-  it('chequeo de hoy ya guardado: muestra el resumen', async () => {
+  it('registro de hoy ya guardado: muestra el resumen', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
-    expect(await screen.findByRole('heading', { name: 'Tu chequeo de hoy' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Registro de hoy guardado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
   });
 
@@ -203,11 +225,56 @@ describe('HoyPage con semana', () => {
     renderPagina();
     const aviso = await screen.findByRole('heading', { name: 'Para abrir el Día 2' });
     const seccion = aviso.closest('section') as HTMLElement;
-    expect(within(seccion).getByText(/Marca al menos 2 de 4 ítems/)).toBeInTheDocument();
-    expect(within(seccion).getByText('Haz tu chequeo de hoy')).toBeInTheDocument();
+    expect(within(seccion).getByText('Marca al menos 2 de tus 4 actividades (llevas 0)')).toBeInTheDocument();
+    expect(within(seccion).getByText('Guarda tu registro de hoy (ánimo, peso y agua)')).toBeInTheDocument();
+    expect(within(seccion).getByRole('button', { name: 'Ir a mi registro' })).toBeInTheDocument();
+    expect(within(seccion).getByText(/se abre al comenzar el día de mañana \(00:00, hora de Guayaquil\)/)).toBeInTheDocument();
   });
 
-  it('chequeo y mitad de ítems cumplidos: dice que el día siguiente se abre mañana', async () => {
+  it('«Ir a mi registro» baja a la tarjeta del registro y le da el foco', async () => {
+    const user = userEvent.setup();
+    mock.getMyTrial.mockResolvedValue(semana());
+    renderPagina();
+    await user.click(await screen.findByRole('button', { name: 'Ir a mi registro' }));
+    const tarjeta = document.getElementById('registro-de-hoy') as HTMLElement;
+    expect(tarjeta).toHaveFocus();
+    expect(tarjeta.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+
+  it('con registro guardado: la fila del registro dice que está guardado y sin botón', async () => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    mock.getTodayCheckin.mockResolvedValue(checkinHoy);
+    renderPagina();
+    const aviso = (await screen.findByRole('heading', { name: 'Para abrir el Día 2' })).closest('section') as HTMLElement;
+    expect(within(aviso).getByText('Registro de hoy guardado')).toBeInTheDocument();
+    expect(within(aviso).queryByRole('button', { name: 'Ir a mi registro' })).not.toBeInTheDocument();
+  });
+
+  it('no muestra la palabra «chequeo» al paciente en Hoy', async () => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    expect(document.body.textContent ?? '').not.toMatch(/chequeo/i);
+  });
+
+  it('sin recetas: Hoy no muestra el bloque de recetas ni «Aún no tienes recetas»', async () => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    await waitFor(() => expect(mock.listMyPrescriptions).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'Recetas de tu nutricionista' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no tienes recetas')).not.toBeInTheDocument();
+  });
+
+  it('con una receta: Hoy muestra la lista de recetas', async () => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    mock.listMyPrescriptions.mockResolvedValue([receta()]);
+    renderPagina();
+    expect(await screen.findByRole('heading', { name: 'Recetas de tu nutricionista' })).toBeInTheDocument();
+    expect(screen.getByText('Plan de desayunos')).toBeInTheDocument();
+  });
+
+  it('día completado: dice que el día siguiente se abre mañana', async () => {
     const items = [
       { id: 'i1', at_time: '08:00', kind: 'comida' as const, title: 'Avena', detail: null, done: true },
       { id: 'i2', at_time: '18:00', kind: 'rutina' as const, title: 'Caminar', detail: null, done: true },
@@ -218,7 +285,7 @@ describe('HoyPage con semana', () => {
     mock.getMyTrial.mockResolvedValue(semana({}, dias));
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
-    expect(await screen.findByText('¡Listo! El Día 2 se abre mañana.')).toBeInTheDocument();
+    expect(await screen.findByText('¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).')).toBeInTheDocument();
   });
 
   it('sin día abierto hoy: indica cuándo se abre el siguiente', async () => {

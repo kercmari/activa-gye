@@ -8,7 +8,7 @@ import { useTrial } from '../../components/plan/useTrial';
 import MonthCalendar from '../../components/plan/MonthCalendar';
 import DayActivities from '../../components/plan/DayActivities';
 import Paywall from '../../components/plan/Paywall';
-import { MisRecetas, PlanDayCard } from '../../components/plan/RecetasPaciente';
+import { PlanDayCard } from '../../components/plan/RecetasPaciente';
 import { todayGuayaquil } from '../../components/plan/fechasPlan';
 import PageHeader from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -219,11 +219,6 @@ export default function AgendaPage() {
             </div>
           </div>
         )}
-        {phase2 ? (
-          <div className="mt-8">
-            <MisRecetas />
-          </div>
-        ) : null}
       </section>
     </>
   );

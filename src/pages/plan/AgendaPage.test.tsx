@@ -192,10 +192,12 @@ describe('AgendaPage con recetas (sin semana gratis ni suscripción)', () => {
     mocks.listPlanDays.mockResolvedValue([]);
     render(<MemoryRouter><AgendaPage /></MemoryRouter>);
 
-    // Aparece en el día (Agenda) y en «Mis recetas»: ambos con salida a Hoy.
+    // El estado vacío del día tiene salida a Hoy.
     expect((await screen.findAllByText('Aún no tienes recetas')).length).toBeGreaterThanOrEqual(1);
     const salidas = screen.getAllByRole('link', { name: 'Ir a Hoy' });
     expect(salidas.length).toBeGreaterThanOrEqual(1);
     expect(salidas[0]).toHaveAttribute('href', '/mi-plan/hoy');
+    // Las recetas entregadas se ven solo en Hoy, no se repiten en la Agenda.
+    expect(screen.queryByText('Recetas de tu nutricionista')).not.toBeInTheDocument();
   });
 });
