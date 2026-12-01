@@ -347,6 +347,8 @@ export interface Invoice {
   amount: number; // USD
   status: InvoiceStatus;
   payment_reference: string | null;
+  /** Ruta del comprobante en el bucket `comprobantes` (null si no hay archivo). */
+  receipt_path: string | null;
   reported_at: string | null;
   paid_at: string | null;
   created_at: string;
@@ -372,6 +374,8 @@ export interface Review {
 export type ReviewInput = Pick<Review, 'target_type' | 'target_id' | 'stars' | 'comment'>;
 export interface RatingSummary { average: number | null; count: number }
 export interface NutritionistPublic { id: string; full_name: string; rating: RatingSummary }
+/** Nutricionista con cupo libre, para que el paciente la elija. */
+export interface NutritionistOption { id: string; full_name: string; avatar_url: string | null; rating: RatingSummary; free_slots: number }
 
 /* ------------------------------------------------------------------ SEMANA GRATIS (estilo Base Vital)
  * Diseño: docs/superpowers/specs/2026-11-21-semana-gratis-design.md
@@ -491,6 +495,9 @@ export interface PatientSubscription {
   created_at: string;
   /** Recetas que le quedan en el período. */
   recipes_left: number;
+  /** Nutricionista elegida (null = VITGO asigna una). */
+  nutritionist_id: string | null;
+  nutritionist_name: string | null;
 }
 
 /* ------------------------------------------------------------------ RECETAS, PLANES Y SUSCRIPCIÓN POR CORREO (ronda 7)
@@ -560,6 +567,10 @@ export interface AdminSubscriptionRow {
   payment_reference: string | null;
   /** Estado de la factura de esta solicitud o suscripción. */
   invoice_status: InvoiceStatus;
+  /** Comprobante que subió el paciente (null si no subió archivo). */
+  receipt_path: string | null;
+  /** Nutricionista que eligió el paciente (null = «VITGO asigna»). */
+  nutritionist_name: string | null;
 }
 export interface AdminSubscriptionsOverview {
   pending: AdminSubscriptionRow[];
@@ -769,8 +780,16 @@ export interface Repo {
   /** Planes con audience 'paciente' activos. (listPlans devuelve solo los de nutricionista.) */
   listPatientPlans(): Promise<SubscriptionPlan[]>;
   getMyPatientSubscription(): Promise<PatientSubscription | null>;
-  /** Crea suscripción pendiente + factura 'suscripcion_paciente'. */
-  choosePatientPlan(planId: string): Promise<Invoice>;
+  /** Nutricionistas con cupo libre (fase 2). Orden: valoración y luego nombre. */
+  listAvailableNutritionists(): Promise<NutritionistOption[]>;
+  /** Crea suscripción pendiente + factura 'suscripcion_paciente'. nutritionistId null = VITGO asigna. */
+  choosePatientPlan(planId: string, nutritionistId?: string | null): Promise<Invoice>;
+  /** Sube a comprobantes/<uid>/<invoiceId>.<ext>; valida antes: tipo → Error code 'COMPROBANTE_TIPO', > 5 MB → 'COMPROBANTE_GRANDE'. Devuelve la ruta. */
+  uploadReceipt(invoiceId: string, file: File): Promise<string>;
+  /** El paciente informa el número del comprobante y la ruta del archivo → factura 'reportada'. */
+  reportSubscriptionReceipt(invoiceId: string, reference: string, path: string): Promise<void>;
+  /** Enlace firmado de 10 minutos para un comprobante. */
+  getReceiptUrl(path: string): Promise<string>;
 
   // ---------------------------------------------------------------- Plantillas (nutricionista/admin)
   adminListTemplates(): Promise<PlanTemplate[]>;

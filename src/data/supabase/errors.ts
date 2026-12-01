@@ -44,6 +44,11 @@ export const MENSAJES: Record<string, string> = {
   RECETA_CERRADA: 'Esta receta ya fue entregada y no se puede cambiar.',
   DIA_OCUPADO: 'Ese día ya tiene una receta. Elige un día libre.',
   SIN_BASE: 'Esta función necesita la base de datos. Inténtalo más tarde.',
+  NUTRI_NO_DISPONIBLE: 'Esa nutricionista ya no tiene cupo. Elige otra o deja que VITGO te asigne una.',
+  COMPROBANTE_TIPO: 'El comprobante debe ser una foto JPG, PNG o WEBP, o un PDF.',
+  COMPROBANTE_GRANDE: 'El comprobante no puede pesar más de 5 MB.',
+  COMPROBANTE_RUTA: 'El archivo del comprobante no corresponde a tu cuenta. Vuelve a subirlo.',
+  COMPROBANTE_NUMERO: 'El número de comprobante debe tener entre 4 y 100 caracteres.',
   RED: 'No pudimos conectarnos. Revisa tu internet.',
 };
 

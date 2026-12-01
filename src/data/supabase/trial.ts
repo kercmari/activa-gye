@@ -5,6 +5,7 @@ import type {
   GuideEntry,
   GuideEntryInput,
   Invoice,
+  NutritionistOption,
   PatientSubscription,
   PlanTemplate,
   PlanTemplateInput,
@@ -233,9 +234,11 @@ function toInvoice(r: InvoiceRow): Invoice {
   return { ...r, amount: toNum(r.amount) ?? 0 };
 }
 
-interface PatientSubscriptionRow extends Omit<PatientSubscription, 'monthly_price' | 'recipes_left'> {
+interface PatientSubscriptionRow extends Omit<PatientSubscription, 'monthly_price' | 'recipes_left' | 'nutritionist_id' | 'nutritionist_name'> {
   monthly_price: number | string;
   recipes_left: number | string | null;
+  nutritionist_id?: string | null;
+  nutritionist_name?: string | null;
 }
 
 async function listPatientPlans(): Promise<SubscriptionPlan[]> {
@@ -255,11 +258,27 @@ async function getMyPatientSubscription(): Promise<PatientSubscription | null> {
   const rows = unwrap(await supabase.rpc('my_patient_subscription')) as PatientSubscriptionRow[] | null;
   const r = rows?.[0];
   if (!r) return null;
-  return { ...r, monthly_price: toNum(r.monthly_price) ?? 0, recipes_left: toNum(r.recipes_left) ?? 0 };
+  return {
+    ...r,
+    monthly_price: toNum(r.monthly_price) ?? 0,
+    recipes_left: toNum(r.recipes_left) ?? 0,
+    nutritionist_id: r.nutritionist_id ?? null,
+    nutritionist_name: r.nutritionist_name ?? null,
+  };
 }
 
-async function choosePatientPlan(planId: string): Promise<Invoice> {
-  const row = unwrap(await supabase.rpc('choose_patient_plan', { p_plan: planId })) as InvoiceRow;
+/** Nutricionistas con cupo libre (la función ya filtra y ordena). */
+async function listAvailableNutritionists(): Promise<NutritionistOption[]> {
+  const rows = unwrap(await supabase.rpc('list_available_nutritionists')) as
+    | (Omit<NutritionistOption, 'free_slots'> & { free_slots: number | string })[]
+    | null;
+  return (rows ?? []).map((r) => ({ ...r, avatar_url: r.avatar_url ?? null, free_slots: toNum(r.free_slots) ?? 0 }));
+}
+
+async function choosePatientPlan(planId: string, nutritionistId: string | null = null): Promise<Invoice> {
+  const row = unwrap(
+    await supabase.rpc('choose_patient_plan', { p_plan: planId, p_nutri: nutritionistId ?? null }),
+  ) as InvoiceRow;
   return toInvoice(row);
 }
 
@@ -468,6 +487,7 @@ export const trialPart: Partial<Repo> = {
   listCheckins,
   listPatientPlans,
   getMyPatientSubscription,
+  listAvailableNutritionists,
   choosePatientPlan,
   adminListTemplates,
   adminGetTemplate,

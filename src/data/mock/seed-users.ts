@@ -19,6 +19,8 @@ const SEED_ACCOUNTS: SeedAccount[] = [
   { id: 'seed-admin', email: 'admin@activagye.test', password: 'ActivaAdmin2026!', full_name: 'Administración VITGO', role: 'admin', birth_date: null, goal: null },
   { id: 'seed-nutri', email: 'nutri@activagye.test', password: 'ActivaNutri2026!', full_name: 'Nutricionista de prueba', role: 'nutricionista', birth_date: null, goal: null },
   { id: 'seed-usuario', email: 'usuario@activagye.test', password: 'ActivaUser2026!', full_name: 'Usuario de prueba', role: 'usuario', birth_date: '2000-05-10', goal: 'bajar_peso' },
+  // Nutricionista sin cupo: sus 3 pacientes (plan gratis) la llenan; no aparece al elegir nutricionista.
+  { id: 'seed-nutri-lleno', email: 'nutri-lleno@activagye.test', password: 'ActivaNutri2026!', full_name: 'Nutricionista sin cupo', role: 'nutricionista', birth_date: null, goal: null },
 ];
 
 /** Fecha 'AAAA-MM-DD' en hora local, `daysAgo` días antes de hoy. */
@@ -88,5 +90,14 @@ export async function ensureSeedUsers(): Promise<void> {
   if (fresh.some((u) => u.id === 'seed-usuario')) {
     const progress = readTable<ProgressEntry>('progress_entries');
     writeTable('progress_entries', [...progress, ...seedProgress('seed-usuario')]);
+  }
+
+  if (fresh.some((u) => u.id === 'seed-nutri-lleno')) {
+    const created = nowIso();
+    const pacientes = ['seed-lleno-1', 'seed-lleno-2', 'seed-lleno-3'].map((patient_id, i) => ({
+      id: `seed-lleno-atencion-${i + 1}`, patient_id, nutritionist_id: 'seed-nutri-lleno', status: 'aceptada',
+      message: null, created_at: created, accepted_at: created, closed_at: null, origin: 'plataforma',
+    }));
+    writeTable('care_requests', [...readTable<Record<string, unknown>>('care_requests'), ...pacientes]);
   }
 }

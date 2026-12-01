@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '../types';
+import { AppError, type Repo } from '../types';
 
 /** Cadena de PostgREST simulada: cada método devuelve la cadena y `await` entrega `result`. */
 function chain(result: unknown) {
@@ -352,3 +352,51 @@ describe('plantillas y guía (nutricionista)', () => {
     expect(g.steps).toHaveLength(3);
   });
 });
+
+/* ------------------------------------------------------------------ pagos: nutricionista elegida */
+
+const pagos = trialPart as Required<Pick<Repo, 'listAvailableNutritionists' | 'choosePatientPlan'>>;
+
+describe('nutricionistas con cupo y elección de plan (paciente)', () => {
+  it('listAvailableNutritionists llama la RPC y convierte cupos a número', async () => {
+    sb.rpc.mockResolvedValueOnce({
+      data: [{ id: 'n-1', full_name: 'Ana', avatar_url: null, rating: { average: 4.5, count: 2 }, free_slots: '3' }],
+      error: null,
+    });
+
+    const lista = await pagos.listAvailableNutritionists();
+
+    expect(sb.rpc).toHaveBeenCalledWith('list_available_nutritionists');
+    expect(lista).toEqual([
+      { id: 'n-1', full_name: 'Ana', avatar_url: null, rating: { average: 4.5, count: 2 }, free_slots: 3 },
+    ]);
+  });
+
+  it('listAvailableNutritionists devuelve lista vacía si la RPC no trae filas', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect(await pagos.listAvailableNutritionists()).toEqual([]);
+  });
+
+  it('choosePatientPlan envía p_plan y p_nutri con la nutricionista elegida', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: { id: 'f-1', amount: '40' }, error: null });
+
+    const factura = await pagos.choosePatientPlan('plan-1', 'n-1');
+
+    expect(sb.rpc).toHaveBeenCalledWith('choose_patient_plan', { p_plan: 'plan-1', p_nutri: 'n-1' });
+    expect(factura.amount).toBe(40);
+  });
+
+  it('choosePatientPlan sin nutricionista envía p_nutri null (VITGO asigna)', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: { id: 'f-2', amount: 25 }, error: null });
+
+    await pagos.choosePatientPlan('plan-1');
+
+    expect(sb.rpc).toHaveBeenCalledWith('choose_patient_plan', { p_plan: 'plan-1', p_nutri: null });
+  });
+
+  it('choosePatientPlan traduce NUTRI_NO_DISPONIBLE', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'NUTRI_NO_DISPONIBLE' } });
+    await expect(pagos.choosePatientPlan('plan-1', 'n-9')).rejects.toMatchObject({ code: 'NUTRI_NO_DISPONIBLE' });
+  });
+});
+

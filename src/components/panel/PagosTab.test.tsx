@@ -26,7 +26,7 @@ const SESSION: Session = {
 function invoice(id: string, amount: number, status: Invoice['status'], overrides: Partial<Invoice> = {}): Invoice {
   return {
     id, payer_id: 'u1', payee_id: 'n1', kind: 'consulta', subscription_id: null,
-    concept: `Consulta ${id}`, amount, status, payment_reference: null, reported_at: null, paid_at: null,
+    concept: `Consulta ${id}`, amount, status, payment_reference: null, receipt_path: null, reported_at: null, paid_at: null,
     created_at: '2026-11-10T15:00:00Z', payee_name: 'Lic. Rosa Mena', ...overrides,
   };
 }

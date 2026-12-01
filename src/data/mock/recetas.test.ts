@@ -303,7 +303,10 @@ describe('Ajustes de contacto y planes', () => {
     ]);
     como('pac');
     const pacientes = await repo.listPatientPlans();
-    expect(pacientes[0]).toMatchObject({ name: 'Seguimiento mensual', monthly_price: 40, recipe_quota: 10 });
+    expect(pacientes.map((p) => [p.name, p.monthly_price, p.recipe_quota])).toEqual([
+      ['Plan básico', 25, 5],
+      ['Plan avanzado', 40, 10],
+    ]);
   });
 });
 

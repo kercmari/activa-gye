@@ -101,7 +101,9 @@ async function getNutriLimits(): Promise<NutriLimits> {
 
 /* ------------------------------------------------------------------ suscripciones (admin) */
 
-interface AdminSubscriptionJson extends Omit<AdminSubscriptionRow, 'amount' | 'recipes_left'> {
+interface AdminSubscriptionJson extends Omit<AdminSubscriptionRow, 'amount' | 'recipes_left' | 'receipt_path' | 'nutritionist_name'> {
+  receipt_path?: string | null;
+  nutritionist_name?: string | null;
   amount: number | string;
   recipes_left: number | string | null;
 }
@@ -113,6 +115,8 @@ function toAdminRow(r: AdminSubscriptionJson): AdminSubscriptionRow {
     recipes_left: toNum(r.recipes_left),
     payment_reference: r.payment_reference ?? null,
     invoice_status: r.invoice_status ?? 'pendiente',
+    receipt_path: r.receipt_path ?? null,
+    nutritionist_name: r.nutritionist_name ?? null,
   };
 }
 
