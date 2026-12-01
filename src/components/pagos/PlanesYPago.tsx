@@ -51,6 +51,11 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
     }
   };
 
+  // El plan de mayor precio lleva la etiqueta «Recomendado».
+  const planRecomendado = planes.status === 'ok'
+    ? planes.data.reduce<SubscriptionPlan | null>((mayor, p) => (!mayor || p.monthly_price > mayor.monthly_price ? p : mayor), null)
+    : null;
+
   const nombreEnMensaje = nutriId ? (nutriNombre ?? 'tu nutricionista elegida') : 'el nutricionista que VITGO te asigne';
 
   return (
@@ -81,14 +86,15 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
                 <p className="font-extrabold text-navy-900">Gratis</p>
                 <p className="display mt-2 text-3xl text-navy-900">$0</p>
                 <p className="mt-2 text-sm text-slate-600">Tu semana gratis, sin nutricionista.</p>
-                <div className="mt-6">
-                  <LinkButton to="/mi-plan/hoy" variant="secondary">Ir a mi semana</LinkButton>
+                <div className="mt-auto pt-6">
+                  <LinkButton to="/mi-plan/hoy" variant="secondary" className="w-full">Ir a mi semana</LinkButton>
                 </div>
               </li>
               {planes.data.map((plan) => (
                 <PlanCard
                   key={plan.id}
                   plan={plan}
+                  recomendado={plan.id === planRecomendado?.id}
                   onElegir={() => {
                     setPlanId(plan.id);
                     setError(null);
@@ -145,10 +151,17 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
   );
 }
 
-function PlanCard({ plan, onElegir }: { plan: SubscriptionPlan; onElegir: () => void }) {
+function PlanCard({ plan, recomendado, onElegir }: { plan: SubscriptionPlan; recomendado: boolean; onElegir: () => void }) {
   const recetas = plan.recipe_quota ?? 0;
   return (
-    <li className="flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+    <li
+      className={`relative flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
+    >
+      {recomendado ? (
+        <span className="absolute -top-3 left-6 rounded-full bg-brand-orange px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-brand-orange/30">
+          Recomendado
+        </span>
+      ) : null}
       <p className="font-extrabold text-navy-900">{plan.name}</p>
       <p className="display mt-2 text-3xl text-navy-900">{`${formatPrecio(plan.monthly_price)} al mes`}</p>
       <p className="mt-2 font-semibold text-slate-700">{`${recetas} recetas de tu nutricionista`}</p>
@@ -162,8 +175,8 @@ function PlanCard({ plan, onElegir }: { plan: SubscriptionPlan; onElegir: () => 
           ))}
         </ul>
       ) : null}
-      <div className="mt-6">
-        <Button variant="blue" onClick={onElegir} className="w-full md:w-auto">Elegir este plan</Button>
+      <div className="mt-auto pt-6">
+        <Button variant="primary" onClick={onElegir} aria-label={`Suscribirme al ${plan.name}`} className="w-full">Suscribirme</Button>
       </div>
     </li>
   );

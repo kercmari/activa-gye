@@ -227,7 +227,7 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     renderTab();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Elegir este plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
     await user.click(await screen.findByRole('radio', { name: /Lic\. Rosa Mena/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
 
@@ -240,7 +240,7 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     renderTab();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Elegir este plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
     await user.click(await screen.findByRole('radio', { name: /Que VITGO me asigne uno/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
 

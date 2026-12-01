@@ -91,7 +91,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
   });
 
-  it('sin suscripción muestra el gratis, el plan con «Elegir este plan» y el enlace de correo', async () => {
+  it('sin suscripción muestra el gratis, el plan con «Suscribirme» y el enlace de correo', async () => {
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
     vi.mocked(repo.listPatientPlans).mockResolvedValue([PLAN]);
     renderPage();
@@ -100,7 +100,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     expect(screen.getByText('$40 al mes')).toBeInTheDocument();
     expect(screen.getByText('10 recetas de tu nutricionista')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a mi semana' })).toHaveAttribute('href', '/mi-plan/hoy');
-    expect(screen.getByRole('button', { name: 'Elegir este plan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suscribirme al Plan avanzado' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '¿Dudas? Escríbenos por correo' })).toHaveAttribute('href', 'mailto:admin@vitgo.test');
     // Los datos bancarios aparecen recién al llegar al paso 3.
     expect(screen.queryByRole('region', { name: 'Datos para transferencia' })).toBeNull();
@@ -113,7 +113,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Elegir este plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
     await user.click(await screen.findByRole('radio', { name: /Lic\. Rosa Mena/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
 
@@ -133,7 +133,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Elegir este plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
     await user.click(await screen.findByRole('radio', { name: /Que VITGO me asigne uno/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
 
@@ -149,7 +149,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Elegir este plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
     await user.click(await screen.findByRole('button', { name: 'Continuar al pago' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
@@ -164,7 +164,7 @@ describe('SuscribirmePage (planes, nutricionista y comprobante)', () => {
     renderPage();
 
     expect(await screen.findByText(/Te quedan 7 de 10 recetas/)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Elegir este plan' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' })).toBeInTheDocument();
   });
 
   it('con la fase 2 apagada solo muestra el candado con salida, sin cabecera ni datos', () => {
