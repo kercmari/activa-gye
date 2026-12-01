@@ -674,6 +674,25 @@ values (gen_random_uuid(), '00000000-0000-4000-8000-000000000003', '00000000-000
 
 update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-000000000001';
 insert into public.admin_allowlist (email) values ('admin@activagye.test') on conflict do nothing;
+-- La dueña de prueba: única admin con manages_phases (fases y cupo). Solo se fija aquí, como postgres.
+update public.profiles set manages_phases = true where id = '00000000-0000-4000-8000-000000000001';
+
+-- Admin de prueba SIN manages_phases: no cambia fases ni cupo (SOLO_DUENA). Misma contraseña que la admin.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+values ('00000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin2@activagye.test',
+  crypt('ActivaAdmin2026!', gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"full_name":"Administración 2 (sin fases)"}'::jsonb,
+  now(), now(), '', '', '', '');
+
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005',
+  jsonb_build_object('sub', '00000000-0000-4000-8000-000000000005', 'email', 'admin2@activagye.test', 'email_verified', true, 'phone_verified', false),
+  'email', now(), now(), now());
+
+update public.profiles set role = 'admin', manages_phases = false where id = '00000000-0000-4000-8000-000000000005';
+insert into public.admin_allowlist (email) values ('admin2@activagye.test') on conflict do nothing;
 update public.profiles set role = 'nutricionista' where id = '00000000-0000-4000-8000-000000000002';
 update public.profiles set goal = 'bajar_peso' where id = '00000000-0000-4000-8000-000000000003';
 

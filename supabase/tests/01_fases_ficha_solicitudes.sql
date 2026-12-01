@@ -19,7 +19,7 @@ insert into auth.users (id, aud, role, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000b2', 'authenticated', 'authenticated', 'nut2@test.local', '{"full_name":"Nutri Dos","birth_date":"1985-03-03"}'),
   ('00000000-0000-0000-0000-0000000000c1', 'authenticated', 'authenticated', 'pac1@test.local', '{"full_name":"Paciente Uno","birth_date":"1990-05-10"}');
 
-update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a1';
+update public.profiles set role = 'admin', manages_phases = true where id = '00000000-0000-0000-0000-0000000000a1';
 update public.profiles set role = 'nutricionista' where id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2');
 
 -- Desde la migración 4 aceptar una solicitud exige suscripción activa (SIN_SUSCRIPCION).
