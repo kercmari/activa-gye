@@ -4,6 +4,7 @@ import AdminShell from '../../components/admin/AdminShell';
 import { formatDate } from '../../components/admin/format';
 import { useLoad } from '../../components/admin/useLoad';
 import ConfirmDialog from '../../components/profile/ConfirmDialog';
+import VerComprobanteAdmin from '../../components/admin/VerComprobanteAdmin';
 import { Button, buttonClasses } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { contactMailto } from '../../lib/mailto';
@@ -35,6 +36,29 @@ function EstadoPago({ row }: { row: AdminSubscriptionRow }) {
     <div className="mt-3">
       <span className="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-800">Esperando pago</span>
     </div>
+  );
+}
+
+/** Nutricionista que eligió el paciente, o «VITGO asigna». Solo para pacientes. */
+function Elegido({ row }: { row: AdminSubscriptionRow }) {
+  if (row.audience !== 'paciente') return null;
+  return row.nutritionist_name ? (
+    <p className="mt-2 break-words text-sm text-navy-900">
+      Nutricionista elegido: <strong>{row.nutritionist_name}</strong>
+    </p>
+  ) : (
+    <p className="mt-2 text-sm font-semibold text-navy-900">VITGO asigna</p>
+  );
+}
+
+/** Comprobante que subió el paciente: botón «Ver comprobante», o «Sin archivo». */
+function ComprobanteArchivo({ row }: { row: AdminSubscriptionRow }) {
+  return row.receipt_path ? (
+    <div className="mt-3">
+      <VerComprobanteAdmin path={row.receipt_path} />
+    </div>
+  ) : (
+    <p className="mt-3 text-sm text-slate-500">Sin archivo</p>
   );
 }
 
@@ -114,6 +138,8 @@ export default function AdminSuscripcionesPage() {
                     <Datos row={row} />
                     <p className="mt-2 text-xs text-slate-500">Solicitada el {formatDate(row.created_at)}</p>
                     <EstadoPago row={row} />
+                    <Elegido row={row} />
+                    <ComprobanteArchivo row={row} />
                     <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                       <a
                         href={contactMailto(row.email, 'Tu suscripción VITGO')}

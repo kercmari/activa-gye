@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
     adminSubscriptionsOverview: vi.fn(),
     markInvoicePaid: vi.fn(),
     cancelInvoice: vi.fn(),
+    getReceiptUrl: vi.fn(),
   },
 }));
 
@@ -203,6 +204,92 @@ describe('AdminSuscripcionesPage · estado del pago', () => {
     await user.click(screen.getByRole('button', { name: 'Aprobar' }));
     await user.click(screen.getByRole('button', { name: 'Sí, aprobar' }));
     await waitFor(() => expect(h.repo.markInvoicePaid).toHaveBeenCalledWith('f-3'));
+  });
+});
+
+describe('AdminSuscripcionesPage · nutricionista elegido y comprobante', () => {
+  const PACIENTE_CON_ARCHIVO = {
+    ...PENDIENTE,
+    invoice_id: 'f-4',
+    subscription_id: 's-4',
+    audience: 'paciente' as const,
+    user_id: 'u-4',
+    full_name: 'Rosa Mora',
+    email: 'rosa@correo.test',
+    plan_name: 'Básico',
+    amount: 25,
+    payment_reference: 'TRF-777',
+    invoice_status: 'reportada' as const,
+    receipt_path: 'u-4/f-4.pdf',
+    nutritionist_name: 'Dra. Lucía Vera',
+  };
+  const PACIENTE_SIN_ARCHIVO = {
+    ...PENDIENTE,
+    invoice_id: 'f-5',
+    subscription_id: 's-5',
+    audience: 'paciente' as const,
+    user_id: 'u-5',
+    full_name: 'Pedro Luna',
+    email: 'pedro@correo.test',
+    plan_name: 'Avanzado',
+    amount: 40,
+    receipt_path: null,
+    nutritionist_name: null,
+  };
+
+  it('muestra el nutricionista elegido y el botón «Ver comprobante» cuando hay archivo', async () => {
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [PACIENTE_CON_ARCHIVO], active: [] });
+    renderPage();
+    const fila = (await screen.findByText('Rosa Mora')).closest('li') as HTMLElement;
+    expect(within(fila).getByText('Dra. Lucía Vera')).toBeInTheDocument();
+    expect(within(fila).getByText(/Nutricionista elegido:/)).toBeInTheDocument();
+    expect(within(fila).getByRole('button', { name: 'Ver comprobante' })).toBeInTheDocument();
+    expect(within(fila).queryByText('Sin archivo')).not.toBeInTheDocument();
+  });
+
+  it('sin nutricionista elegido muestra «VITGO asigna» y sin archivo muestra «Sin archivo»', async () => {
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [PACIENTE_SIN_ARCHIVO], active: [] });
+    renderPage();
+    const fila = (await screen.findByText('Pedro Luna')).closest('li') as HTMLElement;
+    expect(within(fila).getByText('VITGO asigna')).toBeInTheDocument();
+    expect(within(fila).queryByText(/Nutricionista elegido:/)).not.toBeInTheDocument();
+    expect(within(fila).getByText('Sin archivo')).toBeInTheDocument();
+    expect(within(fila).queryByRole('button', { name: 'Ver comprobante' })).not.toBeInTheDocument();
+  });
+
+  it('una solicitud de nutricionista no muestra la línea de nutricionista elegido', async () => {
+    renderPage();
+    const fila = (await screen.findByText('Ana Pérez')).closest('li') as HTMLElement;
+    expect(within(fila).queryByText(/Nutricionista elegido:/)).not.toBeInTheDocument();
+    expect(within(fila).queryByText('VITGO asigna')).not.toBeInTheDocument();
+  });
+
+  it('«Ver comprobante» pide la URL con la ruta exacta y la abre en pestaña nueva', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    h.repo.getReceiptUrl.mockResolvedValue('https://storage.test/firmada');
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [PACIENTE_CON_ARCHIVO], active: [] });
+    renderPage();
+    const fila = (await screen.findByText('Rosa Mora')).closest('li') as HTMLElement;
+
+    await user.click(within(fila).getByRole('button', { name: 'Ver comprobante' }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://storage.test/firmada', '_blank', 'noopener,noreferrer'));
+    expect(h.repo.getReceiptUrl).toHaveBeenCalledWith('u-4/f-4.pdf');
+    open.mockRestore();
+  });
+
+  it('si falla pedir el comprobante muestra el error', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    h.repo.getReceiptUrl.mockRejectedValue(appError('No se pudo abrir el comprobante'));
+    h.repo.adminSubscriptionsOverview.mockResolvedValue({ pending: [PACIENTE_CON_ARCHIVO], active: [] });
+    renderPage();
+    const fila = (await screen.findByText('Rosa Mora')).closest('li') as HTMLElement;
+
+    await user.click(within(fila).getByRole('button', { name: 'Ver comprobante' }));
+    expect(await within(fila).findByRole('alert')).toHaveTextContent('No se pudo abrir el comprobante');
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });
 
