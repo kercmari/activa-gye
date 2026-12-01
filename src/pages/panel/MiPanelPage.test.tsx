@@ -50,7 +50,6 @@ beforeEach(() => {
   vi.mocked(repo.listProgress).mockResolvedValue([]);
   vi.mocked(repo.listPlanDays).mockResolvedValue([]);
   vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
-  vi.mocked(repo.getRecipeBalance).mockResolvedValue(null);
   vi.mocked(repo.listPatientPlans).mockResolvedValue([]);
 });
 
