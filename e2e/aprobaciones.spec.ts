@@ -40,15 +40,13 @@ test('aprobaciones: paciente pide plan → admin2 aprueba → admin2 sin «Fases
 
     // 1. Paciente nuevo pide el Plan básico y envía el comprobante.
     const paciente = await registrar(page, nombrePaciente);
-    await page.goto('/mi-plan/suscripcion');
-    const pedir = page.getByRole('button', { name: /^Suscribirme al / }).first();
-    await expect(pedir).toBeVisible();
-    await pedir.click();
+    await page.goto('/mi-panel?tab=pagos');
+    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-APR-${stamp}`);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: /Comprobante enviado|Tu solicitud/ })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
     await salir(page);
 
     // 2. admin2 (sin manages_phases) entra a Admin → Aprobaciones, ve la solicitud y la aprueba.

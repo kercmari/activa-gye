@@ -43,8 +43,8 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
 
     // 1. Paciente nuevo se suscribe al Plan básico con «Nutricionista de prueba» y envía el comprobante.
     const paciente = await registrar(page, nombrePaciente);
-    await page.goto('/mi-plan/suscripcion');
-    await page.getByRole('button', { name: /^Suscribirme al / }).first().click();
+    await page.goto('/mi-panel?tab=pagos');
+    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     const tarjetaNutri = page.locator('label').filter({ hasText: 'Nutricionista de prueba' });
     await expect(tarjetaNutri).toBeVisible();
     await tarjetaNutri.scrollIntoViewIfNeeded();
