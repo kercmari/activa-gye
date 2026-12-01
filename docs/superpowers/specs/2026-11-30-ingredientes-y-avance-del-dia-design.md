@@ -1,0 +1,43 @@
+# Ingredientes de las comidas principales + aviso claro para abrir el día siguiente — diseño (30/11/2026)
+
+Pedidos de la dueña:
+1. «detalles de la comida: poner bien los ingredientes en lista y un tip de preparación saludable; solo aplica a las 3 comidas principales».
+2. «Para abrir el Día 3 · Haz tu chequeo de hoy · Marca al menos 4 de 7 ítems (6 marcados): ¿qué significa hacer su chequeo hoy? Cuando guardo debe estar un visto y desbloquea el otro día, y se desbloquea al comenzar el día».
+
+## 1. Ingredientes y tip (solo desayuno, almuerzo y cena)
+- Las 3 comidas principales son los ítems `kind = 'comida'` cuyo título está en `scripts/data/comidas-principales.json` (23 platos: 7 desayunos 07:30, 8 almuerzos 13:00, 8 cenas 19:30). Las colaciones (10:30 y 16:30) NO cambian.
+- Sin columnas nuevas: el `detail` (texto) gana un formato fijo, para que los editores de la nutricionista sigan funcionando:
+  ```
+  <porción tal como estaba>
+
+  Ingredientes:
+  - <ingrediente 1>
+  - <ingrediente 2>
+
+  Tip de preparación saludable: <tip>
+  ```
+- Migración nueva generada por `scripts/comidas-principales.mjs` desde el JSON: agrega ese bloque a `plan_template_items` y a `trial_items` (semanas ya asignadas) cuyo título coincide y cuyo `detail` aún no contiene `Ingredientes:`. Idempotente. No toca otros ítems. Respeta `char_length(detail) <= 1000`.
+- Pantalla: un componente `MealDetail` interpreta el formato: la porción como párrafo, «Ingredientes» como subtítulo + lista con viñetas (`<ul>`), y el tip en un recuadro verde suave con ícono (`Leaf` o `Lightbulb`) y el rótulo «Tip de preparación saludable». Un texto sin ese formato se muestra como hoy (párrafo con saltos de línea). Se usa en `TrialItemRow` («Ver detalle»), `DayActivities` y la lista de `DayEditor`.
+
+## 2. Aviso «Para abrir el Día N»
+- «Chequeo» no se entiende. Se llama **«registro de hoy»** (ánimo, peso y vasos de agua) en el paciente: la tarjeta del formulario, su botón y el aviso.
+- El aviso «Para abrir el Día N+1»:
+  - Fila 1: sin registro → «Guarda tu registro de hoy (ánimo, peso y agua)» + botón «Ir a mi registro» que hace scroll suave a la tarjeta del formulario (id `registro-de-hoy`) y le da foco. Con registro → ✓ «Registro de hoy guardado».
+  - Fila 2: «Marca al menos {mínimo} de tus {total} actividades (llevas {hechas})», ✓ verde cuando se cumple.
+  - Pie: «El Día N+1 se abre al comenzar el día de mañana (00:00, hora de Guayaquil), cuando cumplas los dos puntos.»
+- Cumplido (día completado): recuadro verde con ✓ «¡Día N completado! El Día N+1 se abre mañana al comenzar el día (00:00, hora de Guayaquil).» y el encabezado del día sigue mostrando ✓ «Día completado».
+- Tras guardar el registro, la tarjeta muestra ✓ «Registro de hoy guardado» en su título.
+- La lógica de la base (mitad de ítems + registro → día completado, el siguiente `unlocked_on = mañana`) NO cambia.
+- Textos del aviso previo («Cada día se abre cuando haces tu chequeo…») pasan a «registro de hoy». La vista de la nutricionista puede seguir diciendo «chequeos».
+
+## 3. Recetas sin repetir (pedido: «las recetas están en el panel anterior, no hay que repetir información»)
+- La Agenda (`/mi-plan/agenda`) deja de mostrar el bloque «Mis recetas / Recetas de tu nutricionista».
+- La lista de recetas entregadas (`MisRecetas`) vive solo en **Hoy** (`/mi-plan/hoy`), debajo de «Receta de hoy», con la fase 2 encendida, y **solo si el paciente tiene al menos una receta** (sin el estado vacío «Aún no tienes recetas»; mientras carga no ocupa lugar; con error muestra el error con Reintentar). Decisión del orquestador: no se pierde la lista, solo deja de repetirse.
+
+## Lo que no debe pasar
+- Ingredientes o tip en colaciones, rutinas o hábitos.
+- Pisar un detalle que la nutricionista ya cambió (si ya tiene «Ingredientes:» no se toca; si el título cambió no coincide).
+- Un detalle sin formato que se rompa o desaparezca.
+- La palabra «chequeo» en lo que ve el paciente en Hoy.
+- Cambiar cuándo se abre un día.
+- El bloque de recetas en la Agenda, o el estado vacío de recetas en Hoy.

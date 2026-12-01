@@ -1,0 +1,73 @@
+# Ronda 11 (30/11/2026): ingredientes + tip en comidas principales, aviso claro del día, recetas sin repetir.
+from pathlib import Path
+OUT = Path(__file__).resolve().parents[1] / 'briefs'
+
+COMUN = '''**Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
+**Lee primero:** `work/TOKEN-PROTOCOL.md` (reglas y gates, obligatorio); `docs/superpowers/plans/2026-11-30-ronda11-ingredientes-avance.md` (plan e INTERFACES EXACTAS: úsalas tal cual, otros agentes dependen de ellas); `docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md` (manda); `scripts/data/comidas-principales.json` (datos: no cambies su contenido); `docs/superpowers/specs/2026-11-29-inicio-vitalidad-psicologia-design.md`; `docs/superpowers/specs/2026-11-29-transferencia-y-semana-siempre.md`. Regla de fases: con una fase apagada sus vistas NO se ven (ni enlaces, ni tarjetas, ni «Próximamente»); la URL abierta a mano muestra `PhaseGate` con salida. `git log --oneline -12`.
+**Convenciones:** datos SOLO con `import { repo } from '<ruta>/data'`; fases con `usePhase(n)` y `PhaseGate`; UI de `src/components/ui/`; estilo de las páginas existentes; bien a 360 y 1280 px; cada carga con cargando / vacío / error + «Reintentar»; ningún botón sin acción ni pantalla sin salida; textos en español de Ecuador.
+**Reglas SQL:** nunca edites migraciones anteriores; SQL nuevo solo en tu migración nueva con su pgTAP (`begin; select plan(n); … select * from finish(); rollback;`, patrón de `supabase/tests/0*.sql`). NUNCA `supabase start/stop`, `db push`, `link`.
+**Otros agentes trabajan a la vez en otros worktrees:** toca SOLO tus archivos. Nunca push, deploy ni nube (`supabase link`, `db push`, `db query --remote`, `wrangler`). No leas ni imprimas `.env*`. No instales dependencias.
+**Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.'''
+
+E2E = ('Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) '
+       'y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.')
+FIN = ('\n**Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.\n'
+       '**Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.\n')
+
+def impl(id_, titulo, cuerpo, nxt):
+    return (f'# {id_} — IMPLEMENTADOR (haiku) — {titulo}\n**Reporte:** `work/out/{id_}/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).\n'
+            f'**Commits:** empiezan con `{id_}: `.\n{COMUN}\n\n{cuerpo}\n{FIN}\n**Última línea del reporte:** `NEXT: {nxt}`\n')
+
+
+def rev(id_, titulo, alcance, e2efile, extra_lee=''):
+    return f'''# {id_} — REVISOR (opus) — {titulo}
+**Reglas:** solo revisar: nunca edites código, nunca commit, nunca push, nunca la nube. Sigue `work/TOKEN-PROTOCOL.md` (regla 3). **Máximo 15 minutos: informe escrito en los primeros 5 y reescrito tras cada paso.**
+**Hallazgos:** `work/out/{id_}/report.md`
+**Lee:** `docs/superpowers/specs/2026-11-30-ingredientes-y-avance-del-dia-design.md` (manda), `docs/superpowers/plans/2026-11-30-ronda11-ingredientes-avance.md`, `scripts/data/comidas-principales.json`, `work/out/{{XQ1,XQ2,XQ3,XQ4}}/report.md` que existan, `work/out/gate-*.txt` y `work/out/{e2efile}` (suite e2e completa ya medida sobre este main: no la repitas). {extra_lee}Commits a revisar: los de XQ1..XQ4 (`git log --oneline -20`, `git log -p`).
+**Alcance:** {alcance}
+**NO hagas** `db reset`/`start`/`stop` ni la suite e2e completa. SQL: `docker exec supabase_db_activa-gye psql -U postgres -c "begin; ...; rollback;"` (con `set local role authenticated; set local request.jwt.claims = '{{"sub":"<uid>","role":"authenticated"}}';`). Navegador: TU preview en `$E2E_PORT` (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`), script Playwright propio en `work/out/{id_}/`, capturas a 360 y 1280; mátalo por PID. Cuentas: `docs/entrega/CUENTAS-DE-PRUEBA.md`. No cambies `app_settings` fuera de una transacción con rollback (otro revisor trabaja a la vez); lo que necesite fase 2 encendida y no puedas medir, revísalo en el código y anótalo como «revisado en código».
+**Intenta romper:** busca pruebas debilitadas (aserciones quitadas, `.first()` de parche, timeouts inflados, `test.skip` nuevos).
+**Veredicto:** `## Verdict: **SHIP**` o `## Verdict: **DO NOT SHIP**` (inglés, exacto). DO NOT SHIP solo por: algo de «Lo que no debe pasar» del diseño; ingredientes/tip en un ítem que no sea de las 3 comidas principales; una comida principal de las plantillas o semanas sin su bloque; un detalle pisado o roto; «chequeo» visible para el paciente en Hoy; cambio en cuándo se abre un día; recetas repetidas en la Agenda; botón sin acción; pantalla sin salida; crash; gate rojo; e2e rojo por la app o prueba rota; algo de fase 2 visible con la fase apagada; scroll horizontal a 360 px; prueba debilitada. Un e2e intermitente por entorno con evidencia NO bloquea si al correrlo solo pasa. Luego `BLOCKING` (archivo:línea + cómo reproducir + arreglo sugerido, área `[sql]` `[comida]` `[hoy]` `[recetas]` `[e2e]` `[docs]`) / `non-blocking` / `no revisado`.
+**Última línea:** `NEXT: el orquestador lee {id_}.`
+'''
+
+
+
+NXT='la cadena une, corre la e2e completa y las revisiones RQ1 ‖ RQ2.'
+XQ1 = impl('XQ1', 'ingredientes y tip en la base (generador + migración 24)', """**Archivos que son tuyos (solo estos):** `scripts/comidas-principales.mjs` (NUEVO), `supabase/migrations/20261130000024_ingredientes_comidas_principales.sql` (NUEVA, generada por el script), `supabase/tests/20_ingredientes_comidas.sql` (NUEVA). NO toques `src/**`, `e2e/**` ni `scripts/data/comidas-principales.json`.
+**Tienes la base local para ti en esta fase:** `npx supabase db reset` y `npx supabase test db` permitidos.
+
+## Qué construir
+1. **Generador** `node scripts/comidas-principales.mjs` (sin dependencias; patrón de `scripts/plan-content.mjs`, comillas SQL escapadas) que lee el JSON y escribe la migración. La migración define una tabla temporal o `values` con (titulo, bloque) donde bloque = `E'\\n\\nIngredientes:\\n- a\\n- b\\n\\nTip de preparación saludable: <tip>'` (formato EXACTO del plan) y hace dos `update`: `plan_template_items` y `trial_items` con `kind = 'comida' and title = titulo and coalesce(detail,'') not like '%Ingredientes:%'` → `detail = coalesce(detail,'') || bloque` (si `detail` es nulo, sin las 2 líneas vacías iniciales). Idempotente. Comprueba que ningún resultado pasa de 1000 caracteres (si alguno pasa, que el script falle con mensaje claro).
+2. **pgTAP 20** (plan exacto): tras la migración, las 23 comidas principales de las plantillas tienen `Ingredientes:` y `Tip de preparación saludable:`; ninguna colación (`at_time` 10:30 o 16:30), rutina o hábito los tiene; «Bolón de verde al horno con huevo» empieza con su porción original y contiene «- 1 huevo»; volver a ejecutar el `update` no duplica (cuenta 1 vez «Ingredientes:»); una semana asignada (`assign_trial` como paciente del seed o un `trial_items` insertado en el test) recibe el bloque en sus comidas principales; un `trial_items` con detalle ya editado que contiene «Ingredientes:» queda igual.
+3. Comprueba en la base local: `select count(*) from plan_template_items where detail like '%Ingredientes:%'` = número de ítems de comida principal (reporta los números).""", NXT)
+
+XQ2 = impl('XQ2', 'detalle de la comida con lista de ingredientes y tip', f"""**Archivos que son tuyos (solo estos):** `src/components/plan/MealDetail.tsx` (NUEVO) y su test, `src/components/plan/TrialItemRow.tsx` y su test, `src/components/plan/DayActivities.tsx` y su test, `src/components/templates/DayEditor.tsx` (solo la línea que pinta `item.detail` en la lista) y su test. NO toques `supabase/**`, `scripts/**` (XQ1), `src/pages/plan/**`, `src/components/plan/CheckinCard*`, `src/components/plan/RecetasPaciente*` (XQ3). **No hagas `db reset`** (XQ1 usa la base).
+
+## Qué construir
+1. `parseMealDetail` y `MealDetail` EXACTOS del plan. Pantalla: porción como párrafo; subtítulo pequeño «Ingredientes» + `<ul>` con viñetas (`list-disc pl-5`); el tip en un recuadro `rounded-xl bg-emerald-50 text-emerald-900 p-3` con ícono `Leaf` de lucide (`aria-hidden`) y rótulo en negrita «Tip de preparación saludable». Sin formato: párrafo `whitespace-pre-line` como hoy. Bien a 360 px (sin desbordar).
+2. Úsalo en `TrialItemRow` (dentro de «Ver detalle», conservando `id={{detailId}}` en el contenedor), `DayActivities` y la lista de `DayEditor` (el `TextArea` de edición NO cambia: la nutricionista sigue editando el texto).
+3. Tests: parse con formato (intro, 5 ingredientes, tip), sin formato, con ingredientes sin tip; render de la lista (`getAllByRole('listitem')`) y del tip; `TrialItemRow` al abrir «Ver detalle» muestra la lista.
+{E2E}""", NXT)
+
+XQ3 = impl('XQ3', 'aviso claro para abrir el día siguiente y recetas sin repetir', f"""**Archivos que son tuyos (solo estos):** `src/pages/plan/HoyPage.tsx` y su test, `src/components/plan/CheckinCard.tsx` y su test, `src/components/plan/RecetasPaciente.tsx` y su test, `src/pages/plan/AgendaPage.tsx` y su test, `e2e/semana.spec.ts` y otros `e2e/*.spec.ts` SOLO donde busquen los textos que cambias («chequeo», «Guardar chequeo», «Mis recetas» en la agenda), `docs/entrega/PRUEBA-DE-BOTONES.md`. NO toques `supabase/**`, `scripts/**` (XQ1), `src/components/plan/TrialItemRow*`, `MealDetail*`, `DayActivities*`, `src/components/templates/**` (XQ2), ni la vista de la nutricionista (`src/components/nutri/**` puede seguir diciendo «chequeos»). **No hagas `db reset`** (XQ1 usa la base).
+
+## Qué construir (secciones 2 y 3 del diseño, textos EXACTOS)
+1. **`AvisoAvance`** en `HoyPage`: título «Para abrir el Día N+1»; fila 1 sin registro «Guarda tu registro de hoy (ánimo, peso y agua)» + botón secundario «Ir a mi registro» (scroll suave a `#registro-de-hoy` y `focus()`); con registro ✓ «Registro de hoy guardado»; fila 2 «Marca al menos {{mínimo}} de tus {{total}} actividades (llevas {{hechas}})» con ✓ verde al cumplirse; pie «El Día N+1 se abre al comenzar el día de mañana (00:00, hora de Guayaquil), cuando cumplas los dos puntos.». Cumplido: recuadro verde ✓ «¡Día N completado! El Día N+1 se abre mañana al comenzar el día (00:00, hora de Guayaquil).». El texto de `SinSemana` («Cada día se abre cuando haces tu chequeo…») pasa a «registro de hoy». Ninguna palabra «chequeo» visible para el paciente en Hoy (el `sr-only` también: «Registro de hoy»).
+2. **`CheckinCard`:** raíz con `id="registro-de-hoy"` y `tabIndex={{-1}}`; formulario «¿Cómo te sientes hoy?» igual; botón «Guardar mi registro de hoy»; vista guardada con título ✓ «Registro de hoy guardado» (ícono `Check` verde).
+3. **Recetas:** quita `MisRecetas` de `AgendaPage`; en `HoyPage` (fase 2) debajo de `RecetaDeHoy` pon `<MisRecetas ocultarSiVacio />` (prop exacta del plan). Tests: Agenda ya no muestra «Recetas de tu nutricionista»; Hoy con 0 recetas no muestra el bloque ni «Aún no tienes recetas»; con 1 receta lo muestra.
+4. Actualiza las pruebas Vitest y los e2e que buscaban los textos viejos (sin debilitarlas: cambia el texto, no quites la aserción).
+{E2E}""", NXT)
+
+XQ4 = impl('XQ4', 'arreglos de la revisión', f"""**Archivos que son tuyos:** los que nombren los BLOCKING de `work/out/RQ1/report.md` y `work/out/RQ2/report.md` (y en la segunda vuelta `work/out/RQ3-v1/report.md`), más los «Pedidos al orquestador» de `work/out/XQ1..XQ3/report.md`. SQL solo en una migración NUEVA `supabase/migrations/20261130000025_arreglos_ronda11.sql` con prueba `supabase/tests/21_arreglos_ronda11.sql`. Tienes la base local para ti: `npx supabase db reset` y `npx supabase test db` permitidos.
+**Lee además:** `work/out/E2E-RQ.txt` (y `E2E-RQ2.txt` si existe), `work/out/XQ1/report.md`, `work/out/XQ2/report.md`, `work/out/XQ3/report.md`.
+Arregla CADA BLOCKING con el cambio mínimo y su prueba; luego non-blocking baratos (≤ 10 min). Para e2e rojos: corre el spec solo, clasifica (prueba vieja / app / entorno) y arregla. {E2E}
+En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (evidencia).""", 'la cadena corre la e2e completa y la re-revisión RQ3.')
+
+RQ1 = rev('RQ1', 'base y datos', 'migración 24 y pgTAP 20: mide en la base local que las comidas principales de las 10 plantillas tienen el bloque con el formato exacto y ninguna otra fila lo tiene (`select at_time, kind, count(*) ... where detail like \'%Ingredientes:%\' group by 1,2`); idempotencia (ejecuta los update dos veces en una transacción con rollback); ningún detalle > 1000; una semana nueva (`assign_trial` como paciente) trae el bloque; el generador reproduce exactamente la migración (`node scripts/comidas-principales.mjs` y `git diff --exit-code`). Revisa también la lógica de Hoy: que no cambió cuándo se abre un día (diff de `HoyPage` y la base). Gates y la e2e completa: para cada rojo corre ese spec solo y clasifícalo.', 'E2E-RQ.txt')
+RQ2 = rev('RQ2', 'pantallas', 'a 360 y 1280 con un paciente con semana: Hoy → «Ver detalle» de desayuno/almuerzo/cena muestra porción + lista «Ingredientes» + recuadro del tip; una colación sin lista ni tip; aviso «Para abrir el Día N» con los textos exactos del diseño, «Ir a mi registro» lleva al formulario, guardar muestra ✓ «Registro de hoy guardado» y, con la mitad marcada, ✓ «¡Día N completado!…»; ninguna palabra «chequeo» en Hoy; Agenda sin el bloque de recetas; Hoy sin «Aún no tienes recetas» (fase 2 encendida en la nube: comprueba en código y Vitest si no puedes cambiar `app_settings`). La vista de la nutricionista (DayEditor) pinta el detalle con lista. Sin scroll horizontal ni errores de consola.', 'E2E-RQ.txt')
+RQ3 = rev('RQ3', 're-revisión tras los arreglos', 'cada BLOCKING de RQ1 y RQ2: ¿arreglado de verdad? (mide, no confíes en XQ4). Gates y la e2e más reciente (`E2E-RQ2.txt`) en verde; para cada rojo corre ese spec solo y clasifícalo.', 'E2E-RQ2.txt', '`work/out/{RQ1,RQ2,RQ3-v1}/report.md` que existan, ')
+
+for k, v in dict(XQ1=XQ1, XQ2=XQ2, XQ3=XQ3, XQ4=XQ4, RQ1=RQ1, RQ2=RQ2, RQ3=RQ3).items():
+    (OUT / f'{k}.md').write_text(v)
+print('ok')
