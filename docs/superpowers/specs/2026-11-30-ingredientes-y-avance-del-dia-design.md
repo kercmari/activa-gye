@@ -41,3 +41,16 @@ Pedidos de la dueña:
 - La palabra «chequeo» en lo que ve el paciente en Hoy.
 - Cambiar cuándo se abre un día.
 - El bloque de recetas en la Agenda, o el estado vacío de recetas en Hoy.
+
+## 4. Guía como columna lateral en Mi plan (ronda 12; decisión de la dueña: «Columna lateral en Mi plan»)
+- «Guía» sale del menú superior (escritorio y móvil). La página `/guia` sigue existiendo (enlace «Ver toda la guía»), con su botón de volver.
+- En **Hoy** (`/mi-plan/hoy`) y **Agenda** (`/mi-plan/agenda`), desde `lg` (≥ 1024 px) el contenido va en 2 columnas: principal (≈ 2/3) y a la derecha una columna `aside` «Consejos de esta semana» (≈ 1/3, `sticky top-24`). En móvil la columna va debajo del contenido.
+- Qué consejos: las entradas publicadas de la guía ordenadas por `sort`; la semana del paciente = `floor((hoy − started_on de su semana gratis) / 7)` (0 si no hay semana); se muestran 3 entradas empezando en `(semana × 3) mod total`, dando la vuelta. Cada una como tarjeta compacta: ícono de su categoría, título, resumen y «Ver consejo» que despliega Sí / Evita / Pasos (o usa `GuideEntryCard` si ya tiene modo compacto). Pie: enlace «Ver toda la guía» → `/guia`. Rótulo pequeño «Contenido general; no reemplaza a tu nutricionista.».
+- Con cargando: esqueleto/`Loading` pequeño; con error: mensaje + «Reintentar»; con 0 entradas: la columna no aparece.
+- No debe pasar: «Guía» en el menú superior; scroll horizontal a 360 px; la columna tapando el contenido; consejos distintos entre Hoy y Agenda el mismo día.
+
+## 5. Psicología más simple (ronda 12; pedido: «unificar: poner el botón Empezar arriba y luego enviar abajo al listado de psicólogos; la palabra en azul se pierde con el fondo; al listado quitarle los íconos de abajo, solo agregar redes sociales si ese psicólogo tiene»)
+- Se quita la sección separada «Empieza hoy». El botón **«Empezar»** va en la portada (sobre el video), debajo del subtítulo «Psicólogos que te acompañan paso a paso.», con el estilo del botón «Comenzar» del inicio. Al pulsarlo hace scroll suave al listado `#psicologos` (y le da foco); el listado se ve siempre (no hay que «revelarlo»).
+- El rótulo «PSICOLOGÍA» sobre el video deja de ser azul: blanco (o naranja de la marca) con buen contraste sobre el video oscurecido (contraste AA ≥ 4.5:1 contra el overlay).
+- Tarjetas: se quitan los 3 íconos decorativos de abajo (cámara, @, globo). `Psicologo` gana `redes?: { instagram?: string; facebook?: string; tiktok?: string; web?: string }` (URLs); la fila de redes aparece SOLO si el psicólogo tiene alguna, y cada ícono es un enlace real (`target="_blank" rel="noopener noreferrer"`, `aria-label` «Instagram de <nombre>»…). Los 6 perfiles de demostración no tienen redes → no se muestra ninguna fila. Nunca enlaces inventados.
+- Sin cambios en la regla de fases (Psicología solo con fase 3).
