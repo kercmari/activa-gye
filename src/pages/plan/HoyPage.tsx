@@ -41,11 +41,25 @@ function fechaLarga(iso: string): string {
   return new Date(y, m - 1, d, 12).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** Día siguiente a 'AAAA-MM-DD', en calendario (sin zona horaria). */
+function diaSiguienteIso(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/** Número del último día con completed_at, o null si no hay ninguno. */
+function ultimoCompletado(trial: Trial): number | null {
+  return [...trial.days].reverse().find((d) => d.completed_at !== null)?.day_number ?? null;
+}
+
 /** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */
 export default function HoyPage() {
   const phase2 = usePhase(2);
   const semana = useTrial();
   const numeroSemana = semana.trial ? semanaDelPlan(semana.trial.started_on, semana.trial.today) : 0;
+  // La columna de consejos se monta solo cuando la carga terminó (con semana o sin semana),
+  // para que no aparezca vacía y luego cambie. Un recargo posterior no la desmonta.
+  const columnaLista = !semana.loading || semana.trial !== null;
   return (
     <div className="lg:grid lg:grid-cols-3 lg:gap-8">
       <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -53,9 +67,11 @@ export default function HoyPage() {
         {phase2 ? <MisRecetas ocultarSiVacio /> : null}
         <SemanaHoy semana={semana} />
       </div>
-      <div className="mt-6 self-start lg:sticky lg:top-24 lg:mt-0">
-        <GuiaSemanal semana={numeroSemana} />
-      </div>
+      {columnaLista ? (
+        <div className="mt-6 self-start lg:sticky lg:top-24 lg:mt-0">
+          <GuiaSemanal semana={numeroSemana} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -221,14 +237,21 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
   const porcentaje = dia.items_total > 0 ? Math.round((dia.items_done / dia.items_total) * 100) : 0;
   const soloLectura = !dia.unlocked || dia.completed_at !== null;
   const factor = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 }).format(trial.portion_factor);
+  // Sin día actual (la base lo deja en null al completar el día): el encabezado muestra el último día completado.
+  const diaCompletado = trial.current_day === null && !trial.finished ? ultimoCompletado(trial) : null;
 
   return (
     <>
       <section aria-labelledby="hoy-titulo" className="rounded-[1.75rem] bg-navy-900 p-6 text-white shadow-xl shadow-navy-900/10 md:p-8">
         <p className="eyebrow !text-brand-blue">Hoy · {fechaLarga(trial.today)}</p>
         <h2 id="hoy-titulo" className="display mt-2 text-3xl md:text-4xl">
-          {trial.finished ? '¡Semana completada!' : `Día ${numeroDia} de 7`}
+          {trial.finished ? '¡Semana completada!' : diaCompletado !== null ? `Día ${diaCompletado}` : `Día ${numeroDia} de 7`}
         </h2>
+        {diaCompletado !== null ? (
+          <p className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-green-300">
+            <Check aria-hidden="true" className="h-4 w-4" /> Día completado
+          </p>
+        ) : null}
         <p className="mt-3 text-base font-bold text-white">{trial.template_name}</p>
         <p className="mt-1 text-sm text-slate-300">≈ {trial.kcal_target} kcal · Porciones ×{factor}</p>
         {trial.template_status === 'borrador' ? (
@@ -328,6 +351,19 @@ interface AvisoAvanceProps {
 function AvisoAvance({ trial, numeroDia, tieneChequeo }: AvisoAvanceProps) {
   if (trial.current_day === null) {
     const siguiente = trial.days.find((d) => d.unlocked_on !== null && d.unlocked_on > trial.today);
+    const anterior = siguiente ? trial.days.find((d) => d.day_number === siguiente.day_number - 1) : undefined;
+    // La base deja current_day en null al completar el día: el recuadro verde sale de los datos del día anterior.
+    if (siguiente?.unlocked_on && anterior?.completed_at) {
+      const manana = siguiente.unlocked_on === diaSiguienteIso(trial.today);
+      const cuando = manana ? 'mañana al comenzar el día (00:00, hora de Guayaquil)' : `el ${fechaLarga(siguiente.unlocked_on)} al comenzar el día`;
+      const texto = `¡Día ${anterior.day_number} completado! El Día ${siguiente.day_number} se abre ${cuando}.`;
+      return (
+        <section className="flex items-start gap-3 rounded-[1.75rem] border border-green-200 bg-green-50 p-5">
+          <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
+          <p className="font-bold text-green-900">{texto}</p>
+        </section>
+      );
+    }
     return (
       <section className="rounded-[1.75rem] border border-brand-blue/20 bg-white p-5 shadow-sm">
         <p className="font-bold text-navy-900">

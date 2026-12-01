@@ -10,6 +10,11 @@ vi.mock('../../auth/SettingsContext', () => ({
   usePhase: vi.fn(() => true),
 }));
 
+// La columna de consejos tiene su propio test; aquí solo se marca cuándo se monta.
+vi.mock('../../components/guide/GuiaSemanal', () => ({
+  default: () => <div data-testid="guia-semanal" />,
+}));
+
 vi.mock('../../data', () => ({
   repo: {
     getMyIntake: vi.fn(),
@@ -283,22 +288,70 @@ describe('HoyPage con semana', () => {
       { id: 'i3', at_time: '21:00', kind: 'habito' as const, title: 'Dormir', detail: null, done: false },
       { id: 'i4', at_time: '13:00', kind: 'comida' as const, title: 'Pollo', detail: null, done: false },
     ];
-    const dias = [dia(1, { unlocked: true, unlocked_on: '2026-11-21', items_total: 4, items_done: 2, items }), dia(2, { unlocked_on: '2026-11-22' }), dia(3), dia(4), dia(5), dia(6), dia(7)];
-    mock.getMyTrial.mockResolvedValue(semana({}, dias));
+    // Estado real de la base al completar el Día 1: current_day null y completed_at puesto.
+    const dias = [
+      dia(1, { unlocked: true, unlocked_on: '2026-11-21', completed_at: '2026-11-21T20:00:00Z', items_total: 4, items_done: 2, items }),
+      dia(2, { unlocked_on: '2026-11-22' }),
+      dia(3), dia(4), dia(5), dia(6), dia(7),
+    ];
+    mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
     expect(await screen.findByText('¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).')).toBeInTheDocument();
+    expect(screen.queryByText(/Vuelve mañana/)).not.toBeInTheDocument();
   });
 
-  it('sin día abierto hoy: indica cuándo se abre el siguiente', async () => {
+  it('día completado: el encabezado muestra el día completado con ✓ «Día completado», no «de 7»', async () => {
     const dias = [
-      dia(1, { unlocked: true, unlocked_on: '2026-11-21', completed_at: '2026-11-21T20:00:00Z', items_total: 0 }),
+      dia(1, { unlocked: true, unlocked_on: '2026-11-21', completed_at: '2026-11-21T20:00:00Z', items_total: 4, items_done: 2 }),
+      dia(2, { unlocked_on: '2026-11-22' }),
+      dia(3), dia(4), dia(5), dia(6), dia(7),
+    ];
+    mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
+    mock.getTodayCheckin.mockResolvedValue(checkinHoy);
+    renderPagina();
+    const encabezado = (await waitFor(() => {
+      const h = document.getElementById('hoy-titulo');
+      expect(h).toHaveTextContent('Día 1');
+      return h?.closest('section') as HTMLElement;
+    }));
+    expect(within(encabezado).getByRole('heading', { name: 'Día 1', level: 2 })).toBeInTheDocument();
+    expect(within(encabezado).getByText('Día completado')).toBeInTheDocument();
+    expect(encabezado).not.toHaveTextContent('de 7');
+  });
+
+  it('día completado con apertura en otra fecha: lo dice con la fecha larga', async () => {
+    const dias = [
+      dia(1, { unlocked: true, unlocked_on: '2026-11-21', completed_at: '2026-11-21T20:00:00Z', items_total: 4, items_done: 2 }),
+      dia(2, { unlocked_on: '2026-11-24' }),
+      dia(3), dia(4), dia(5), dia(6), dia(7),
+    ];
+    mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
+    mock.getTodayCheckin.mockResolvedValue(checkinHoy);
+    renderPagina();
+    expect(await screen.findByText(/^¡Día 1 completado! El Día 2 se abre el .*noviembre al comenzar el día\.$/)).toBeInTheDocument();
+  });
+
+  it('sin día completado antes del siguiente: deja el mensaje de vuelve mañana', async () => {
+    const dias = [
+      dia(1, { unlocked: true, unlocked_on: '2026-11-21', items_total: 4, items_done: 0 }),
       dia(2, { unlocked_on: '2026-11-22' }),
       dia(3), dia(4), dia(5), dia(6), dia(7),
     ];
     mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
     renderPagina();
     expect(await screen.findByText(/Vuelve mañana: tu Día 2 se abre el/)).toBeInTheDocument();
+  });
+
+  it('mientras carga la semana no monta la columna de consejos; con la semana cargada sí', async () => {
+    mock.getMyTrial.mockReturnValue(new Promise(() => undefined));
+    mock.getMyIntake.mockReturnValue(new Promise(() => undefined));
+    const { unmount } = renderPagina();
+    expect(screen.queryByTestId('guia-semanal')).not.toBeInTheDocument();
+    unmount();
+    mock.getMyTrial.mockResolvedValue(semana());
+    renderPagina();
+    expect(await screen.findByTestId('guia-semanal')).toBeInTheDocument();
   });
 
   it('semana completada: tarjeta con enlace a suscribirse', async () => {

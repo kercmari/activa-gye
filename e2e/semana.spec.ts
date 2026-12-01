@@ -64,8 +64,12 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
     await page.getByRole('button', { name: '4 de 5, Bien', exact: true }).click();
     await page.getByRole('button', { name: 'Guardar mi registro de hoy', exact: true }).click();
     await expect(page.getByText('Registro de hoy guardado')).toBeVisible();
-    // El Día 1 ya cumple: el siguiente día se abre mañana.
-    await expect(page.getByText(/se abre/).first()).toBeVisible();
+    // El Día 1 ya cumple: el recuadro verde dice el texto exacto del diseño (con datos reales de la base).
+    await expect(
+      page.getByText('¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Día 1', level: 2 }).first()).toBeVisible();
+    await expect(page.getByText('Vuelve mañana:', { exact: false })).toHaveCount(0);
 
     // 4. Agenda: Día 1 con ítems, Día 2 con candado, un día 8 o más con el aviso de fin.
     await abrirDiaAgenda(page, 0);
