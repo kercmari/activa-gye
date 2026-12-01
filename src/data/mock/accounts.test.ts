@@ -227,3 +227,28 @@ describe('registro con tipo de cuenta y foto', () => {
   });
 });
 
+
+describe('XK2: dueña de fases y solicitudes de nutricionista pendientes', () => {
+  it('la admin de prueba tiene manages_phases y la admin2 no', async () => {
+    const duena = await repo.signIn('admin@activagye.test', 'ActivaAdmin2026!');
+    expect(duena.profile.manages_phases).toBe(true);
+    const sinFases = await repo.signIn('admin2@activagye.test', 'ActivaAdmin2026!');
+    expect(sinFases.profile.role).toBe('admin');
+    expect(sinFases.profile.manages_phases).toBe(false);
+  });
+
+  it('adminPendingNutritionists lista solo las solicitudes pendientes, con correo y fecha', async () => {
+    await repo.signUp({ ...signUpInput('pendiente-xk2@example.com'), account_type: 'nutricionista' });
+    await repo.signIn('admin@activagye.test', 'ActivaAdmin2026!');
+    const lista = await repo.adminPendingNutritionists!();
+    expect(lista.map((p) => p.email)).toEqual(['pendiente-xk2@example.com']);
+    expect(lista[0]).toMatchObject({ full_name: 'Ana Pérez' });
+    expect(typeof lista[0].created_at).toBe('string');
+  });
+
+  it('adminPendingNutritionists exige admin', async () => {
+    await repo.signUp(signUpInput('usuario-xk2@example.com'));
+    const err = await repo.adminPendingNutritionists!().then(() => null, (e: unknown) => e);
+    expect((err as AppError).code).toBe('SOLO_ADMIN');
+  });
+});

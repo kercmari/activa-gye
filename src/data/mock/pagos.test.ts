@@ -314,3 +314,54 @@ describe('renovar con la propia nutricionista aunque esté llena', () => {
     expect(await codigo(elegirPlan('nut-lleno'))).toBe('OK');
   });
 });
+
+describe('XK2: cambiar de nutricionista (fase 2, paciente con suscripción activa)', () => {
+  /** Suscripción de paciente activa y vigente con el plan avanzado, sin nutricionista elegida. */
+  async function conSuscripcionActiva(): Promise<void> {
+    como('pac');
+    const plan = (await repo.listPatientPlans())[1];
+    const futuro = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    writeTable('patient_subscriptions', [{
+      id: 'ps-pac', user_id: 'pac', plan_id: plan.id, status: 'activa', current_period_end: futuro,
+      created_at: PASADO, recipes_left: 5, nutritionist_id: null,
+    }]);
+  }
+
+  const aceptadas = (pacienteId: string) =>
+    readTable<CareRequest>('care_requests').filter((c) => c.patient_id === pacienteId);
+
+  it('sin suscripción activa → SIN_SUSCRIPCION', async () => {
+    como('pac');
+    expect(await codigo(repo.changeMyNutritionist!('nut'))).toBe('SIN_SUSCRIPCION');
+  });
+
+  it('nutricionista llena → NUTRI_NO_DISPONIBLE', async () => {
+    await conSuscripcionActiva();
+    como('pac');
+    expect(await codigo(repo.changeMyNutritionist!('nut-lleno'))).toBe('NUTRI_NO_DISPONIBLE');
+  });
+
+  it('ya es su nutricionista → YA_ES_TU_NUTRI con el texto de la app', async () => {
+    await conSuscripcionActiva();
+    como('pac');
+    await repo.changeMyNutritionist!('nut');
+    const err = await repo.changeMyNutritionist!('nut').then(() => null, (e: unknown) => e);
+    expect((err as AppError).code).toBe('YA_ES_TU_NUTRI');
+    expect((err as AppError).message).toBe('Ya es tu nutricionista.');
+  });
+
+  it('cambio correcto: la anterior queda finalizada y la nueva aceptada', async () => {
+    await conSuscripcionActiva();
+    const otra: StoredUser = { id: 'nut3', email: 'nut3@t.test', password_hash: 'x', profile: perfil('nut3', 'nutricionista', 'Nutri tres') };
+    writeTable('users', [...readTable<StoredUser>('users'), otra]);
+    como('pac');
+    await repo.changeMyNutritionist!('nut');
+    await repo.changeMyNutritionist!('nut3');
+
+    const filas = aceptadas('pac');
+    expect(filas.find((c) => c.nutritionist_id === 'nut')?.status).toBe('finalizada');
+    expect(filas.find((c) => c.nutritionist_id === 'nut3')?.status).toBe('aceptada');
+    const sub = readTable<{ id: string; nutritionist_id: string | null }>('patient_subscriptions').find((s) => s.id === 'ps-pac');
+    expect(sub?.nutritionist_id).toBe('nut3');
+  });
+});

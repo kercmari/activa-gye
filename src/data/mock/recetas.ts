@@ -660,6 +660,24 @@ export const recetasPart: Partial<Repo> = {
 
   choosePlan: (planId: string) => later(() => solicitar(requireNutri(), planId, 'nutricionista')),
 
+  /** Espejo de change_my_nutritionist: sesión y fase 2; suscripción activa; cupo; «ya es tu nutri». */
+  changeMyNutritionist: (nutriId: string) => later(() => {
+    const yo = requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden cambiar de nutricionista.');
+    requireFase2();
+    const sub = activeSub(T.patientSubs, yo.id);
+    if (!sub) throw err('SIN_SUSCRIPCION', 'Necesitas una suscripción activa.');
+    if (!nutriConCupo(nutriId, yo.id)) throw err('NUTRI_NO_DISPONIBLE');
+    const actual = nutriAceptada(yo.id);
+    if (actual?.nutritionist_id === nutriId) throw err('YA_ES_TU_NUTRI', 'Ya es tu nutricionista.');
+    const ahora = iso();
+    const anterior = actual?.nutritionist_id ?? null;
+    asignarPaciente(yo.id, nutriId, ahora);
+    writeTable(T.patientSubs, readTable<SubRow>(T.patientSubs).map((s) => (s.id === sub.id ? { ...s, nutritionist_id: nutriId } : s)));
+    notify(yo.id, 'nutri_cambiada', 'Cambiaste de nutricionista', null, '/mi-plan');
+    notify(nutriId, 'nueva_paciente', 'Tienes una nueva paciente', null, '/nutri');
+    if (anterior && anterior !== nutriId) notify(anterior, 'paciente_cambio', 'Una paciente cambió de nutricionista', null, '/nutri');
+  }),
+
   choosePatientPlan: (planId: string, nutritionistId: string | null = null) => later(() => {
     const yo = requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden pedir este plan.');
     requireFase2();

@@ -4,7 +4,7 @@
  * Tablas en localStorage: users, favorites, progress_entries, photos.
  */
 import type {
-  AdminUser, NutriStatus, Place, Profile, ProfilePatch, ProgressEntry,
+  AdminUser, NutriStatus, PendingNutritionist, Place, Profile, ProfilePatch, ProgressEntry,
   ProgressInput, Repo, Role, Session, SignUpInput, Goal, ActivityLevel, Sex,
 } from '../types';
 import { AppError } from '../types';
@@ -24,7 +24,7 @@ const GOALS: Goal[] = ['bajar_peso', 'ganar_musculo', 'mantener', 'resistencia',
 const ACTIVITY: ActivityLevel[] = ['sedentario', 'ligero', 'moderado', 'intenso'];
 const ROLES: Role[] = ['usuario', 'nutricionista', 'admin'];
 /** Correos que pueden ser administradores en el simulador (como admin_allowlist en la base). */
-const ADMINS_PERMITIDOS = ['admin@activagye.test'];
+const ADMINS_PERMITIDOS = ['admin@activagye.test', 'admin2@activagye.test'];
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -428,6 +428,15 @@ async function adminSetRole(userId: string, role: Role): Promise<void> {
   writeTable('users', users);
 }
 
+async function adminPendingNutritionists(): Promise<PendingNutritionist[]> {
+  await wait();
+  requireAdmin();
+  return readTable<StoredUser>('users')
+    .filter((u) => u.profile.nutri_status === 'pendiente')
+    .map((u) => ({ id: u.id, full_name: u.profile.full_name, email: u.email, created_at: u.profile.created_at }))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
 export const accountsPart: Partial<Repo> = {
   ...recetasPart,
   getSession,
@@ -450,4 +459,5 @@ export const accountsPart: Partial<Repo> = {
   adminListUsers,
   adminSetRole,
   adminReviewNutri,
+  adminPendingNutritionists,
 };

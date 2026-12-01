@@ -13,10 +13,14 @@ interface SeedAccount {
   role: Role;
   birth_date: string | null;
   goal: Profile['goal'];
+  /** Solo la dueña (admin con fases) cambia las fases. */
+  manages_phases?: boolean;
 }
 
 const SEED_ACCOUNTS: SeedAccount[] = [
-  { id: 'seed-admin', email: 'admin@activagye.test', password: 'ActivaAdmin2026!', full_name: 'Administración VITGO', role: 'admin', birth_date: null, goal: null },
+  { id: 'seed-admin', email: 'admin@activagye.test', password: 'ActivaAdmin2026!', full_name: 'Administración VITGO', role: 'admin', birth_date: null, goal: null, manages_phases: true },
+  // Admin sin permiso de fases: ve Aprobaciones, no cambia las fases.
+  { id: 'seed-admin2', email: 'admin2@activagye.test', password: 'ActivaAdmin2026!', full_name: 'Administración VITGO (sin fases)', role: 'admin', birth_date: null, goal: null, manages_phases: false },
   { id: 'seed-nutri', email: 'nutri@activagye.test', password: 'ActivaNutri2026!', full_name: 'Nutricionista de prueba', role: 'nutricionista', birth_date: null, goal: null },
   { id: 'seed-usuario', email: 'usuario@activagye.test', password: 'ActivaUser2026!', full_name: 'Usuario de prueba', role: 'usuario', birth_date: '2000-05-10', goal: 'bajar_peso' },
   // Nutricionista sin cupo: sus 3 pacientes (plan gratis) la llenan; no aparece al elegir nutricionista.
@@ -77,6 +81,7 @@ export async function ensureSeedUsers(): Promise<void> {
         role: s.role,
         created_at: created,
         updated_at: created,
+        manages_phases: s.manages_phases ?? false,
       },
     });
   }
