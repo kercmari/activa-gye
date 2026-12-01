@@ -33,6 +33,8 @@ const T = {
   prescriptions: 'prescriptions',
   days: 'plan_days',
   notices: 'notifications',
+  /** Fases encendidas del simulador: `{ phase2 }`. Por defecto, apagadas. */
+  fases: 'mock_fases',
 } as const;
 
 /** `auto` = creado por el sistema (Semana 1 de nutri_add_patient): no cuenta para el límite diario. */
@@ -52,6 +54,8 @@ const MSG = {
   LIMITE_DIARIO: 'Llegaste a tu límite de registros de hoy. Mejora tu plan para registrar más.',
   PACIENTE_NO_REGISTRADO: 'No hay una cuenta con ese correo. Pídele que se registre y vuelve a agregarlo.',
   PACIENTE_OCUPADO: 'Ese paciente ya está con una nutricionista.',
+  FASE_NO_ACTIVA: 'Esta función aún no está habilitada.',
+  NUTRI_NO_DISPONIBLE: 'Esa nutricionista ya no tiene cupo. Elige otra o deja que VITGO te asigne una.',
   CUPO_PLAN_LLENO: 'Llegaste al máximo de pacientes de tu plan. Mejora tu plan para agregar más.',
   RECETA_REQUERIDA: 'Cada día del calendario debe pertenecer a una receta. Crea una receta primero.',
   RECETA_CERRADA: 'Esta receta ya fue entregada y no se puede cambiar.',
@@ -106,6 +110,10 @@ function requireRole(roles: Role[], code: string, msg: string): StoredUser {
   return u;
 }
 const requireNutri = () => requireRole(['nutricionista'], 'SOLO_NUTRICIONISTA', MSG.SOLO_NUTRICIONISTA);
+
+/** Fase 2 (planes y suscripción de paciente) encendida en el simulador. Apagada por defecto, como la base. */
+export const fase2Activa = (): boolean => readTable<{ phase2?: boolean }>(T.fases)[0]?.phase2 === true;
+const requireFase2 = () => { if (!fase2Activa()) throw err('FASE_NO_ACTIVA'); };
 const requireAdmin = () => requireRole(['admin'], 'SOLO_ADMIN', MSG.SOLO_ADMIN);
 
 /* ------------------------------------------------------------------ ajustes y planes */
@@ -190,22 +198,34 @@ function pickCurrent(subs: SubRow[]): SubRow | undefined {
 
 /* ------------------------------------------------------------------ atención (solicitudes y pacientes) */
 
-/** Cupo libre de una nutricionista: cupo de su plan menos pacientes aceptados. */
-const cupoLibre = (nutriId: string): number => limitsOf(nutriId).patientQuota - myPatientsCount(nutriId);
+const cares = () => readTable<CareRequest>(T.care);
+const myPatientsCount = (nutriId: string) =>
+  cares().filter((c) => c.nutritionist_id === nutriId && c.status === 'aceptada').length;
 
-/** Nutricionista que puede recibir un paciente más. */
-function nutriConCupo(nutriId: string): boolean {
+/**
+ * Cupo libre de una nutricionista: cupo de su plan menos pacientes aceptados.
+ * Si se pasa `pacienteId`, esa paciente no cuenta (renovar con la propia nutricionista aunque esté llena).
+ */
+const cupoLibre = (nutriId: string, pacienteId?: string): number =>
+  limitsOf(nutriId).patientQuota - cares().filter((c) =>
+    c.nutritionist_id === nutriId && c.status === 'aceptada' && c.patient_id !== pacienteId).length;
+
+/** Nutricionista que puede recibir a esa paciente (ver `cupoLibre`). */
+function nutriConCupo(nutriId: string, pacienteId?: string): boolean {
   const u = userById(nutriId);
-  return u?.profile.role === 'nutricionista' && cupoLibre(nutriId) > 0;
+  return u?.profile.role === 'nutricionista' && cupoLibre(nutriId, pacienteId) > 0;
 }
 
-const cares = () => readTable<CareRequest>(T.care);
+/** La aceptada más reciente de la paciente: su nutricionista actual, o null. */
+function nutriAceptada(pacienteId: string): CareRequest | undefined {
+  return cares()
+    .filter((c) => c.patient_id === pacienteId && c.status === 'aceptada')
+    .sort((a, b) => (b.accepted_at ?? b.created_at).localeCompare(a.accepted_at ?? a.created_at))[0];
+}
 
 function isMyPatient(nutriId: string, patientId: string): boolean {
   return cares().some((c) => c.patient_id === patientId && c.nutritionist_id === nutriId && c.status === 'aceptada');
 }
-const myPatientsCount = (nutriId: string) =>
-  cares().filter((c) => c.nutritionist_id === nutriId && c.status === 'aceptada').length;
 
 /* ------------------------------------------------------------------ límite diario */
 
@@ -263,7 +283,7 @@ function requirePatientOfNutri(nutriId: string, patientId: string): void {
 function solicitar(yo: StoredUser, planId: string, aud: Audience, nutriId: string | null = null): Invoice {
   const plan = plans().find((p) => p.id === planId && p.audience === aud && p.active);
   if (!plan) throw err('NO_EXISTE');
-  if (aud === 'paciente' && nutriId && !nutriConCupo(nutriId)) throw err('NUTRI_NO_DISPONIBLE');
+  if (aud === 'paciente' && nutriId && !nutriConCupo(nutriId, yo.id)) throw err('NUTRI_NO_DISPONIBLE');
   const tabla = aud === 'nutricionista' ? T.subs : T.patientSubs;
   const subs = readTable<SubRow>(tabla);
   const facturas = readTable<Invoice>(T.invoices);
@@ -286,7 +306,9 @@ function solicitar(yo: StoredUser, planId: string, aud: Audience, nutriId: strin
   const factura: Invoice = {
     id: newId('fac'), payer_id: yo.id, payee_id: null,
     kind: aud === 'nutricionista' ? 'suscripcion' : 'suscripcion_paciente',
-    subscription_id: sub.id, concept: `Suscripción ${plan.name}`, amount: plan.monthly_price,
+    subscription_id: sub.id,
+    concept: aud === 'paciente' ? `${plan.name} – 1 mes` : `Suscripción ${plan.name}`,
+    amount: plan.monthly_price,
     status: 'pendiente', payment_reference: null, receipt_path: null, reported_at: null, paid_at: null, created_at: ahora,
   };
   writeTable(tabla, [...subsSin, sub]);
@@ -322,11 +344,14 @@ const MSG_COMPROBANTE: Record<string, string> = {
   COMPROBANTE_NUMERO: 'El número de comprobante debe tener entre 4 y 100 caracteres.',
 };
 
-/** Caso paciente de la aprobación: con nutricionista con cupo, la asigna; si no, abre una solicitud. */
-function asignarPaciente(pacienteId: string, nutriId: string | null, ahora: string): void {
+/**
+ * Caso paciente de la aprobación: con nutricionista con cupo, la asigna (devuelve true);
+ * si no, abre una solicitud (devuelve false).
+ */
+function asignarPaciente(pacienteId: string, nutriId: string | null, ahora: string): boolean {
   const filas = cares();
   const yaSuya = nutriId !== null && filas.some((c) => c.patient_id === pacienteId && c.nutritionist_id === nutriId && c.status === 'aceptada');
-  if (nutriId !== null && (yaSuya || nutriConCupo(nutriId))) {
+  if (nutriId !== null && (yaSuya || nutriConCupo(nutriId, pacienteId))) {
     const siguientes = filas.map((c) => {
       if (c.patient_id !== pacienteId) return c;
       if (c.status === 'abierta') return { ...c, status: 'cancelada' as const, closed_at: ahora };
@@ -340,7 +365,7 @@ function asignarPaciente(pacienteId: string, nutriId: string | null, ahora: stri
       } as CareRequest);
     }
     writeTable(T.care, siguientes);
-    return;
+    return true;
   }
   if (!filas.some((c) => c.patient_id === pacienteId && (c.status === 'abierta' || c.status === 'aceptada'))) {
     writeTable(T.care, [...filas, {
@@ -348,6 +373,7 @@ function asignarPaciente(pacienteId: string, nutriId: string | null, ahora: stri
       message: null, created_at: ahora, accepted_at: null, closed_at: null, origin: 'plataforma',
     } as CareRequest]);
   }
+  return false;
 }
 
 /* ------------------------------------------------------------------ la pieza que se une al Repo */
@@ -634,17 +660,21 @@ export const recetasPart: Partial<Repo> = {
 
   choosePlan: (planId: string) => later(() => solicitar(requireNutri(), planId, 'nutricionista')),
 
-  choosePatientPlan: (planId: string, nutritionistId: string | null = null) => later(() =>
-    solicitar(requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden pedir este plan.'), planId, 'paciente', nutritionistId ?? null)),
+  choosePatientPlan: (planId: string, nutritionistId: string | null = null) => later(() => {
+    const yo = requireRole(['usuario'], 'NO_PERMITIDO', 'Solo las pacientes pueden pedir este plan.');
+    requireFase2();
+    return solicitar(yo, planId, 'paciente', nutritionistId ?? null);
+  }),
 
   async listAvailableNutritionists(): Promise<NutritionistOption[]> {
     await wait();
-    requireMe();
+    const yo = requireMe();
+    requireFase2();
     return users()
-      .filter((u) => u.profile.role === 'nutricionista' && cupoLibre(u.id) > 0)
+      .filter((u) => u.profile.role === 'nutricionista' && cupoLibre(u.id, yo.id) > 0)
       .map((u) => ({
         id: u.id, full_name: u.profile.full_name, avatar_url: null,
-        rating: { average: null, count: 0 }, free_slots: cupoLibre(u.id),
+        rating: { average: null, count: 0 }, free_slots: cupoLibre(u.id, yo.id),
       }))
       .sort((a, b) => a.full_name.localeCompare(b.full_name));
   },
@@ -715,19 +745,22 @@ export const recetasPart: Partial<Repo> = {
     const finVigente = actual && actualVigente && actual.current_period_end ? Date.parse(actual.current_period_end) : null;
     const base = renovacion && finVigente !== null ? finVigente : ms;
     const saldoPrevio = actual && actualVigente ? actual.recipes_left : 0;
-    const activa: SubRow = {
+    let activa: SubRow = {
       ...nueva,
       status: 'activa',
       current_period_end: iso(base + 30 * DAY_MS),
       recipes_left: aud === 'paciente' ? saldoPrevio + (plan.recipe_quota ?? 0) : 0,
     };
+    // Paciente sin nutricionista con cupo: la suscripción queda sin nutricionista (la base hace lo mismo).
+    if (aud === 'paciente' && !asignarPaciente(nueva.user_id, nueva.nutritionist_id ?? null, ahora)) {
+      activa = { ...activa, nutritionist_id: null };
+    }
     writeTable(tabla, subs.map((s) => {
       if (s.id === nueva.id) return activa;
       if (actual && s.id === actual.id) return { ...s, status: 'cancelada' as const };
       return s;
     }));
 
-    if (aud === 'paciente') asignarPaciente(nueva.user_id, nueva.nutritionist_id ?? null, ahora);
     notify(nueva.user_id, 'factura_pagada', 'Tu suscripción está activa', `Plan ${plan.name}, hasta ${activa.current_period_end?.slice(0, 10)}.`);
   }),
 
@@ -764,11 +797,13 @@ export const recetasPart: Partial<Repo> = {
     const s = pickCurrent(readTable<SubRow>(T.patientSubs).filter((x) => x.user_id === yo.id));
     const plan = s ? planById(s.plan_id) : undefined;
     if (!s || !plan) return null;
+    // Activa: la nutricionista es la de la solicitud aceptada. Pendiente: la que eligió.
+    const nutriId = s.status === 'activa' ? nutriAceptada(yo.id)?.nutritionist_id ?? null : s.nutritionist_id ?? null;
     return {
       id: s.id, plan_id: plan.id, plan_name: plan.name, monthly_price: plan.monthly_price, status: s.status,
       current_period_end: s.current_period_end, created_at: s.created_at, recipes_left: s.recipes_left,
-      nutritionist_id: s.nutritionist_id ?? null,
-      nutritionist_name: s.nutritionist_id ? userById(s.nutritionist_id)?.profile.full_name ?? null : null,
+      nutritionist_id: nutriId,
+      nutritionist_name: nutriId ? userById(nutriId)?.profile.full_name ?? null : null,
     };
   },
 

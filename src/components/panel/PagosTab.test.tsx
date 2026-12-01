@@ -204,6 +204,20 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     expect(screen.queryByRole('heading', { name: 'Elige tu plan' })).not.toBeInTheDocument();
   });
 
+  it('activa sin nutricionista asignada muestra «Nutricionista: por asignar»', async () => {
+    const sub = {
+      id: 'sub-2', plan_name: 'Plan básico', status: 'activa', current_period_end: '2099-01-15T00:00:00Z',
+      nutritionist_id: null, nutritionist_name: null,
+    } as unknown as PatientSubscription;
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(sub);
+    vi.mocked(repo.getRecipeBalance).mockResolvedValue({ left: 5, quota: 5, period_end: '2099-01-15T00:00:00Z' });
+    vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
+    renderTab();
+
+    expect(await screen.findByText('Nutricionista: por asignar')).toBeInTheDocument();
+    expect(screen.queryByText(/Nutricionista: null/)).not.toBeInTheDocument();
+  });
+
   it('plan → nutricionista → continuar llama choosePatientPlan con el id del plan y del nutricionista', async () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
     vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([
