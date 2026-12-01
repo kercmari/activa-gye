@@ -11,7 +11,6 @@ import NotificationBell from '../NotificationBell';
 export const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/deportes', label: 'Deportes' },
-  { to: '/guia', label: 'Guía' },
   { to: '/conocenos', label: 'Conócenos' },
   { to: '/contacto', label: 'Contacto' },
 ] as const;

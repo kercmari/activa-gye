@@ -175,3 +175,15 @@ test('a 1280 px el logo se ve completo: «VITGO» sin cortar', async ({ page }, 
   const sinCortar = await texto.evaluate((el) => el.scrollWidth <= el.clientWidth && el.textContent?.replace(/\s+/g, ' ').trim() === 'VITGO');
   expect(sinCortar).toBe(true);
 });
+
+test('la Guía ya no está en el menú, pero /guia sigue abriendo', async ({ page }) => {
+  await page.goto('/');
+  await abrirMenuSiMovil(page);
+  const nav = page.getByRole('navigation', { name: esMovil(page) ? 'Menú móvil' : 'Principal' });
+  await expect(nav.getByRole('link', { name: 'Guía', exact: true })).toHaveCount(0);
+
+  const respuesta = await page.goto('/guia');
+  expect(respuesta?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await revisarTextos(page);
+});
