@@ -67,6 +67,7 @@ async function saldo(patientId: string): Promise<number> {
 beforeEach(() => {
   localStorage.clear();
   writeTable('users', USUARIOS);
+  writeTable('mock_fases', [{ phase2: true }]);
 });
 
 describe('S13 caso 2 — paciente de plataforma', () => {

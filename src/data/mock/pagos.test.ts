@@ -66,6 +66,7 @@ async function informar(factura: Invoice): Promise<string> {
 beforeEach(() => {
   localStorage.clear();
   writeTable('users', USUARIOS);
+  writeTable('mock_fases', [{ phase2: true }]);
   llenarCupo('nut-lleno');
 });
 
@@ -197,5 +198,119 @@ describe('aprobación con nutricionista elegida', () => {
     como('adm');
     const fila = (await repo.adminSubscriptionsOverview()).pending.find((f) => f.invoice_id === factura.id);
     expect(fila).toMatchObject({ nutritionist_name: 'Nutri con cupo', receipt_path: ruta });
+  });
+});
+
+describe('fase 2 apagada', () => {
+  beforeEach(() => {
+    writeTable('mock_fases', [{ phase2: false }]);
+  });
+
+  it('elegir plan → FASE_NO_ACTIVA', async () => {
+    expect(await codigo(elegirPlan(null))).toBe('FASE_NO_ACTIVA');
+  });
+
+  it('listar nutricionistas → FASE_NO_ACTIVA', async () => {
+    como('pac');
+    expect(await codigo(repo.listAvailableNutritionists())).toBe('FASE_NO_ACTIVA');
+  });
+});
+
+describe('concepto de la factura', () => {
+  it('es «<plan> – 1 mes»', async () => {
+    const factura = await elegirPlan(null);
+    expect(factura).toMatchObject({ concept: 'Plan avanzado – 1 mes', amount: 40 });
+  });
+});
+
+describe('nombre de la nutricionista en una suscripción activa', () => {
+  it('activa con la solicitud aceptada muestra a esa nutricionista', async () => {
+    const factura = await elegirPlan('nut');
+    await informar(factura);
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({
+      status: 'activa', nutritionist_id: 'nut', nutritionist_name: 'Nutri con cupo',
+    });
+  });
+
+  it('activa sin solicitud aceptada muestra null («por asignar»)', async () => {
+    const factura = await elegirPlan(null);
+    await informar(factura);
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({
+      status: 'activa', nutritionist_id: null, nutritionist_name: null,
+    });
+  });
+
+  it('pendiente muestra la nutricionista elegida', async () => {
+    await elegirPlan('nut');
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({ status: 'pendiente', nutritionist_name: 'Nutri con cupo' });
+  });
+
+  it('tras la bolsa, la que acepta aparece como su nutricionista', async () => {
+    const factura = await elegirPlan(null);
+    await informar(factura);
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    como('pac');
+    const abierta = readTable<CareRequest>('care_requests').find((c) => c.patient_id === 'pac' && c.status === 'abierta');
+    como('nut');
+    await repo.acceptCareRequest(abierta!.id);
+
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({ nutritionist_id: 'nut', nutritionist_name: 'Nutri con cupo' });
+  });
+});
+
+describe('al aprobar sin cupo', () => {
+  it('la suscripción queda sin nutricionista', async () => {
+    const factura = await elegirPlan('nut');
+    await informar(factura);
+    llenarCupo('nut');
+    como('adm');
+    await repo.markInvoicePaid(factura.id);
+
+    como('pac');
+    expect(await repo.getMyPatientSubscription()).toMatchObject({
+      status: 'activa', nutritionist_id: null, nutritionist_name: null,
+    });
+  });
+});
+
+describe('renovar con la propia nutricionista aunque esté llena', () => {
+  beforeEach(() => {
+    // nut-lleno tiene 3 pacientes en total, y 'pac' es una de ellas: sin 'pac' tiene 1 cupo libre.
+    writeTable('care_requests', [
+      { id: 'propia', patient_id: 'pac', nutritionist_id: 'nut-lleno', status: 'aceptada', message: null,
+        created_at: PASADO, accepted_at: PASADO, closed_at: null, origin: 'plataforma' },
+      ...['o1', 'o2'].map((p) => ({ id: `c-${p}`, patient_id: p, nutritionist_id: 'nut-lleno', status: 'aceptada',
+        message: null, created_at: PASADO, accepted_at: PASADO, closed_at: null, origin: 'plataforma' })),
+    ] as CareRequest[]);
+  });
+
+  it('la lista de la paciente incluye a su nutricionista con 1 cupo libre', async () => {
+    como('pac');
+    const lista = await repo.listAvailableNutritionists();
+    expect(lista.find((n) => n.id === 'nut-lleno')).toMatchObject({ free_slots: 1 });
+  });
+
+  it('otra paciente no la ve (lleno) y elegirla → NUTRI_NO_DISPONIBLE', async () => {
+    como('pac2');
+    const lista = await repo.listAvailableNutritionists();
+    expect(lista.map((n) => n.id)).not.toContain('nut-lleno');
+    const planes = await repo.listPatientPlans();
+    expect(await codigo(repo.choosePatientPlan(planes[1].id, 'nut-lleno'))).toBe('NUTRI_NO_DISPONIBLE');
+  });
+
+  it('la paciente puede elegir a su nutricionista llena', async () => {
+    expect(await codigo(elegirPlan('nut-lleno'))).toBe('OK');
   });
 });
