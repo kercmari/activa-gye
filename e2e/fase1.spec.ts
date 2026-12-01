@@ -37,9 +37,9 @@ test('registro → Mi ficha con foto → guardar → recargar la conserva; con f
     await expect(page.getByRole('button', { name: 'Quitar foto' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Ficha guardada' })).toHaveCount(0);
 
-    // Calendario y Pagos (fase 2) apagada: sus pestañas no existen y no hay avisos «Próximamente».
+    // Calendario y Suscripción y pagos (fase 2) apagada: sus pestañas no existen y no hay avisos «Próximamente».
     await expect(page.getByRole('tab', { name: 'Calendario y progreso' })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'Pagos' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Suscripción y pagos' })).toHaveCount(0);
     await expect(page.getByText('Próximamente', { exact: true })).toHaveCount(0);
 
     await salir(page);

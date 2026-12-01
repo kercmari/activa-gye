@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { repo, type Session } from '../../data';
+import { repo, type PatientSubscription, type Session } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import MiPanelPage from './MiPanelPage';
@@ -41,7 +41,16 @@ function renderAt(url: string) {
   );
 }
 
+function suscripcion(over: Partial<PatientSubscription> = {}): PatientSubscription {
+  return {
+    id: 's1', plan_id: 'p1', plan_name: 'Plan básico', monthly_price: 20, status: 'activa',
+    current_period_end: '2099-01-01T00:00:00Z', created_at: '2026-01-01', recipes_left: 4,
+    nutritionist_id: null, nutritionist_name: null, ...over,
+  };
+}
+
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(useAuth).mockReturnValue({ session: SESSION, loading: false, refresh: vi.fn(async () => {}) });
   vi.mocked(usePhase).mockReturnValue(true);
   vi.mocked(repo.getMyIntake).mockResolvedValue(null);
@@ -57,7 +66,7 @@ describe('MiPanelPage', () => {
   it('abre la pestaña de ?tab=pagos', async () => {
     renderAt('/mi-panel?tab=pagos');
 
-    expect(screen.getByRole('tab', { name: 'Pagos' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Suscripción y pagos' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'false');
     // Con fase 2 encendida, Pagos ofrece los planes (ronda 14) en vez de quedarse en «No tienes cobros».
     expect(await screen.findByRole('heading', { name: 'Elige tu plan' })).toBeInTheDocument();
@@ -71,7 +80,7 @@ describe('MiPanelPage', () => {
 
     expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('tab', { name: 'Calendario y progreso' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Pagos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Suscripción y pagos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Mi nutricionista' })).not.toBeInTheDocument();
     expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
     expect(repo.listPlanDays).not.toHaveBeenCalled();
@@ -83,6 +92,51 @@ describe('MiPanelPage', () => {
     expect(screen.getByRole('heading', { name: 'Hola, Ana' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('button', { name: 'Guardar mi ficha' })).toBeInTheDocument();
+  });
+
+  it('sin plan: botón Suscribirme que abre la pestaña de suscripción', async () => {
+    renderAt('/mi-panel');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Suscribirme' }));
+    expect(screen.getByRole('tab', { name: 'Suscripción y pagos' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Mi ficha' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('con suscripción activa vigente no muestra botón', async () => {
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(suscripcion());
+    renderAt('/mi-panel');
+
+    await screen.findByRole('heading', { name: 'Hola, Ana' });
+    await waitFor(() => expect(repo.getMyPatientSubscription).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
+  });
+
+  it('con suscripción pendiente muestra Ver mi solicitud', async () => {
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(suscripcion({ status: 'pendiente', current_period_end: null }));
+    renderAt('/mi-panel');
+
+    expect(await screen.findByRole('button', { name: 'Ver mi solicitud' })).toBeInTheDocument();
+    expect(screen.getByText('Tienes una solicitud en revisión.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
+  });
+
+  it('con la fase 2 apagada no muestra nada de suscripción', async () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    renderAt('/mi-panel');
+
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(repo.getMyPatientSubscription).not.toHaveBeenCalled();
+  });
+
+  it('mientras carga la suscripción no muestra nada', async () => {
+    vi.mocked(repo.getMyPatientSubscription).mockReturnValue(new Promise(() => {}));
+    renderAt('/mi-panel');
+
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
   });
 
   it('cambia de pestaña con el teclado y el botón Volver regresa a /perfil', async () => {

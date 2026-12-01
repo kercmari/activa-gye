@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Circle, Lock } from 'lucide-react';
-import { repo, type DailyCheckin, type Trial } from '../../data';
+import { repo, type DailyCheckin, type PatientSubscription, type Trial } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
+import { useAsync } from '../../components/profile/useAsync';
 import { CheckinCard } from '../../components/plan/CheckinCard';
 import { TrialItemRow } from '../../components/plan/TrialItemRow';
 import { MisRecetas, RecetaDeHoy } from '../../components/plan/RecetasPaciente';
@@ -52,9 +53,32 @@ function ultimoCompletado(trial: Trial): number | null {
   return [...trial.days].reverse().find((d) => d.completed_at !== null)?.day_number ?? null;
 }
 
+/** Qué botón de suscripción ofrecer: null = no pintar nada (cargando, error o suscripción vigente). */
+type CtaSuscripcion = 'suscribirme' | 'ver-solicitud' | null;
+
+/** Misma regla que Mi panel: pendiente → ver solicitud; activa con fin futuro → nada. */
+function ctaDe(sub: PatientSubscription | null, ahora: number): CtaSuscripcion {
+  if (sub?.status === 'pendiente') return 'ver-solicitud';
+  const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
+  if (sub?.status === 'activa' && finMs > ahora) return null;
+  return 'suscribirme';
+}
+
+/** Solo con la fase 2 encendida; sin fase no hace ninguna llamada. */
+function useCtaSuscripcion(fase2: boolean): CtaSuscripcion {
+  const [ahora] = useState(() => Date.now());
+  const sub = useAsync<PatientSubscription | null>(
+    () => (fase2 ? repo.getMyPatientSubscription() : Promise.resolve(null)),
+    [fase2],
+  );
+  if (!fase2 || sub.status !== 'ok') return null;
+  return ctaDe(sub.data, ahora);
+}
+
 /** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */
 export default function HoyPage() {
   const phase2 = usePhase(2);
+  const cta = useCtaSuscripcion(phase2);
   const semana = useTrial();
   const numeroSemana = semana.trial ? semanaDelPlan(semana.trial.started_on, semana.trial.today) : 0;
   // La columna de consejos se monta solo cuando la carga terminó (con semana o sin semana),
@@ -63,6 +87,16 @@ export default function HoyPage() {
   return (
     <div className="lg:grid lg:grid-cols-3 lg:gap-8">
       <div className="min-w-0 space-y-6 lg:col-span-2">
+        {cta ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] bg-white p-5 shadow">
+            <p className="text-sm font-bold text-navy-900">
+              {cta === 'suscribirme' ? '¿Quieres seguir con un nutricionista?' : 'Tienes una solicitud en revisión.'}
+            </p>
+            <LinkButton to="/mi-panel?tab=pagos" variant="primary">
+              {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
+            </LinkButton>
+          </div>
+        ) : null}
         {phase2 ? <RecetaDeHoy /> : null}
         {phase2 ? <MisRecetas ocultarSiVacio /> : null}
         <SemanaHoy semana={semana} />

@@ -262,7 +262,7 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
   const activa = page.getByText('Suscripción activa', { exact: true }).first();
   // Pagos con planes (XB3): elegir plan → continuar al pago → subir comprobante y número.
   const enviada = page.getByRole('status').filter({ hasText: /Tu solicitud (quedó|de suscripción está) registrada|Comprobante enviado/ });
-  const pedir = page.getByRole('button', { name: 'Elegir este plan', exact: true }).first();
+  const pedir = page.getByRole('button', { name: /^Suscribirme al / }).first();
   await expect(activa.or(enviada).or(pedir)).toBeVisible();
   if (await activa.isVisible()) {
     await salir(page);

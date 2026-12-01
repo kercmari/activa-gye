@@ -1,9 +1,12 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
+import { repo, type PatientSubscription } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
+import { useAsync } from '../../components/profile/useAsync';
+import { Button } from '../../components/ui/Button';
 import PageHeader from '../../components/ui/PageHeader';
 import FichaTab from '../../components/panel/FichaTab';
 import CalendarioTab from '../../components/panel/CalendarioTab';
@@ -13,7 +16,7 @@ import MiNutricionistaTab from '../../components/panel/MiNutricionistaTab';
 const TABS = [
   { id: 'ficha', label: 'Mi ficha', phase: null },
   { id: 'calendario', label: 'Calendario y progreso', phase: 2 },
-  { id: 'pagos', label: 'Pagos', phase: 2 },
+  { id: 'pagos', label: 'Suscripción y pagos', phase: 2 },
   { id: 'nutricionista', label: 'Mi nutricionista', phase: 2 },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -22,12 +25,34 @@ function isTab(value: string | null): value is TabId {
   return TABS.some((t) => t.id === value);
 }
 
+/** Qué botón de suscripción ofrecer: null = no pintar nada (cargando, error o suscripción vigente). */
+type CtaSuscripcion = 'suscribirme' | 'ver-solicitud' | null;
+
+function ctaDe(sub: PatientSubscription | null, ahora: number): CtaSuscripcion {
+  if (sub?.status === 'pendiente') return 'ver-solicitud';
+  const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
+  if (sub?.status === 'activa' && finMs > ahora) return null;
+  return 'suscribirme';
+}
+
+/** Solo con la fase 2 encendida; sin fase no hace ninguna llamada. */
+function useCtaSuscripcion(fase2: boolean): CtaSuscripcion {
+  const [ahora] = useState(() => Date.now());
+  const sub = useAsync<PatientSubscription | null>(
+    () => (fase2 ? repo.getMyPatientSubscription() : Promise.resolve(null)),
+    [fase2],
+  );
+  if (!fase2 || sub.status !== 'ok') return null;
+  return ctaDe(sub.data, ahora);
+}
+
 /** Mi panel (paciente): ficha inicial y, cuando estén activas, las pestañas de la fase 2. */
 export default function MiPanelPage() {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const phase2 = usePhase(2);
+  const cta = useCtaSuscripcion(phase2);
 
   if (!session) return null;
 
@@ -41,6 +66,11 @@ export default function MiPanelPage() {
     const next = new URLSearchParams(params);
     next.set('tab', id);
     setParams(next, { replace: true });
+  };
+
+  const abrirPagos = () => {
+    selectTab('pagos');
+    document.getElementById('mi-panel-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -78,7 +108,20 @@ export default function MiPanelPage() {
           <ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" />
         </Link>
 
-        <div role="tablist" aria-label="Secciones de mi panel" className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
+        {cta ? (
+          <section aria-label="Suscripción" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-6 shadow">
+            <p className="text-sm font-bold text-navy-900">
+              {cta === 'suscribirme'
+                ? '¿Quieres seguir con un nutricionista? Elige tu plan y suscríbete.'
+                : 'Tienes una solicitud en revisión.'}
+            </p>
+            <Button variant="primary" onClick={abrirPagos}>
+              {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
+            </Button>
+          </section>
+        ) : null}
+
+        <div id="mi-panel-tabs" role="tablist" aria-label="Secciones de mi panel" className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
           {visibleTabs.map((t, i) => {
             const active = t.id === tab;
             return (
@@ -110,7 +153,7 @@ export default function MiPanelPage() {
             <PhaseGate phase={2} title="Calendario y progreso" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><CalendarioTab /></PhaseGate>
           ) : null}
           {tab === 'pagos' ? (
-            <PhaseGate phase={2} title="Pagos" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><PagosTab /></PhaseGate>
+            <PhaseGate phase={2} title="Suscripción y pagos" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><PagosTab /></PhaseGate>
           ) : null}
           {tab === 'nutricionista' ? (
             <PhaseGate phase={2} title="Mi nutricionista" back={{ to: '/mi-panel?tab=ficha', label: 'Ir a mi ficha' }}><MiNutricionistaTab /></PhaseGate>

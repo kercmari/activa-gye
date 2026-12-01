@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { repo, type DailyCheckin, type Prescription, type Trial, type TrialDay } from '../../data';
+import { repo, type DailyCheckin, type PatientSubscription, type Prescription, type Trial, type TrialDay } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
 import HoyPage from './HoyPage';
 
@@ -26,6 +26,7 @@ vi.mock('../../data', () => ({
     listMyPrescriptions: vi.fn(),
     listPlanDays: vi.fn(),
     listGuide: vi.fn(),
+    getMyPatientSubscription: vi.fn(),
   },
 }));
 
@@ -96,6 +97,7 @@ function renderPagina() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mock.getMyPatientSubscription.mockResolvedValue(null);
   mock.getTodayCheckin.mockResolvedValue(null);
   mock.listMyPrescriptions.mockResolvedValue([]);
   mock.listPlanDays.mockResolvedValue([]);
@@ -374,6 +376,59 @@ describe('HoyPage con semana', () => {
     expect(await screen.findByRole('heading', { name: '¡Semana completada!' })).toBeInTheDocument();
     expect(screen.getByText('Tu semana gratis llegó a su fin.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Suscribirme para seguir' })).not.toBeInTheDocument();
+  });
+});
+
+function suscripcion(over: Partial<PatientSubscription> = {}): PatientSubscription {
+  return {
+    id: 's1', plan_id: 'p1', plan_name: 'Plan básico', monthly_price: 20, status: 'activa',
+    current_period_end: '2099-01-01T00:00:00Z', created_at: '2026-01-01', recipes_left: 4,
+    nutritionist_id: null, nutritionist_name: null, ...over,
+  };
+}
+
+describe('botón Suscribirme (Hoy)', () => {
+  beforeEach(() => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    mock.getMyIntake.mockResolvedValue({} as never);
+  });
+
+  it('sin plan: botón Suscribirme que lleva a la pestaña de suscripción', async () => {
+    renderPagina();
+    const boton = await screen.findByRole('link', { name: 'Suscribirme' });
+    expect(boton).toHaveAttribute('href', '/mi-panel?tab=pagos');
+  });
+
+  it('con suscripción activa vigente no hay botón', async () => {
+    mock.getMyPatientSubscription.mockResolvedValue(suscripcion());
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    await waitFor(() => expect(mock.getMyPatientSubscription).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
+  });
+
+  it('con suscripción pendiente muestra Ver mi solicitud', async () => {
+    mock.getMyPatientSubscription.mockResolvedValue(suscripcion({ status: 'pendiente', current_period_end: null }));
+    renderPagina();
+    expect(await screen.findByRole('link', { name: 'Ver mi solicitud' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
+  });
+
+  it('con la fase 2 apagada no hay botón ni llamada', async () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(mock.getMyPatientSubscription).not.toHaveBeenCalled();
+  });
+
+  it('mientras carga la suscripción no hay botón', async () => {
+    mock.getMyPatientSubscription.mockReturnValue(new Promise(() => {}));
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver mi solicitud' })).not.toBeInTheDocument();
   });
 });
 

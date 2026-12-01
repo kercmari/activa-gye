@@ -54,7 +54,7 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     await expect(page.getByText('Plan avanzado', { exact: true })).toBeVisible();
 
     // 2. Elige Plan básico y luego «Nutricionista de prueba».
-    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: 'Elegir este plan' }).click();
+    await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toBeVisible();
     // El radio está oculto (sr-only): se pulsa la tarjeta que lo envuelve.
     const tarjetaNutri = page.locator('label').filter({ hasText: 'Nutricionista de prueba' });
