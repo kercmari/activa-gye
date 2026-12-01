@@ -84,6 +84,8 @@ export interface Profile {
   /** Solicitud de rol pendiente: solo 'nutricionista' (lo pone el registro, no la página). */
   requested_role?: 'nutricionista' | null;
   nutri_status?: NutriStatus | null;
+  /** Solo la dueña puede cambiar las fases (XK1: columna `profiles.manages_phases`). Sin columna, false. */
+  manages_phases?: boolean;
 }
 /** Estado de la solicitud de nutricionista (la aprueba el admin). */
 export type NutriStatus = 'pendiente' | 'aprobado' | 'rechazado';
@@ -375,6 +377,9 @@ export type ReviewInput = Pick<Review, 'target_type' | 'target_id' | 'stars' | '
 export interface RatingSummary { average: number | null; count: number }
 export interface NutritionistPublic { id: string; full_name: string; rating: RatingSummary }
 /** Nutricionista con cupo libre, para que el paciente la elija. */
+/** Solicitud de nutricionista pendiente (lista del admin). */
+export interface PendingNutritionist { id: string; full_name: string; email: string; created_at: string }
+
 export interface NutritionistOption { id: string; full_name: string; avatar_url: string | null; rating: RatingSummary; free_slots: number }
 
 /* ------------------------------------------------------------------ SEMANA GRATIS (estilo Base Vital)
@@ -689,6 +694,8 @@ export interface Repo {
   adminSetRole(userId: string, role: Role): Promise<void>;
   /** Aprueba (rol nutricionista) o rechaza una solicitud pendiente. Sin solicitud pendiente → SIN_SOLICITUD. */
   adminReviewNutri(userId: string, approve: boolean): Promise<void>;
+  /** Solicitudes de nutricionista con nutri_status 'pendiente', más antiguas primero. Solo admin. */
+  adminPendingNutritionists(): Promise<PendingNutritionist[]>;
 
   // ---------------------------------------------------------------- Fases
   /** Público (sin sesión). En el simulador: fase 1 encendida, 2 y 3 apagadas. */
@@ -782,6 +789,8 @@ export interface Repo {
   getMyPatientSubscription(): Promise<PatientSubscription | null>;
   /** Nutricionistas con cupo libre (fase 2). Orden: valoración y luego nombre. */
   listAvailableNutritionists(): Promise<NutritionistOption[]>;
+  /** Cambia de nutricionista con suscripción activa (fase 2). Errores: SIN_SUSCRIPCION, NUTRI_NO_DISPONIBLE, YA_ES_TU_NUTRI. */
+  changeMyNutritionist(nutritionistId: string): Promise<void>;
   /** Crea suscripción pendiente + factura 'suscripcion_paciente'. nutritionistId null = VITGO asigna. */
   choosePatientPlan(planId: string, nutritionistId?: string | null): Promise<Invoice>;
   /** Sube a comprobantes/<uid>/<invoiceId>.<ext>; valida antes: tipo → Error code 'COMPROBANTE_TIPO', > 5 MB → 'COMPROBANTE_GRANDE'. Devuelve la ruta. */

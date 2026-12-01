@@ -275,6 +275,11 @@ async function listAvailableNutritionists(): Promise<NutritionistOption[]> {
   return (rows ?? []).map((r) => ({ ...r, avatar_url: r.avatar_url ?? null, free_slots: toNum(r.free_slots) ?? 0 }));
 }
 
+/** Cambio de nutricionista con suscripción activa (fase 2). La rpc revisa sesión, fase, suscripción, cupo y «ya es tu nutri». */
+async function changeMyNutritionist(nutritionistId: string): Promise<void> {
+  unwrap(await supabase.rpc('change_my_nutritionist', { p_nutri: nutritionistId }));
+}
+
 async function choosePatientPlan(planId: string, nutritionistId: string | null = null): Promise<Invoice> {
   const row = unwrap(
     await supabase.rpc('choose_patient_plan', { p_plan: planId, p_nutri: nutritionistId ?? null }),
@@ -489,6 +494,7 @@ export const trialPart: Partial<Repo> = {
   getMyPatientSubscription,
   listAvailableNutritionists,
   choosePatientPlan,
+  changeMyNutritionist,
   adminListTemplates,
   adminGetTemplate,
   adminSaveTemplate,

@@ -355,7 +355,7 @@ describe('plantillas y guía (nutricionista)', () => {
 
 /* ------------------------------------------------------------------ pagos: nutricionista elegida */
 
-const pagos = trialPart as Required<Pick<Repo, 'listAvailableNutritionists' | 'choosePatientPlan'>>;
+const pagos = trialPart as Required<Pick<Repo, 'listAvailableNutritionists' | 'choosePatientPlan' | 'changeMyNutritionist'>>;
 
 describe('nutricionistas con cupo y elección de plan (paciente)', () => {
   it('listAvailableNutritionists llama la RPC y convierte cupos a número', async () => {
@@ -397,6 +397,36 @@ describe('nutricionistas con cupo y elección de plan (paciente)', () => {
   it('choosePatientPlan traduce NUTRI_NO_DISPONIBLE', async () => {
     sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'NUTRI_NO_DISPONIBLE' } });
     await expect(pagos.choosePatientPlan('plan-1', 'n-9')).rejects.toMatchObject({ code: 'NUTRI_NO_DISPONIBLE' });
+  });
+});
+
+describe('cambiar de nutricionista (fase 2, paciente)', () => {
+  it('changeMyNutritionist llama change_my_nutritionist con p_nutri', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: null });
+
+    await expect(pagos.changeMyNutritionist('n-2')).resolves.toBeUndefined();
+
+    expect(sb.rpc).toHaveBeenCalledWith('change_my_nutritionist', { p_nutri: 'n-2' });
+  });
+
+  it('changeMyNutritionist traduce SIN_SUSCRIPCION con el texto de la app', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'SIN_SUSCRIPCION' } });
+
+    const err = await pagos.changeMyNutritionist('n-2').then(() => null, (e: unknown) => e);
+
+    expect(err).toBeInstanceOf(AppError);
+    expect((err as AppError).code).toBe('SIN_SUSCRIPCION');
+    expect((err as AppError).message).toBe('Necesitas una suscripción activa.');
+  });
+
+  it('changeMyNutritionist traduce NUTRI_NO_DISPONIBLE y YA_ES_TU_NUTRI', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'NUTRI_NO_DISPONIBLE' } });
+    await expect(pagos.changeMyNutritionist('n-2')).rejects.toMatchObject({ code: 'NUTRI_NO_DISPONIBLE' });
+
+    sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'YA_ES_TU_NUTRI' } });
+    const err = await pagos.changeMyNutritionist('n-2').then(() => null, (e: unknown) => e);
+    expect((err as AppError).code).toBe('YA_ES_TU_NUTRI');
+    expect((err as AppError).message).toBe('Ya es tu nutricionista.');
   });
 });
 

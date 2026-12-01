@@ -215,6 +215,37 @@ describe('foto de perfil y revisión de nutricionistas', () => {
     expect(sb.rpc).toHaveBeenCalledWith('admin_review_nutri', { target: 'u2', approve: true });
   });
 
+  it('adminPendingNutritionists llama la rpc sin argumentos y devuelve las solicitudes', async () => {
+    const filas = [{ id: 'u2', full_name: 'Lía', email: 'lia@ejemplo.com', created_at: '2026-11-30T10:00:00Z' }];
+    sb.rpc.mockResolvedValueOnce({ data: filas, error: null });
+
+    await expect(cuenta.adminPendingNutritionists()).resolves.toEqual(filas);
+    expect(sb.rpc).toHaveBeenCalledWith('admin_pending_nutritionists');
+  });
+
+  it('adminPendingNutritionists devuelve lista vacía si la rpc no trae filas', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(cuenta.adminPendingNutritionists()).resolves.toEqual([]);
+  });
+
+  it('adminPendingNutritionists traduce SOLO_ADMIN', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: { message: 'SOLO_ADMIN' } });
+    await expect(cuenta.adminPendingNutritionists()).rejects.toMatchObject({ code: 'SOLO_ADMIN' });
+  });
+
+  it('la sesión trae manages_phases; sin la columna queda en false', async () => {
+    const conPermiso = await cuenta.getSession();
+    expect(conPermiso?.profile.manages_phases).toBe(false);
+
+    sb.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: { ...PERFIL, manages_phases: true }, error: null }),
+    });
+    const duena = await cuenta.getSession();
+    expect(duena?.profile.manages_phases).toBe(true);
+  });
+
   it('con un menor de 16 lanza MENOR_DE_16', async () => {
     sb.rpc.mockResolvedValue({
       data: { phase1: true, phase2: false, phase3: false, patient_limit: 5, patients_count: 0 },

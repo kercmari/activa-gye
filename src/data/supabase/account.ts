@@ -4,6 +4,7 @@ import type {
   AdminUser,
   AppSettings,
   AppSettingsInput,
+  PendingNutritionist,
   Place,
   Profile,
   ProfilePatch,
@@ -47,9 +48,11 @@ async function currentUserId(): Promise<string> {
 
 /** Sesión completa: usuario de auth + fila de profiles. */
 async function loadSession(user: Pick<User, 'id' | 'email'>): Promise<Session> {
-  const profile = unwrap(
+  const fila = unwrap(
     await supabase.from('profiles').select('*').eq('id', user.id).single(),
   ) as Profile;
+  // Sin la columna (base antigua) la dueña de fases queda en false.
+  const profile: Profile = { ...fila, manages_phases: Boolean(fila.manages_phases) };
   return { user: { id: user.id, email: user.email ?? '' }, profile };
 }
 
@@ -383,6 +386,11 @@ export const accountPart: Partial<Repo> = {
 
   async adminReviewNutri(userId: string, approve: boolean) {
     unwrap(await supabase.rpc('admin_review_nutri', { target: userId, approve }));
+  },
+
+  async adminPendingNutritionists() {
+    const rows = unwrap(await supabase.rpc('admin_pending_nutritionists')) as PendingNutritionist[] | null;
+    return rows ?? [];
   },
 
   async adminSetRole(userId: string, role: Role) {
