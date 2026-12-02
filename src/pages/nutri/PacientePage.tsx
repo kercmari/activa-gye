@@ -26,6 +26,7 @@ import { useAsync } from '../../components/profile/useAsync';
 import Badge, { type BadgeTone } from '../../components/ui/Badge';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
+import TabIndicator from '../../components/ui/TabIndicator';
 
 const STATUS_BADGE: Record<InvoiceStatus, { label: string; tone: BadgeTone }> = {
   pendiente: { label: 'Pendiente', tone: 'orange' },
@@ -371,7 +372,7 @@ function PacienteDetalle({ patientId, detail }: { patientId: string; detail: Pat
 
       {finishError ? <p role="alert" className="font-semibold text-red-600">{finishError}</p> : null}
 
-      <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Secciones de la ficha" className="relative flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -388,6 +389,7 @@ function PacienteDetalle({ patientId, detail }: { patientId: string; detail: Pat
             {t.label}
           </button>
         ))}
+        <TabIndicator />
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-8">

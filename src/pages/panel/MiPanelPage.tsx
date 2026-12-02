@@ -12,6 +12,7 @@ import FichaTab from '../../components/panel/FichaTab';
 import CalendarioTab from '../../components/panel/CalendarioTab';
 import PagosTab from '../../components/panel/PagosTab';
 import ProfesionalesTab from '../../components/panel/ProfesionalesTab';
+import TabIndicator from '../../components/ui/TabIndicator';
 
 const TABS = [
   { id: 'ficha', label: 'Mi ficha', phase: null },
@@ -130,7 +131,7 @@ export default function MiPanelPage() {
           </section>
         ) : null}
 
-        <div id="mi-panel-tabs" role="tablist" aria-label="Secciones de mi panel" className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
+        <div id="mi-panel-tabs" role="tablist" aria-label="Secciones de mi panel" className="relative mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
           {visibleTabs.map((t, i) => {
             const active = t.id === tab;
             return (
@@ -154,6 +155,7 @@ export default function MiPanelPage() {
               </button>
             );
           })}
+          <TabIndicator />
         </div>
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>

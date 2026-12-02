@@ -11,6 +11,7 @@ import DayEditor from '../../components/templates/DayEditor';
 import TemplateForm from '../../components/templates/TemplateForm';
 import { toInput, valuesFrom, type TemplateFormValues } from '../../components/templates/formValues';
 import { DAYS, sortItems } from '../../components/templates/labels';
+import TabIndicator from '../../components/ui/TabIndicator';
 
 interface Loaded {
   template: PlanTemplate | null;
@@ -90,7 +91,7 @@ function TemplateEditor({ template, initialItems }: { template: PlanTemplate | n
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Días" className="flex gap-2 overflow-x-auto pb-1">
+            <div role="tablist" aria-label="Días" className="relative flex gap-2 overflow-x-auto pb-1">
               {DAYS.map((d) => {
                 const count = sorted.filter((i) => i.day_number === d).length;
                 const selected = day === d;
@@ -112,6 +113,7 @@ function TemplateEditor({ template, initialItems }: { template: PlanTemplate | n
                   </button>
                 );
               })}
+              <TabIndicator />
             </div>
             <div role="tabpanel" id="panel-dia" aria-labelledby={`dia-${day}`} className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
               <DayEditor templateId={template.id} dayNumber={day} items={items} onChanged={setItems} />

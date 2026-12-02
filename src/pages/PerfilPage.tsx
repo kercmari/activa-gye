@@ -11,6 +11,7 @@ import Avatar from '../components/profile/Avatar';
 import DataTab from '../components/profile/DataTab';
 import FavoritesTab from '../components/profile/FavoritesTab';
 import { ROLE_LABELS } from '../components/profile/labels';
+import TabIndicator from '../components/ui/TabIndicator';
 
 const TABS = [
   { id: 'datos', label: 'Mis datos' },
@@ -140,7 +141,7 @@ export default function PerfilPage() {
           </div>
         ) : null}
 
-        <div role="tablist" aria-label="Secciones de mi perfil" className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
+        <div role="tablist" aria-label="Secciones de mi perfil" className="relative mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
           {TABS.map((t, i) => {
             const active = t.id === tab;
             return (
@@ -164,6 +165,7 @@ export default function PerfilPage() {
               </button>
             );
           })}
+          <TabIndicator />
         </div>
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
