@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/AuthContext';
 import { usePhase } from '../auth/SettingsContext';
+import { MOTION_OK, ScrollTrigger } from '../lib/motion';
 import NutricionPage from './NutricionPage';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
@@ -53,5 +54,39 @@ describe('NutricionPage (/nutricion)', () => {
     expect(screen.getByText('Un nutricionista acepta tu solicitud')).toBeInTheDocument();
     expect(screen.getByText('Sigue tu calendario')).toBeInTheDocument();
     expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
+  });
+
+  it('con fase 2 apagada hay 1 paso y no hay línea', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    const { container } = renderPage();
+    expect(container.querySelectorAll('ol > li')).toHaveLength(1);
+    expect(container.querySelector('[data-linea-pasos]')).toBeNull();
+  });
+
+  it('con fase 2 encendida hay 3 pasos y una línea decorativa oculta para lectores de pantalla', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    const { container } = renderPage();
+    expect(container.querySelectorAll('ol > li')).toHaveLength(3);
+    const linea = container.querySelector<HTMLElement>('[data-linea-pasos]');
+    expect(linea).not.toBeNull();
+    expect(linea).toHaveAttribute('aria-hidden', 'true');
+    expect(linea?.textContent).toBe('');
+  });
+
+  it('con movimiento permitido dibuja la línea con ScrollTrigger y lo limpia al salir', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    const original = window.matchMedia;
+    window.matchMedia = (query: string) =>
+      ({ matches: query.includes(MOTION_OK) && query.includes('min-width'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }) as MediaQueryList;
+    try {
+      const { container, unmount } = renderPage();
+      const linea = container.querySelector<HTMLElement>('[data-linea-pasos]');
+      expect(linea?.style.transform).toContain('scale');
+      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+      unmount();
+      expect(ScrollTrigger.getAll()).toHaveLength(0);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });
