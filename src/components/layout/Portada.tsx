@@ -127,9 +127,10 @@ export default function Portada({
           });
         }
 
-        if (texto) tl.from(texto, { opacity: 0, duration: 0.4 }, 1.1);
-        if (acciones) tl.from(acciones, { opacity: 0, y: 12, duration: 0.4 }, 1.25);
-        if (flechaEl) tl.from(flechaEl, { opacity: 0, duration: 0.3 }, 1.4);
+        // La cola termina en 1,35 s (antes de 1,5 s, cuando el botón principal ya debe verse).
+        if (texto) tl.from(texto, { opacity: 0, duration: 0.4 }, 0.8);
+        if (acciones) tl.from(acciones, { opacity: 0, y: 12, duration: 0.4 }, 0.9);
+        if (flechaEl) tl.from(flechaEl, { opacity: 0, duration: 0.3 }, 1.05);
 
         // Al terminar (o al saltar) se quita el clip-path inline del medio para que el marco lo use.
         const quitarListeners = () => {
