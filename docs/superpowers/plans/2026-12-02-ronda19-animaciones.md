@@ -31,20 +31,23 @@ Cada brief da la ruta absoluta del `SKILL.md` y las secciones que debe leer ante
 - **360 px:** sin scroll horizontal (`html { overflow-x: clip }` si hace falta).
 - Fase 2/3 apagadas: las animaciones no muestran nada que la fase oculte.
 
-## R0 — base (la hago yo antes de lanzar, en main)
+## R0 — base (HECHA en main: 2f0cf04, 5393ccd)
 - `npm install gsap @gsap/react`.
 - `src/lib/motion.ts`:
   - registra `useGSAP`, `SplitText` y `ScrollTrigger`;
   - exporta `EASE_ENTER = 'cubic-bezier(0.22, 1, 0.36, 1)'`, `EASE_MOVE`, `DUR = { press: 0.12, ui: 0.24, hero: 1.0 }` y `REDUCED = '(prefers-reduced-motion: reduce)'`.
 - En `src/index.css`:
   - `--ease-enter` y `--ease-move`;
-  - el bloque global `@media (prefers-reduced-motion: reduce)`, que pone las animaciones y transiciones en 0.01 ms.
+  - el bloque global `@media (prefers-reduced-motion: reduce)`, que pone las animaciones y transiciones en 0.01 ms;
+  - `html { overflow-x: clip }`.
+- `src/test/setup.ts`: `window.matchMedia` falso; **por defecto las pruebas corren como «reducir movimiento»**. Una prueba que necesite movimiento sobrescribe `window.matchMedia`.
+- Importa SIEMPRE `gsap`, `useGSAP`, `ScrollTrigger` y `SplitText` desde `src/lib/motion.ts`, nunca desde `'gsap'` suelto.
 
 ## Fases
 
 | Fase | Agentes (paralelo) | Qué |
 |---|---|---|
-| R1 | **XY1** ‖ **XY2** ‖ **XY3** (haiku) | XY1 portada · XY2 check, racha y recetas · XY3 pestañas, diálogos y comprobante |
+| R1 | **XY1** ‖ **XY2** ‖ **XY3** (haiku) | XY1 portada · XY2 check, racha, recetas y comprobante · XY3 pestañas, diálogos y botones |
 | R2 | **XY4** ‖ **XY5** ‖ **XY6** (haiku) | XY4 pasos de Nutrición · XY5 tarjeta → página · XY6 e2e de movimiento y reducción |
 | R3 | — | gates + `db reset`/`test db` + e2e completa sobre main |
 | R4 | **RY1** ‖ **RY2** (opus) | RY1 código, rendimiento y accesibilidad · RY2 grabaciones a 360/1280 |
@@ -73,6 +76,7 @@ Cada brief da la ruta absoluta del `SKILL.md` y las secciones que debe leer ante
   - debajo de «Te quedan X de Y recetas» va una barra que se llena con `scaleX` desde 0 hasta X/Y en 500 ms;
   - el texto no cambia;
   - con `quota = 0` no hay barra.
+- **Comprobante** (`ComprobanteForm.tsx` y el estado en `PagosTab.tsx`, ambos de XY2 para no chocar): el cambio «pendiente → Comprobante enviado / En revisión» hace un crossfade de 250 ms con `blur(2px)`.
 - Vitest: los textos y los números finales son los mismos de antes.
 
 ### XY3 — Pestañas, diálogos y comprobante
@@ -87,7 +91,6 @@ Cada brief da la ruta absoluta del `SKILL.md` y las secciones que debe leer ante
   - entra con el fondo en fade y la caja de `scale .96 → 1`, en 200 ms, con `@starting-style`;
   - sale en 150 ms;
   - el foco sigue yendo a «Cancelar» de inmediato.
-- **Comprobante** (`ComprobanteForm.tsx` y el estado en `PagosTab.tsx`): el cambio «pendiente → Comprobante enviado / En revisión» hace un crossfade de 250 ms con `blur(2px)`.
 - **Botones** (`src/components/ui/Button.tsx`):
   - al presionar, `:active` aplica `scale(.97)` a 0 ms y vuelve en 120 ms;
   - se agrega `touch-action: manipulation`.
