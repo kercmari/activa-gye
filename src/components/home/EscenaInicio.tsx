@@ -9,9 +9,14 @@ const ESCENA_MOVIL = '(max-width: 767px) and (prefers-reduced-motion: no-prefere
 const RECORTE_INICIAL = 'inset(0% 0% 0% 0% round 0px)';
 const RECORTE_MD = 'inset(11% 5% 9% 5% round 28px)';
 const RECORTE_MOVIL = 'inset(6% 5% 6% 5% round 24px)';
-/** Cuánto se monta `#servicios` sobre el borde inferior del video (estado final de la escena). */
-const MONTAJE_MD = '-12vh';
+/**
+ * Cuánto se monta `#servicios` sobre el borde inferior del video. Es estático (margen negativo dentro de la escena):
+ * así, al soltar el pin, `#servicios` ya tapa el video y no queda una franja navy vacía (18 vh ≥ la franja de 134 px).
+ */
+const MONTAJE_MD = '-18vh';
 const MONTAJE_MOVIL = '-8vh';
+/** Halo fino del marco: solo en md+ con movimiento (su drop-shadow queda bajo el video opaco, no lo aclara). */
+const FILO = 'drop-shadow(0 0 1px rgba(255,255,255,0.35))';
 /** Fondo de la página: `#servicios` lo toma para tapar el video al montarse. */
 const FONDO = 'var(--color-surface)';
 /** Fondo de la escena: el mismo azul de la portada, para que no quede una franja clara entre el video y los servicios. */
@@ -44,6 +49,7 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
       const medio = root.querySelector<HTMLElement>('[data-portada="medio"]');
       const texto = root.querySelector<HTMLElement>('[data-escena="texto"]');
       const flecha = root.querySelector<HTMLElement>('[data-portada="bajar"]');
+      const filo = root.querySelector<HTMLElement>('[data-escena="filo"]');
       const servicios = root.querySelector<HTMLElement>('[data-escena="servicios"]');
       const h2 = servicios?.querySelector<HTMLElement>('h2') ?? null;
       const tarjetas = Array.from(root.querySelectorAll<HTMLElement>('[data-escena="tarjeta"]'));
@@ -52,6 +58,7 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
 
       mm.add(ESCENA_MD, () => {
         gsap.set(root, { backgroundColor: FONDO_ESCENA });
+        if (filo) gsap.set(filo, { filter: FILO });
         // Portada fija: 0→60 % marco, 0→50 % texto, 0→25 % flecha; 60→100 % sin cambios (el fondo se ve alrededor).
         const tl = gsap.timeline({
           defaults: { ease: 'power2.inOut' },
@@ -68,12 +75,11 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
 
         // Servicios al soltar el pin: encima del video, con fondo, y se montan sobre su borde inferior.
         if (servicios) {
-          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO });
+          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO, marginTop: MONTAJE_MD });
           const entrada = gsap.timeline({
             defaults: { ease: 'power2.out' },
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 55%', scrub: true },
           });
-          entrada.fromTo(servicios, { y: 0 }, { y: MONTAJE_MD, duration: 1, immediateRender: false }, 0);
           if (h2) entrada.fromTo(h2, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4 }, 0);
           if (tarjetas.length) {
             entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.12 }, 0.3);

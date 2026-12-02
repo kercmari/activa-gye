@@ -66,6 +66,30 @@ describe('EscenaInicio', () => {
     expect(ScrollTrigger.getAll()).toHaveLength(0);
   });
 
+  it('el halo del filo solo se pone en md+ con movimiento; con reducir movimiento no hay filter', () => {
+    const conFiltro = () => {
+      const { container, unmount } = render(
+        <EscenaInicio>
+          <section>
+            <div data-escena="filo">
+              <div data-escena="marco">marco</div>
+            </div>
+          </section>
+          <section data-escena="servicios" id="servicios">
+            <h2>Elige tu servicio</h2>
+          </section>
+        </EscenaInicio>,
+      );
+      const filter = container.querySelector<HTMLElement>('[data-escena="filo"]')?.style.filter ?? '';
+      unmount();
+      return filter;
+    };
+    simularMedia((q) => q.includes('no-preference') && q.includes('min-width'));
+    expect(conFiltro()).toContain('drop-shadow');
+    simularMedia(() => false);
+    expect(conFiltro()).toBe('');
+  });
+
   it('en móvil no pone pin', () => {
     simularMedia((q) => q.includes('no-preference') && q.includes('max-width'));
     const { unmount } = render(escena());

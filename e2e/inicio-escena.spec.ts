@@ -144,7 +144,14 @@ test.describe('360 px', () => {
     // Un poco más allá del final: la escena ya está clavada en su estado final (sin el residuo del scrub).
     await bajarA(page, alto + 60);
     const clip = await page.locator('[data-escena="marco"]').evaluate((el) => getComputedStyle(el).clipPath);
-    expect(recorte(clip)).toEqual({ lados: [6, 5, 6, 5], radio: [24] });
+    // GSAP interpola el string y redondea a 4 decimales (23.9999 px): se compara con tolerancia de 0,1.
+    const r = recorte(clip);
+    expect(r).not.toBeNull();
+    if (!r) return;
+    expect(r.lados).toHaveLength(4);
+    [6, 5, 6, 5].forEach((v, i) => expect(r.lados[i]).toBeCloseTo(v, 1));
+    expect(r.radio).toHaveLength(1);
+    expect(r.radio[0]).toBeCloseTo(24, 1);
   });
 
   test('las tarjetas de servicio son visibles y clicables', async ({ page }) => {

@@ -175,10 +175,9 @@ export default function Portada({
 
   return (
     <section ref={ref} className={`relative overflow-hidden ${className}`}>
-      {/* Filo estático: el drop-shadow va en el wrapper (no en el marco, que el clip-path de la escena recorta y
-          se llevaría su propio filo). Solo se ve cuando el marco está recortado: fuera de la sección el halo queda oculto
-          por overflow-hidden, así que sin escena no cambia nada. */}
-      <div data-escena="filo" className="absolute inset-0 [filter:drop-shadow(0_0_1px_rgba(255,255,255,0.35))]">
+      {/* Wrapper del filo: el drop-shadow NO va en el markup (pintaría el halo sobre el video semitransparente de
+          todas las portadas). EscenaInicio lo pone solo en md+ con movimiento, dentro de su matchMedia. */}
+      <div data-escena="filo" className="absolute inset-0">
         <div data-escena="marco" className="absolute inset-0">
           <div data-portada="medio" className="pointer-events-none absolute inset-0">
             {medio}

@@ -50,7 +50,7 @@ describe('Portada', () => {
     expect(marco?.contains(texto ?? null)).toBe(false);
   });
 
-  it('el filo estático envuelve al marco (drop-shadow en el wrapper, no en el marco recortado) y no tiene estilo en línea', () => {
+  it('el wrapper del filo envuelve al marco y no lleva drop-shadow en el markup (lo pone solo EscenaInicio en md+)', () => {
     const { container } = render(
       <Portada medio={<span data-testid="medio-x" />}>
         <h1>Título</h1>
@@ -60,7 +60,7 @@ describe('Portada', () => {
     const marco = container.querySelector<HTMLElement>('[data-escena="marco"]');
     expect(filo).not.toBeNull();
     expect(filo?.contains(marco ?? null)).toBe(true);
-    expect(filo?.className).toContain('drop-shadow');
+    expect(filo?.className).not.toContain('drop-shadow');
     expect(marco?.className).not.toContain('drop-shadow');
     expect(filo?.style.filter ?? '').toBe('');
     expect(marco?.style.clipPath ?? '').toBe('');
