@@ -6,9 +6,6 @@ import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 import EscenaInicio from '../components/home/EscenaInicio';
 
-/** Apertura de cine de la portada de Inicio (ronda 20, A). Se pasa con spread para que compile antes de que Portada declare la prop. */
-const APERTURA = { apertura: true };
-
 const SERVICIOS = [
   {
     to: '/nutricion',
@@ -41,7 +38,7 @@ export default function HomePage() {
     <EscenaInicio>
       {/* a. Portada con video */}
       <Portada
-        {...APERTURA}
+        apertura
         className="bg-navy-900 text-white flex min-h-[calc(100svh-4.25rem)] items-center"
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24"
         medio={<PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />}
