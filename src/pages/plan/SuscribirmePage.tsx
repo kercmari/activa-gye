@@ -10,6 +10,7 @@ import { LinkButton } from '../../components/ui/Button';
 import { ErrorState, Loading } from '../../components/ui/States';
 import DatosTransferencia from '../../components/plan/DatosTransferencia';
 import PlanesYPago from '../../components/pagos/PlanesYPago';
+import { BarraProgreso } from '../../components/motion/BarraProgreso';
 
 /** Suscripción del paciente: estado del plan, flujo de planes y pago (mismo componente que Mi panel → Pagos). */
 export default function SuscribirmePage() {
@@ -71,10 +72,13 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
           <p className="eyebrow text-brand-orange">Suscripción activa</p>
           <h2 className="display mt-2 text-2xl text-navy-900">{sub.plan_name}</h2>
           {saldo ? (
-            <p className="mt-3 font-extrabold text-navy-900">
-              {`Te quedan ${saldo.left} de ${saldo.quota} recetas`}
-              {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
-            </p>
+            <>
+              <p className="mt-3 font-extrabold text-navy-900">
+                {`Te quedan ${saldo.left} de ${saldo.quota} recetas`}
+                {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
+              </p>
+              <BarraProgreso restantes={saldo.left} total={saldo.quota} etiqueta="Recetas disponibles" />
+            </>
           ) : (
             <p className="mt-3 text-slate-600">{`Tu suscripción está activa hasta el ${formatDateTimeLong(sub.current_period_end ?? '')}.`}</p>
           )}

@@ -12,6 +12,7 @@ import MonthGrid from './calendario/MonthGrid';
 import WeekList from './calendario/WeekList';
 import { monthProgress, monthRange, monthStartOf, monthTitle, shiftMonth } from './calendario/calendarUtils';
 import { useIsNarrow } from './calendario/useIsNarrow';
+import { NumeroQueSube } from '../motion/NumeroQueSube';
 
 /** Pestaña "Calendario y progreso": calendario del plan, progreso del mes y registro de peso. */
 export default function CalendarioTab() {
@@ -85,9 +86,14 @@ function CalendarioContent({ userId }: { userId: string }) {
           </div>
           <p className="mt-2 text-sm font-semibold text-slate-600">{progress.pct}% completado</p>
           <p className="mt-4 text-sm text-slate-700">
-            {progress.streak > 0
-              ? `Racha: ${progress.streak} ${progress.streak === 1 ? 'día seguido cumplido' : 'días seguidos cumplidos'}.`
-              : 'Aún sin racha. Marca tus días al cumplirlos.'}
+            {progress.streak > 0 ? (
+              <>
+                Racha: <NumeroQueSube valor={progress.streak} />{' '}
+                {progress.streak === 1 ? 'día seguido cumplido.' : 'días seguidos cumplidos.'}
+              </>
+            ) : (
+              'Aún sin racha. Marca tus días al cumplirlos.'
+            )}
           </p>
         </section>
       ) : null}
