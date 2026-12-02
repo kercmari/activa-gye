@@ -7,8 +7,13 @@ const ESCENA_MD = '(min-width: 768px) and (prefers-reduced-motion: no-preference
 const ESCENA_MOVIL = '(max-width: 767px) and (prefers-reduced-motion: no-preference)';
 
 const RECORTE_INICIAL = 'inset(0% 0% 0% 0% round 0px)';
-const RECORTE_MD = 'inset(9% 5% 9% 5% round 28px)';
-const RECORTE_MOVIL = 'inset(4% 4% 4% 4% round 22px)';
+const RECORTE_MD = 'inset(11% 5% 9% 5% round 28px)';
+const RECORTE_MOVIL = 'inset(6% 5% 6% 5% round 24px)';
+/** Cuánto se monta `#servicios` sobre el borde inferior del video (estado final de la escena). */
+const MONTAJE_MD = '-12vh';
+const MONTAJE_MOVIL = '-8vh';
+/** Fondo de la página: `#servicios` lo toma para tapar el video al montarse. */
+const FONDO = 'var(--color-surface)';
 
 interface EscenaInicioProps {
   /** La portada y la sección de servicios, en ese orden. */
@@ -18,10 +23,10 @@ interface EscenaInicioProps {
 /**
  * Escena de Inicio (ronda 20, B: «el video se convierte en la página»). Envuelve la portada y los servicios.
  * - md+: la portada se fija (pin) mientras el marco `data-escena="marco"` se encoge, el texto `data-escena="texto"`
- *   se hace más chico y sube, y la flecha se desvanece. Después de soltar el pin, `#servicios` sube sobre el video
- *   y sus tarjetas (`data-escena="tarjeta"`) entran con stagger.
- * - móvil: sin pin; el marco se encoge y el texto sube mientras la portada sale de la pantalla.
- * - con «reducir movimiento» no se crea nada: Inicio queda como antes.
+ *   se hace más chico y sube, y la flecha se desvanece. Después de soltar el pin, `#servicios` (con fondo y encima
+ *   del video) se monta sobre su borde inferior y sus tarjetas (`data-escena="tarjeta"`) entran con stagger.
+ * - móvil: sin pin; el marco se encoge, el texto sube y `#servicios` se monta sobre el video mientras la portada sale.
+ * - con «reducir movimiento» no se crea nada: Inicio queda como antes (sin fondo ni desplazamiento extra).
  * Los wrappers se buscan dentro del `scope` y, si no existen, la escena sale sin animar (no falla).
  */
 export default function EscenaInicio({ children }: EscenaInicioProps) {
@@ -41,7 +46,9 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
       const h2 = servicios?.querySelector<HTMLElement>('h2') ?? null;
       const tarjetas = Array.from(root.querySelectorAll<HTMLElement>('[data-escena="tarjeta"]'));
 
-      gsap.matchMedia().add(ESCENA_MD, () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(ESCENA_MD, () => {
         // Portada fija: 0→60 % marco, 0→50 % texto, 0→25 % flecha; 60→100 % sin cambios (el fondo se ve alrededor).
         const tl = gsap.timeline({
           defaults: { ease: 'power2.inOut' },
@@ -56,14 +63,14 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
         if (flecha) tl.to(flecha, { opacity: 0, duration: 0.25 }, 0);
         tl.to({}, { duration: 0.4 }, 0.6);
 
-        // Servicios al soltar el pin: suben sobre el borde del video; el h2 entra antes que las tarjetas.
+        // Servicios al soltar el pin: encima del video, con fondo, y se montan sobre su borde inferior.
         if (servicios) {
-          gsap.set(servicios, { position: 'relative', zIndex: 2 });
+          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO });
           const entrada = gsap.timeline({
             defaults: { ease: 'power2.out' },
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 55%', scrub: true },
           });
-          entrada.fromTo(servicios, { y: '25vh' }, { y: 0, duration: 1, immediateRender: false }, 0);
+          entrada.fromTo(servicios, { y: 0 }, { y: MONTAJE_MD, duration: 1, immediateRender: false }, 0);
           if (h2) entrada.fromTo(h2, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4 }, 0);
           if (tarjetas.length) {
             entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.12 }, 0.3);
@@ -71,21 +78,26 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
         }
       });
 
-      gsap.matchMedia().add(ESCENA_MOVIL, () => {
+      mm.add(ESCENA_MOVIL, () => {
         // Sin pin: el marco se encoge y el texto sube mientras la portada sale de la pantalla.
         const salida = gsap.timeline({
           defaults: { ease: 'power2.inOut' },
           scrollTrigger: { trigger: portada, start: 'top top', end: 'bottom top', scrub: true },
         });
         if (marco) salida.fromTo(marco, { clipPath: RECORTE_INICIAL }, { clipPath: RECORTE_MOVIL }, 0);
-        if (texto) salida.fromTo(texto, { y: 0 }, { y: '-4vh' }, 0);
+        if (texto) salida.fromTo(texto, { y: 0 }, { y: '-7vh' }, 0);
 
-        if (servicios && tarjetas.length) {
+        // Servicios: encima del video y montados sobre su borde inferior con el mismo scrub corto.
+        if (servicios) {
+          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO });
           const entrada = gsap.timeline({
             defaults: { ease: 'power2.out' },
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 70%', scrub: true },
           });
-          entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, stagger: 0.12 }, 0);
+          entrada.fromTo(servicios, { y: 0 }, { y: MONTAJE_MOVIL, immediateRender: false }, 0);
+          if (tarjetas.length) {
+            entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, stagger: 0.12 }, 0);
+          }
         }
       });
     },
