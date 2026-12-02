@@ -1,0 +1,21 @@
+# XZ4 — IMPLEMENTADOR (haiku) — arreglos de la revisión
+**Reporte:** `work/out/XZ4/report.md` (qué hiciste, archivos, gates con números, peso del bundle antes/después si cambió, «Pedidos al orquestador», pendientes).
+**Commits:** empiezan con `XZ4: `.
+**Proyecto:** VITGO (antes «Activa GYE»), React 19.3 + TypeScript + Vite + Tailwind v4 + `react-router` 8 (importa SIEMPRE desde `'react-router'`), Supabase. Íconos `lucide-react`. Tests: Vitest + Testing Library con `vi.mock` del repo; e2e Playwright en `e2e/`. GSAP 3.15 + `@gsap/react` YA instalados.
+**Lee primero:** `work/TOKEN-PROTOCOL.md` (reglas y gates, obligatorio); `docs/superpowers/plans/2026-12-02-ronda20-inicio-escena.md` (plan: reglas para todas las tareas y TU sección; úsalo tal cual). `git log --oneline -12`.
+**Skills (léelas ANTES de escribir código; están fuera del repo, en rutas absolutas):** `/home/kerly/Desktop/proyects/activa-gye/.claude/skills/<skill>/SKILL.md` y las referencias que se indiquen. Siempre: `/home/kerly/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/SKILL.md` (sección de movimiento: un solo momento llamativo; nada de fade-up en cada sección).
+**Base común (ya en main):** importa `gsap`, `useGSAP`, `ScrollTrigger`, `SplitText`, `DUR`, `EASE_ENTER`, `EASE_MOVE`, `GSAP_EASE_ENTER`, `GSAP_EASE_MOVE`, `REDUCED`, `MOTION_OK`, `prefiereMenosMovimiento` SOLO desde `src/lib/motion.ts` (nunca `from 'gsap'` suelto). CSS: `var(--ease-enter)`, `var(--ease-move)`. `src/index.css` ya tiene el bloque global de reducir movimiento. En Vitest `window.matchMedia` es falso y por defecto responde «reducir movimiento» (estado final): para probar movimiento, sobrescríbelo en tu prueba.
+**Reglas duras (la dueña):** NO cambies ningún medio ni texto: los videos `public/video/*`, las fotos `public/img/*`, los títulos, los textos, los botones, sus destinos y los `aria-*` quedan iguales; solo cambia CÓMO aparecen. Solo `transform`/`opacity` (color en estados). Nada de `transition: all`. Con reducir movimiento todo queda quieto en su estado final. Sin JS o antes de animar, el contenido es visible (usa `gsap.matchMedia().add(MOTION_OK, …)` y `from`/`fromTo` solo dentro de él). El foco y los clics nunca esperan a una animación. 360 px sin scroll horizontal. Fases: nada que una fase apagada oculte.
+**Convenciones:** datos SOLO con `import { repo } from '<ruta>/data'`; UI de `src/components/ui/`; textos en español de Ecuador; bien a 360 y 1280 px.
+**Otros agentes trabajan a la vez en otros worktrees:** toca SOLO tus archivos. Nunca push, deploy ni nube. No leas ni imprimas `.env*`. No instales dependencias. NUNCA `supabase start/stop/db reset` (la base es compartida en esta ronda).
+**Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
+
+**Archivos que son tuyos:** los que nombren los BLOCKING de `work/out/RZ1/report.md` y `work/out/RZ2/report.md` (y en la segunda vuelta `work/out/RZ3-v1/report.md`), más los «Pedidos al orquestador» de `work/out/XZ3/report.md`.
+**Lee además:** `work/out/E2E-RZ.txt` (y `E2E-RZ2.txt` si existe) y las skills que cite cada hallazgo.
+Arregla CADA BLOCKING con el cambio mínimo y su prueba, sin cambiar medios ni textos. Para verte en el navegador o correr e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`); e2e con `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; para VER la animación: `node /home/kerly/Desktop/proyects/activa-gye/.claude/skills/web-motion/scripts/record-autoplay.mjs http://127.0.0.1:$E2E_PORT/<ruta> 4 work/out/XZ4/rec` y `bash /home/kerly/Desktop/proyects/activa-gye/.claude/skills/web-motion/scripts/extract-frames.sh <video.webm> 25 work/out/XZ4/frames` (lee algunos cuadros). Mata tu preview por PID (nunca `pkill -f`). No cambies fases ni datos fuera de tus pruebas.
+En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (evidencia).
+
+**Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
+**Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde). Reporta los números.
+
+**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y la re-revisión RZ3.`
