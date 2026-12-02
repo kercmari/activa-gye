@@ -4,6 +4,10 @@ import { usePhase } from '../auth/SettingsContext';
 import { Button } from '../components/ui/Button';
 import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
+import EscenaInicio from '../components/home/EscenaInicio';
+
+/** Apertura de cine de la portada de Inicio (ronda 20, A). Se pasa con spread para que compile antes de que Portada declare la prop. */
+const APERTURA = { apertura: true };
 
 const SERVICIOS = [
   {
@@ -34,9 +38,10 @@ export default function HomePage() {
   }
 
   return (
-    <>
+    <EscenaInicio>
       {/* a. Portada con video */}
       <Portada
+        {...APERTURA}
         className="bg-navy-900 text-white flex min-h-[calc(100svh-4.25rem)] items-center"
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24"
         medio={<PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />}
@@ -58,7 +63,7 @@ export default function HomePage() {
       </Portada>
 
       {/* b. Elegir servicio */}
-      <section id="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
+      <section id="servicios" data-escena="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
         <h2 className="display text-3xl text-navy-900">Elige tu servicio</h2>
         <div className={psicologiaActiva ? 'mt-8 grid gap-6 md:grid-cols-2' : 'mx-auto mt-8 grid max-w-md gap-6'}>
           {servicios.map((servicio) => {
@@ -66,6 +71,7 @@ export default function HomePage() {
             return (
               <Link
                 key={servicio.to}
+                data-escena="tarjeta"
                 to={servicio.to}
                 aria-label={`${servicio.title}: ir a ${servicio.destino}`}
                 className="group flex flex-col rounded-[1.75rem] bg-white p-8 shadow-xl shadow-navy-900/5 transition-shadow hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue"
@@ -85,6 +91,6 @@ export default function HomePage() {
           VITGO conecta pacientes con profesionales. No da diagnósticos ni consejos automáticos.
         </p>
       </section>
-    </>
+    </EscenaInicio>
   );
 }
