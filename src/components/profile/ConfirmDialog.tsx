@@ -18,6 +18,13 @@ export default function ConfirmDialog({ title, text, confirmLabel, requireText, 
   const [typed, setTyped] = useState('');
   const titleId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
+  // Entrada: con @starting-style (Tailwind `starting:`) y, como respaldo, data-mounted tras el primer cuadro.
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     cancelRef.current?.focus();
@@ -31,8 +38,17 @@ export default function ConfirmDialog({ title, text, confirmLabel, requireText, 
   const blocked = busy || (requireText !== undefined && typed !== requireText);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-[1.75rem] bg-white p-8 shadow-2xl">
+    <div
+      data-mounted={mounted ? '' : undefined}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 opacity-0 transition-opacity duration-200 ease-[var(--ease-enter)] data-[mounted]:opacity-100 starting:opacity-0"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-mounted={mounted ? '' : undefined}
+        className="w-full max-w-md scale-[.96] rounded-[1.75rem] bg-white p-8 shadow-2xl transition-transform duration-200 ease-[var(--ease-enter)] data-[mounted]:scale-100 starting:scale-[.96]"
+      >
         <h2 id={titleId} className="display text-2xl text-navy-900">{title}</h2>
         <p className="mt-3 text-slate-600">{text}</p>
         {requireText !== undefined ? (
