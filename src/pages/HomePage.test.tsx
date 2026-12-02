@@ -46,6 +46,18 @@ describe('HomePage (/)', () => {
     expect(screen.getByText(/nutricionistas y psicólogos/)).toBeInTheDocument();
   });
 
+  it('envuelve portada y servicios en la escena, con #servicios y cada tarjeta marcados', () => {
+    const { container } = renderPage();
+    const escena = container.querySelector('[data-escena="escena"]');
+    expect(escena).not.toBeNull();
+    expect(escena?.querySelector('[data-portada="titulo"]')).not.toBeNull();
+    expect(escena?.querySelector('#servicios')).toHaveAttribute('data-escena', 'servicios');
+    const tarjetas = container.querySelectorAll('[data-escena="tarjeta"]');
+    expect(tarjetas).toHaveLength(2);
+    expect(tarjetas[0]).toHaveAttribute('href', '/nutricion');
+    expect(tarjetas[1]).toHaveAttribute('href', '/psicologia');
+  });
+
   it('con la fase 3 apagada no hay tarjeta de Psicólogo: solo Nutricionista, centrada en una columna', () => {
     vi.mocked(usePhase).mockReturnValue(false);
     const { container } = renderPage();
