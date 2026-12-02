@@ -19,6 +19,18 @@ function sinRecorte(clip: string): boolean {
   return clip === 'none' || clip.startsWith('inset(0');
 }
 
+/**
+ * Lados y radio de un `inset(… round …)` computado. Chrome abrevia el shorthand («inset(9% 5% 9% 5%)» llega como
+ * «inset(9% 5% round 28px)»), así que se expande a [arriba, derecha, abajo, izquierda] antes de comparar.
+ */
+function recorte(clip: string): { lados: number[]; radio: number[] } | null {
+  const m = clip.match(/^inset\((.*)\)$/);
+  if (!m) return null;
+  const [lados = '', radio = ''] = m[1].split(/\s+round\s+/);
+  const [t, r = t, b = t, l = r] = lados.trim().split(/\s+/).map(parseFloat);
+  return { lados: [t, r, b, l], radio: radio.trim().split(/\s+/).map(parseFloat) };
+}
+
 async function abrirInicio(page: Page) {
   await page.goto('/');
   const titulo = page.getByRole('heading', { level: 1, name: HOY_NAME });
@@ -59,6 +71,35 @@ test.describe('escena al bajar (B) · 1280 px', () => {
     expect(clip).toContain('round');
   });
 
+  test('al terminar el pin, el marco tiene el recorte exacto (11 % arriba, 9 % abajo, radio 28 px)', async ({ page }) => {
+    await abrirInicio(page);
+    await page.waitForTimeout(1800);
+    // El pin dura 110 % de la pantalla (800 px = 880 px); a partir de ahí la escena ya llegó a su estado final.
+    await bajarA(page, 1100);
+    const clip = await page.locator('[data-escena="marco"]').evaluate((el) => getComputedStyle(el).clipPath);
+    expect(recorte(clip)).toEqual({ lados: [11, 5, 9, 5], radio: [28] });
+  });
+
+  test('sin franja vacía: al soltar el pin, el borde superior de #servicios queda por encima del borde inferior del marco', async ({ page }) => {
+    await abrirInicio(page);
+    await page.waitForTimeout(1800);
+    await bajarA(page, 880);
+    const medidas = await page.evaluate(() => {
+      const marco = document.querySelector<HTMLElement>('[data-escena="marco"]');
+      const servicios = document.querySelector<HTMLElement>('#servicios');
+      if (!marco || !servicios) return null;
+      const caja = marco.getBoundingClientRect();
+      return { clip: getComputedStyle(marco).clipPath, marcoTop: caja.top, marcoAlto: caja.height, serviciosTop: servicios.getBoundingClientRect().top };
+    });
+    expect(medidas).not.toBeNull();
+    if (!medidas) return;
+    // El borde inferior visible es el de la caja menos el inset inferior del recorte (lados[2]).
+    const abajo = recorte(medidas.clip)?.lados[2];
+    expect(abajo).toBeDefined();
+    const bordeInferior = medidas.marcoTop + medidas.marcoAlto * (1 - (abajo ?? 0) / 100);
+    expect(medidas.serviciosTop).toBeLessThan(bordeInferior);
+  });
+
   test('al final, #servicios está visible y la tarjeta de Nutricionista lleva a /nutricion', async ({ page }) => {
     await abrirInicio(page);
     await page.waitForTimeout(1800);
@@ -92,6 +133,18 @@ test.describe('360 px', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await bajarA(page, await page.evaluate(() => document.documentElement.scrollHeight));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test('al terminar la portada, el marco tiene el recorte móvil exacto (6 %, radio 24 px)', async ({ page }) => {
+    await abrirInicio(page);
+    await page.waitForTimeout(1800);
+    // Sin pin: la escena móvil va de «arriba de la portada» a «abajo de la portada».
+    const alto = await page.evaluate(() => document.querySelector<HTMLElement>('[data-escena="escena"] > section')?.offsetHeight ?? 0);
+    expect(alto).toBeGreaterThan(0);
+    // Un poco más allá del final: la escena ya está clavada en su estado final (sin el residuo del scrub).
+    await bajarA(page, alto + 60);
+    const clip = await page.locator('[data-escena="marco"]').evaluate((el) => getComputedStyle(el).clipPath);
+    expect(recorte(clip)).toEqual({ lados: [6, 5, 6, 5], radio: [24] });
   });
 
   test('las tarjetas de servicio son visibles y clicables', async ({ page }) => {

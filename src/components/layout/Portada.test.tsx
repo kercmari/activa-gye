@@ -50,6 +50,22 @@ describe('Portada', () => {
     expect(marco?.contains(texto ?? null)).toBe(false);
   });
 
+  it('el filo estático envuelve al marco (drop-shadow en el wrapper, no en el marco recortado) y no tiene estilo en línea', () => {
+    const { container } = render(
+      <Portada medio={<span data-testid="medio-x" />}>
+        <h1>Título</h1>
+      </Portada>,
+    );
+    const filo = container.querySelector<HTMLElement>('[data-escena="filo"]');
+    const marco = container.querySelector<HTMLElement>('[data-escena="marco"]');
+    expect(filo).not.toBeNull();
+    expect(filo?.contains(marco ?? null)).toBe(true);
+    expect(filo?.className).toContain('drop-shadow');
+    expect(marco?.className).not.toContain('drop-shadow');
+    expect(filo?.style.filter ?? '').toBe('');
+    expect(marco?.style.clipPath ?? '').toBe('');
+  });
+
   it('con apertura en true y reducir movimiento, los wrappers existen y nada queda oculto', () => {
     const { container } = renderPortada(undefined, true);
     expect(container.querySelector('[data-escena="marco"]')).not.toBeNull();
