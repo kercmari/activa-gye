@@ -15,7 +15,7 @@ interface Visual {
 
 /** Clases del botón. Úsalas en enlaces con estilo de botón si hace falta. */
 export function buttonClasses({ variant = 'primary', size = 'md', onDark = false }: Omit<Visual, 'iconRight'> = {}, extra = ''): string {
-  const base = 'inline-flex touch-manipulation items-center justify-center gap-2 rounded-2xl font-extrabold transition-[color,background-color,scale] duration-[120ms] ease-out enabled:active:scale-[.97] enabled:active:duration-0 disabled:cursor-not-allowed disabled:opacity-60';
+  const base = 'inline-flex touch-manipulation items-center justify-center gap-2 rounded-2xl font-extrabold transition-[color,background-color,scale] duration-[120ms] ease-out enabled:active:scale-[.97] enabled:active:duration-0 motion-reduce:enabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60';
   const sizes: Record<ButtonSize, string> = { md: 'px-5 py-3 text-sm', lg: 'px-7 py-4 text-base' };
   const variants: Record<ButtonVariant, string> = {
     primary: 'bg-brand-orange text-white shadow-lg shadow-brand-orange/30 hover:bg-brand-orange-dark',

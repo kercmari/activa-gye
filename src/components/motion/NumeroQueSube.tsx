@@ -32,7 +32,7 @@ export function NumeroQueSube({ valor }: { valor: number }) {
         });
       });
     },
-    { scope, dependencies: [valor] },
+    { scope, dependencies: [valor], revertOnUpdate: true },
   );
 
   return <span ref={scope}>{valor}</span>;

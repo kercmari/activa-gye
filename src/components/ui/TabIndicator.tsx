@@ -6,8 +6,11 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
  * Solo anima transform (translateX + scaleX sobre una barra de 1 px): nada de left/width.
  * aria-hidden: las pestañas siguen siendo los únicos elementos role="tab".
  */
+const TRANSICION = 'transform 250ms var(--ease-move)';
+
 export default function TabIndicator() {
   const ref = useRef<HTMLSpanElement>(null);
+  const colocado = useRef(false);
 
   const measure = () => {
     const bar = ref.current;
@@ -21,8 +24,15 @@ export default function TabIndicator() {
     const listRect = list.getBoundingClientRect();
     const tabRect = active.getBoundingClientRect();
     const x = tabRect.left - listRect.left - list.clientLeft + list.scrollLeft;
+    // La primera vez se coloca sin deslizar (no entra desde el borde izquierdo).
+    if (!colocado.current) bar.style.transition = 'none';
     bar.style.transform = `translateX(${x}px) scaleX(${tabRect.width})`;
     bar.style.opacity = '1';
+    if (!colocado.current) {
+      colocado.current = true;
+      void bar.offsetWidth;
+      bar.style.transition = TRANSICION;
+    }
   };
 
   // Sin dependencias: se vuelve a medir en cada render del padre (cambian pestaña activa o pestañas visibles).
@@ -46,7 +56,7 @@ export default function TabIndicator() {
     height: 2,
     transformOrigin: 'left center',
     opacity: 0,
-    transition: 'transform 250ms var(--ease-move)',
+    transition: TRANSICION,
   };
 
   return <span ref={ref} aria-hidden="true" className="pointer-events-none bg-brand-orange" style={style} />;

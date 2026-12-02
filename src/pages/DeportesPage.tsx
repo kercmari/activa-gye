@@ -50,6 +50,7 @@ export default function DeportesPage() {
     <>
       {/* a. Portada */}
       <Portada
+        flecha={false}
         className="bg-navy-900 text-white md:flex md:min-h-[calc(100svh-4.25rem)] md:items-center"
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-44 pt-14 md:pb-48 md:pt-24"
         medio={<img src="/img/hero.jpg" alt="" className="absolute inset-y-0 right-0 h-full w-full object-cover object-[70%_center] opacity-40 md:w-3/5 md:opacity-100" />}

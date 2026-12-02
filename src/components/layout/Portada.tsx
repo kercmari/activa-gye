@@ -15,6 +15,8 @@ interface PortadaProps {
   contenidoClassName?: string;
   /** Qué hace la flecha «bajar». Si no se pasa, baja a la sección siguiente. */
   onBajar?: () => void;
+  /** false: sin flecha «Bajar» (p. ej. si el contenido llega al borde inferior, como el buscador de Deportes). */
+  flecha?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface PortadaProps {
  * medio (fade + scale 1.06→1), título por líneas (SplitText con máscara), frase (fade), botones (y 12→0) y
  * flecha «bajar» (dos rebotes al final). Total ≤ 1,2 s. Con «reducir movimiento» no se crea nada: todo queda visible.
  */
-export default function Portada({ medio, velo, children, className = '', contenidoClassName = '', onBajar }: PortadaProps) {
+export default function Portada({ medio, velo, children, className = '', contenidoClassName = '', onBajar, flecha = true }: PortadaProps) {
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -82,6 +84,7 @@ export default function Portada({ medio, velo, children, className = '', conteni
       </div>
       {velo}
       <div className={`relative ${contenidoClassName}`}>{children}</div>
+      {flecha && (
       <button
         type="button"
         data-portada="bajar"
@@ -91,6 +94,7 @@ export default function Portada({ medio, velo, children, className = '', conteni
       >
         <ArrowDown className="h-5 w-5" aria-hidden="true" />
       </button>
+      )}
     </section>
   );
 }
