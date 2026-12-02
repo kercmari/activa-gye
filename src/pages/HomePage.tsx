@@ -2,6 +2,7 @@ import { Apple, ArrowDown, Brain } from 'lucide-react';
 import { Link } from 'react-router';
 import { usePhase } from '../auth/SettingsContext';
 import { Button } from '../components/ui/Button';
+import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 
 const SERVICIOS = [
@@ -35,24 +36,26 @@ export default function HomePage() {
   return (
     <>
       {/* a. Portada con video */}
-      <section className="relative overflow-hidden bg-navy-900 text-white flex min-h-[calc(100svh-4.25rem)] items-center">
-        <PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:from-35% md:via-navy-900/50 md:via-55% md:to-transparent" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24">
+      <Portada
+        className="bg-navy-900 text-white flex min-h-[calc(100svh-4.25rem)] items-center"
+        contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24"
+        medio={<PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />}
+        velo={<div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:from-35% md:via-navy-900/50 md:via-55% md:to-transparent" />}
+        onBajar={bajarAServicios}
+      >
           <p className="eyebrow !text-brand-blue">VITGO</p>
-          <h1 className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Vitalidad para tu cuerpo y tu mente</h1>
-          <p className="mt-6 max-w-xl text-lg text-slate-300">
+          <h1 data-portada="titulo" className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Vitalidad para tu cuerpo y tu mente</h1>
+          <p data-portada="texto" className="mt-6 max-w-xl text-lg text-slate-300">
             {psicologiaActiva
               ? 'Acompañamiento de nutricionistas y psicólogos para que vivas con más energía y bienestar.'
               : 'Acompañamiento de nutricionistas para que vivas con más energía y bienestar.'}
           </p>
-          <div className="mt-8">
+          <div data-portada="acciones" className="mt-8">
             <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={bajarAServicios}>
               Comenzar
             </Button>
           </div>
-        </div>
-      </section>
+      </Portada>
 
       {/* b. Elegir servicio */}
       <section id="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">

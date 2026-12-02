@@ -5,6 +5,7 @@ import PhaseGate from '../components/PhaseGate';
 import PsicologoCard from '../components/psicologia/PsicologoCard';
 import { Button } from '../components/ui/Button';
 import { PSICOLOGOS_DEMO } from '../data/psicologos';
+import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 
 /** Página de Psicología (`/psicologia`), visible solo con la fase 3 encendida. Demo: los perfiles son fijos y ficticios. */
@@ -29,22 +30,24 @@ function PsicologiaContenido() {
   return (
     <>
       {/* a. Portada con video y botón Empezar */}
-      <section className="relative flex min-h-[60svh] items-end overflow-hidden bg-navy-900 text-white md:min-h-[75svh]">
-        <PortadaVideo nombre="psicologia-portada" />
-        <div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/70 to-navy-900/20" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-16 md:pb-24">
+      <Portada
+        className="flex min-h-[60svh] items-end bg-navy-900 text-white md:min-h-[75svh]"
+        contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-16 md:pb-24"
+        medio={<PortadaVideo nombre="psicologia-portada" />}
+        velo={<div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/70 to-navy-900/20" />}
+        onBajar={empezar}
+      >
           <p className="eyebrow !text-white">Psicología</p>
-          <h1 className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">
+          <h1 data-portada="titulo" className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">
             Tu bienestar emocional también cuenta
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-slate-300">Psicólogos que te acompañan paso a paso.</p>
-          <div className="mt-8">
+          <p data-portada="texto" className="mt-6 max-w-xl text-lg text-slate-300">Psicólogos que te acompañan paso a paso.</p>
+          <div data-portada="acciones" className="mt-8">
             <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={empezar}>
               Empezar
             </Button>
           </div>
-        </div>
-      </section>
+      </Portada>
 
       {/* b. Lista de psicólogos (siempre visible) */}
       <section

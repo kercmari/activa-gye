@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import ContactForm from '../components/ContactForm';
+import Portada from '../components/layout/Portada';
 import PlaceCard from '../components/places/PlaceCard';
 import SearchCard from '../components/home/SearchCard';
 import { usePhase } from '../auth/SettingsContext';
@@ -42,26 +43,27 @@ export default function DeportesPage() {
   return (
     <>
       {/* a. Portada */}
-      <section className="relative overflow-hidden bg-navy-900 text-white md:flex md:min-h-[calc(100svh-4.25rem)] md:items-center">
-        <img src="/img/hero.jpg" alt="" className="absolute inset-y-0 right-0 h-full w-full object-cover object-[70%_center] opacity-40 md:w-3/5 md:opacity-100" />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:via-navy-900/60" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-44 pt-14 md:pb-48 md:pt-24">
+      <Portada
+        className="bg-navy-900 text-white md:flex md:min-h-[calc(100svh-4.25rem)] md:items-center"
+        contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-44 pt-14 md:pb-48 md:pt-24"
+        medio={<img src="/img/hero.jpg" alt="" className="absolute inset-y-0 right-0 h-full w-full object-cover object-[70%_center] opacity-40 md:w-3/5 md:opacity-100" />}
+        velo={<div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:via-navy-900/60" />}
+      >
           <p className="inline-flex items-center gap-2 rounded-full border border-brand-blue/40 bg-brand-blue/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.2em] text-sky-300">
             <MapPin className="h-4 w-4" aria-hidden="true" />
             Tu guía deportiva en Guayaquil
           </p>
-          <h1 className="display mt-6 max-w-3xl text-5xl md:text-7xl">
+          <h1 data-portada="titulo" className="display mt-6 max-w-3xl text-5xl md:text-7xl">
             Encuentra tu espacio, <span className="text-brand-orange">activa</span> tu pasión.
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-slate-300">
+          <p data-portada="texto" className="mt-6 max-w-xl text-lg text-slate-300">
             Descubre gimnasios, centros deportivos y actividades físicas en Guayaquil. Encuentra el lugar ideal para comenzar a moverte.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div data-portada="acciones" className="mt-8 flex flex-wrap gap-3">
             <LinkButton to="/lugares" variant="primary" size="lg" iconRight={ArrowRight}>Explorar lugares</LinkButton>
             <LinkButton to="/conocenos" variant="secondary" size="lg" onDark iconRight={ChevronRight}>Conoce más</LinkButton>
           </div>
-        </div>
-      </section>
+      </Portada>
 
       {/* b. Buscador (se monta sobre el borde del hero) */}
       <div className="relative z-10 mx-auto -mt-32 max-w-6xl px-4 md:-mt-36">
