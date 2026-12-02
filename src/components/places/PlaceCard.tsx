@@ -1,4 +1,5 @@
 import { Clock, MapPin, ArrowRight } from 'lucide-react';
+import { ViewTransition } from 'react';
 import { Link } from 'react-router';
 import { usePhase } from '../../auth/SettingsContext';
 import type { Place } from '../../data/types';
@@ -32,7 +33,9 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
   return (
     <article className="relative flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5">
       <div className="relative h-48 bg-navy-800">
-        <img src={placeImage(place)} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <ViewTransition name={`lugar-${place.id}`} share="vt-shared" default="none">
+          <img src={placeImage(place)} alt="" loading="lazy" className="h-full w-full object-cover" />
+        </ViewTransition>
         <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-tag shadow">
           {sportName}
         </span>
@@ -61,6 +64,7 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
             ) : null}
             <Link
               to={`/lugares/${place.id}`}
+              state={{ fotoLugar: placeImage(place) }}
               aria-label={`Ver ${place.name}`}
               className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-brand-blue transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-sky-100"
             >

@@ -1,6 +1,6 @@
 import { AtSign, ExternalLink, Globe, Heart, MessageCircle, Phone } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useState, ViewTransition } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import DatoReferencial from '../components/places/DatoReferencial';
 import PlaceMap from '../components/places/PlaceMap';
 import ReviewsSection from '../components/reviews/ReviewsSection';
@@ -42,6 +42,9 @@ const CARD = 'rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8'
 
 export default function LugarPage() {
   const { id = '' } = useParams();
+  // Foto que llega desde la tarjeta (estado de navegación): aparece desde el primer cuadro y es el destino de la transición compartida.
+  const estado = useLocation().state as { fotoLugar?: unknown } | null;
+  const fotoPrevia = typeof estado?.fotoLugar === 'string' ? estado.fotoLugar : null;
   const navigate = useNavigate();
   const { session } = useAuth();
   const fase3 = usePhase(3);
@@ -112,6 +115,11 @@ export default function LugarPage() {
     return (
       <section className="mx-auto max-w-6xl px-4 py-12">
         <BackButton fallback="/lugares" className="mb-6" />
+        {fotoPrevia ? (
+          <ViewTransition name={`lugar-${id}`} share="vt-shared" default="none">
+            <img src={fotoPrevia} alt="" className="h-64 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-96" />
+          </ViewTransition>
+        ) : null}
         <Loading />
       </section>
     );
@@ -144,11 +152,13 @@ export default function LugarPage() {
     <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
       <BackButton fallback="/lugares" className="-ml-2 mb-6" />
 
-      <img
-        src={placeImage(place)}
-        alt={`Foto de ${place.name}`}
-        className="h-64 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-96"
-      />
+      <ViewTransition name={`lugar-${place.id}`} share="vt-shared" default="none">
+        <img
+          src={placeImage(place)}
+          alt={`Foto de ${place.name}`}
+          className="h-64 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-96"
+        />
+      </ViewTransition>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
