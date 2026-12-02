@@ -63,7 +63,7 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
             defaults: { ease: 'power2.out' },
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 55%', scrub: true },
           });
-          entrada.fromTo(servicios, { y: '25vh' }, { y: 0, duration: 1 }, 0);
+          entrada.fromTo(servicios, { y: '25vh' }, { y: 0, duration: 1, immediateRender: false }, 0);
           if (h2) entrada.fromTo(h2, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4 }, 0);
           if (tarjetas.length) {
             entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.12 }, 0.3);
