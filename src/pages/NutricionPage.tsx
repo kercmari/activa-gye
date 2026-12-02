@@ -94,7 +94,7 @@ export default function NutricionPage() {
             <span
               aria-hidden="true"
               data-linea-pasos
-              className="pointer-events-none absolute left-12 top-12 bottom-12 w-px origin-top bg-brand-blue/30 md:bottom-auto md:right-12 md:h-px md:w-auto md:origin-left"
+              className="pointer-events-none absolute left-12 top-12 bottom-12 w-0.5 origin-top bg-brand-blue/50 md:bottom-auto md:right-12 md:h-0.5 md:w-auto md:origin-left"
             />
           )}
           {steps.map((step, index) => {
