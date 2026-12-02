@@ -5,6 +5,7 @@ import PhaseGate from '../components/PhaseGate';
 import PsicologoCard from '../components/psicologia/PsicologoCard';
 import { Button } from '../components/ui/Button';
 import { PSICOLOGOS_DEMO } from '../data/psicologos';
+import PortadaVideo from '../components/layout/PortadaVideo';
 
 /** Página de Psicología (`/psicologia`), visible solo con la fase 3 encendida. Demo: los perfiles son fijos y ficticios. */
 export default function PsicologiaPage() {
@@ -29,16 +30,7 @@ function PsicologiaContenido() {
     <>
       {/* a. Portada con video y botón Empezar */}
       <section className="relative flex min-h-[60svh] items-end overflow-hidden bg-navy-900 text-white md:min-h-[75svh]">
-        <video
-          src="/video/psicologia-portada.mp4"
-          poster="/video/psicologia-portada.jpg"
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        <PortadaVideo nombre="psicologia-portada" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/70 to-navy-900/20" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-16 md:pb-24">
           <p className="eyebrow !text-white">Psicología</p>

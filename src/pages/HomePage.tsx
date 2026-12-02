@@ -2,6 +2,7 @@ import { Apple, ArrowDown, Brain } from 'lucide-react';
 import { Link } from 'react-router';
 import { usePhase } from '../auth/SettingsContext';
 import { Button } from '../components/ui/Button';
+import PortadaVideo from '../components/layout/PortadaVideo';
 
 const SERVICIOS = [
   {
@@ -35,16 +36,7 @@ export default function HomePage() {
     <>
       {/* a. Portada con video */}
       <section className="relative overflow-hidden bg-navy-900 text-white flex min-h-[calc(100svh-4.25rem)] items-center">
-        <video
-          src="/video/inicio-portada.mp4"
-          poster="/video/inicio-portada.jpg"
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-[65%_center] opacity-50 md:opacity-100"
-        />
+        <PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />
         <div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:from-35% md:via-navy-900/50 md:via-55% md:to-transparent" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24">
           <p className="eyebrow !text-brand-blue">VITGO</p>
