@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dumbbell, Target, Utensils, ChevronDown, type LucideIcon } from 'lucide-react';
 import type { TrialItem, TrialItemKind } from '../../data';
 import { errorMessage } from '../ui/States';
+import { CheckDibujado } from '../motion/CheckDibujado';
 import MealDetail from './MealDetail';
 
 const KIND: Record<TrialItemKind, { label: string; icon: LucideIcon }> = {
@@ -22,12 +23,15 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // true solo tras marcar en esta sesión: así la marca se dibuja al marcar y no al cargar la página.
+  const [marcadoAhora, setMarcadoAhora] = useState(false);
   const { label, icon: Icon } = KIND[item.kind];
   const detailId = `detalle-${item.id}`;
 
   const toggle = async () => {
     setBusy(true);
     setError(null);
+    if (!item.done) setMarcadoAhora(true);
     try {
       await onToggle(!item.done);
     } catch (e) {
@@ -40,14 +44,24 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
   return (
     <li className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <div className="flex items-start gap-3">
-        <input
-          id={`item-${item.id}`}
-          type="checkbox"
-          checked={item.done}
-          disabled={disabled || busy}
-          onChange={() => void toggle()}
-          className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-brand-orange disabled:cursor-not-allowed"
-        />
+        <span className="relative mt-1 h-5 w-5 shrink-0">
+          <input
+            id={`item-${item.id}`}
+            type="checkbox"
+            checked={item.done}
+            disabled={disabled || busy}
+            onChange={() => void toggle()}
+            className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer appearance-none rounded-md opacity-0 disabled:cursor-not-allowed"
+          />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 flex items-center justify-center rounded-md border-2 text-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue ${
+              item.done ? 'border-brand-orange bg-brand-orange' : 'border-slate-300 bg-white'
+            }`}
+          >
+            {item.done ? <CheckDibujado animar={marcadoAhora} /> : null}
+          </span>
+        </span>
         <div className="min-w-0 flex-1">
           <label htmlFor={`item-${item.id}`} className="block cursor-pointer">
             <span className="flex flex-wrap items-center gap-x-2 text-xs font-bold text-slate-500">

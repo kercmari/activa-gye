@@ -14,6 +14,8 @@ import PlanesYPago from '../pagos/PlanesYPago';
 import ComprobanteForm from '../pagos/ComprobanteForm';
 import VerComprobante from '../pagos/VerComprobante';
 import { formatMoney } from '../pagos/formato';
+import { BarraProgreso } from '../motion/BarraProgreso';
+import { Crossfade } from '../motion/Crossfade';
 
 const STATUS: Record<InvoiceStatus, { label: string; tone: BadgeTone }> = {
   pendiente: { label: 'Pendiente', tone: 'orange' },
@@ -90,9 +92,13 @@ function PagosContent({ userId }: { userId: string }) {
     <section className="space-y-6">
       {fase2 ? (
         suscripcionPendiente ? (
-          <PendienteBlock invoice={suscripcionPendiente} onSent={onReported} />
+          <Crossfade key="pendiente">
+            <PendienteBlock invoice={suscripcionPendiente} onSent={onReported} />
+          </Crossfade>
         ) : suscripcionEnRevision ? (
-          <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
+          <Crossfade key="en-revision">
+            <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
+          </Crossfade>
         ) : activa && sub && !cambiando ? (
           <ActivaBlock sub={sub} saldo={saldo} onCambiar={() => setCambiando(true)} />
         ) : (
@@ -176,6 +182,7 @@ function ActivaBlock({ sub, saldo, onCambiar }: { sub: PatientSubscription; sald
           {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
         </p>
       ) : null}
+      {saldo ? <BarraProgreso restantes={saldo.left} total={saldo.quota} etiqueta="Recetas disponibles" /> : null}
       <Button variant="secondary" onClick={onCambiar}>Cambiar o renovar plan</Button>
     </section>
   );
