@@ -14,6 +14,8 @@ const MONTAJE_MD = '-12vh';
 const MONTAJE_MOVIL = '-8vh';
 /** Fondo de la página: `#servicios` lo toma para tapar el video al montarse. */
 const FONDO = 'var(--color-surface)';
+/** Fondo de la escena: el mismo azul de la portada, para que no quede una franja clara entre el video y los servicios. */
+const FONDO_ESCENA = 'var(--color-navy-900)';
 
 interface EscenaInicioProps {
   /** La portada y la sección de servicios, en ese orden. */
@@ -49,6 +51,7 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
       const mm = gsap.matchMedia();
 
       mm.add(ESCENA_MD, () => {
+        gsap.set(root, { backgroundColor: FONDO_ESCENA });
         // Portada fija: 0→60 % marco, 0→50 % texto, 0→25 % flecha; 60→100 % sin cambios (el fondo se ve alrededor).
         const tl = gsap.timeline({
           defaults: { ease: 'power2.inOut' },
@@ -79,6 +82,7 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
       });
 
       mm.add(ESCENA_MOVIL, () => {
+        gsap.set(root, { backgroundColor: FONDO_ESCENA });
         // Sin pin: el marco se encoge y el texto sube mientras la portada sale de la pantalla.
         const salida = gsap.timeline({
           defaults: { ease: 'power2.inOut' },
