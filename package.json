@@ -14,7 +14,9 @@
     "import:osm": "node scripts/import-osm.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@supabase/supabase-js": "^2.119.2",
+    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.77.0",
     "react": "^19.3.1",

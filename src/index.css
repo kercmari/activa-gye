@@ -16,9 +16,23 @@
   --color-surface: #f6f8fb;
   --color-demo: #fff4e5;
   --radius-card: 1.75rem;
+  /* Movimiento (ronda 19): curvas comunes; ver src/lib/motion.ts */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+
+/* Reducir movimiento: todo queda en su estado final, sin animar. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 body { @apply bg-surface font-sans text-navy-900 antialiased; }
 .eyebrow { @apply text-xs font-extrabold uppercase tracking-[0.25em] text-sky-tag; }
 .display { @apply font-extrabold tracking-tight leading-[0.95]; }

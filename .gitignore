@@ -33,3 +33,6 @@ supabase/.temp
 work/out
 work/ref-base-vital/
 __pycache__/
+
+# Skills de terceros instaladas localmente (no se publican)
+.claude/skills/
