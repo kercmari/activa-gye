@@ -175,11 +175,16 @@ export default function Portada({
 
   return (
     <section ref={ref} className={`relative overflow-hidden ${className}`}>
-      <div data-escena="marco" className="absolute inset-0">
-        <div data-portada="medio" className="pointer-events-none absolute inset-0">
-          {medio}
+      {/* Filo estático: el drop-shadow va en el wrapper (no en el marco, que el clip-path de la escena recorta y
+          se llevaría su propio filo). Solo se ve cuando el marco está recortado: fuera de la sección el halo queda oculto
+          por overflow-hidden, así que sin escena no cambia nada. */}
+      <div data-escena="filo" className="absolute inset-0 [filter:drop-shadow(0_0_1px_rgba(255,255,255,0.35))]">
+        <div data-escena="marco" className="absolute inset-0">
+          <div data-portada="medio" className="pointer-events-none absolute inset-0">
+            {medio}
+          </div>
+          {velo}
         </div>
-        {velo}
       </div>
       <div data-escena="texto" className={`relative ${contenidoClassName}`}>
         {children}
