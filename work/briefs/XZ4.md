@@ -19,3 +19,10 @@ En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (e
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde). Reporta los números.
 
 **Última línea del reporte:** `NEXT: la cadena corre la e2e completa y la re-revisión RZ3.`
+
+## Además (pedido del orquestador: la dueña quiere IMPACTO en Inicio) — haz también estos non-blocking de `work/out/RZ2/report.md`
+1. **Servicios que se montan sobre el video (md+ y móvil):** `#servicios` con fondo (el del body, `bg-surface`) y `relative z-10`; su estado final se solapa con el borde inferior del marco (≈ 12vh en md+, ≈ 8vh en móvil) usando `y` en GSAP (estado final dentro de la escena), NO `margin-top` en el layout base: sin escena (reducir movimiento / sin JS) Inicio queda EXACTAMENTE como hoy. Las tarjetas suben desde detrás del borde del video. Sin franja vacía entre video y «Elige tu servicio» en ningún punto del scroll (mídelo con capturas a 1280 y 360).
+2. **El marco se lee en los cuatro lados (md+):** filo sutil estático en el marco (`ring-1 ring-white/10` o `box-shadow` suave, sin animar) e inset superior 11 % para que no quede bajo el header fijo.
+3. **Móvil con más presencia:** marco a `inset(6% 5% 6% 5% round 24px)` y el texto sube un poco más; sigue sin pin, sin scroll horizontal y sin cambiar el alto de la página.
+4. **Código:** un solo `gsap.matchMedia()` con dos `.add` en `EscenaInicio`; en `HomePage.tsx` quita el andamio `APERTURA` y pasa `apertura` directo.
+Mide antes y después con `web-motion` (contact sheets en `work/out/XZ4/`). Las pruebas e2e de `inicio-escena.spec.ts` y `animaciones.spec.ts` deben pasar SIN debilitarlas (si un selector o valor cambia por diseño, ajústalo con el valor nuevo exacto y explícalo).
