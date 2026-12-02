@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, ViewTransition } from 'react';
 import { useParams } from 'react-router';
 import PlaceCard from '../components/places/PlaceCard';
 import { LinkButton } from '../components/ui/Button';
@@ -9,10 +9,14 @@ import { repo, type Place, type Sector, type Sport } from '../data';
 
 interface Loaded { sport: Sport | null; places: Place[]; sectors: Sector[] }
 
+/** Última carga por deporte: al volver desde un lugar, la lista ya está en pantalla (los lugares compartidos necesitan su destino en el DOM al navegar). */
+const cargadoPorDeporte = new Map<string, Loaded>();
+
 export default function DeportePage() {
   const { slug = '' } = useParams();
-  const [data, setData] = useState<Loaded | null>(null);
+  const [data, setData] = useState<Loaded | null>(() => cargadoPorDeporte.get(slug) ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [fotoFalla, setFotoFalla] = useState(false);
 
   const [attempt, setAttempt] = useState(0);
 
@@ -26,7 +30,9 @@ export default function DeportePage() {
           repo.searchPlaces({ sport: slug }),
           repo.listSectors(),
         ]);
-        if (alive) setData({ sport: sports.find((s) => s.id === slug) ?? null, places, sectors });
+        const cargado: Loaded = { sport: sports.find((s) => s.id === slug) ?? null, places, sectors };
+        cargadoPorDeporte.set(slug, cargado);
+        if (alive) setData(cargado);
       } catch (e: unknown) {
         if (alive) setError(errorMessage(e));
       }
@@ -36,6 +42,18 @@ export default function DeportePage() {
   }, [slug, attempt]);
 
   const retry = () => setAttempt((n) => n + 1);
+
+  // Foto del deporte: sale del slug de la URL, así existe desde el primer cuadro (destino de la transición compartida).
+  const foto = fotoFalla ? null : (
+    <ViewTransition name={`deporte-${slug}`} share="vt-shared" default="none">
+      <img
+        src={`/img/sports/${slug}.jpg`}
+        alt=""
+        onError={() => setFotoFalla(true)}
+        className="h-56 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-72"
+      />
+    </ViewTransition>
+  );
 
   if (error) {
     return (
@@ -49,7 +67,7 @@ export default function DeportePage() {
     return (
       <>
         <PageHeader title="Deporte" back="/deportes" />
-        <section className="mx-auto max-w-6xl px-4 py-12"><Loading /></section>
+        <section className="mx-auto max-w-6xl px-4 py-12">{foto}<Loading /></section>
       </>
     );
   }
@@ -75,7 +93,8 @@ export default function DeportePage() {
     <>
       <PageHeader title={sport.name} eyebrow="Deporte" back="/deportes" />
       <section className="mx-auto max-w-6xl px-4 py-12">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        {foto}
+        <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <p className="text-slate-600">{data.places.length} {data.places.length === 1 ? 'lugar' : 'lugares'} para practicar {sport.name.toLowerCase()}.</p>
           <LinkButton to={`/lugares?deporte=${encodeURIComponent(sport.id)}`} variant="blue" iconRight={ArrowRight}>
             Buscar con más filtros

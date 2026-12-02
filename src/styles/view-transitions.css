@@ -1,0 +1,24 @@
+/* Transiciones de vista (ronda 19, XY5): tarjeta → página con React 19.3 <ViewTransition>.
+   Solo transform/opacity. Sin soporte de View Transitions la navegación es la de siempre. */
+
+/* Foto compartida (tarjeta ↔ página): 380 ms, curva de entrada del proyecto. */
+::view-transition-group(.vt-shared) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Resto de la página: fundido corto. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+/* Reducir movimiento: sin animación; la navegación cambia de golpe. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

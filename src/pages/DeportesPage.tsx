@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, ViewTransition } from 'react';
 import { Link } from 'react-router';
 import ContactForm from '../components/ContactForm';
 import Portada from '../components/layout/Portada';
@@ -13,6 +13,9 @@ import { sportIcon } from '../lib/icons';
 
 interface Catalog { sectors: Sector[]; sports: Sport[]; places: Place[] }
 
+/** Último catálogo cargado. Al volver de un deporte la cuadrícula ya está en pantalla (la foto compartida necesita su destino en el DOM al navegar). La carga se repite igual. */
+let ultimoCatalogo: Catalog | null = null;
+
 /** Lugares recomendados. Con la fase 3 encendida: primero los que tienen horario confirmado, luego por nombre. Sin ella solo por nombre (el orden no puede delatar horarios). */
 function pickRecommended(places: Place[], verPrecios: boolean): Place[] {
   return [...places]
@@ -22,7 +25,7 @@ function pickRecommended(places: Place[], verPrecios: boolean): Place[] {
 
 export default function DeportesPage() {
   const verPrecios = usePhase(3);
-  const [data, setData] = useState<Catalog | null>(null);
+  const [data, setData] = useState<Catalog | null>(() => ultimoCatalogo);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +33,10 @@ export default function DeportesPage() {
     setLoading(true);
     setError(null);
     Promise.all([repo.listSectors(), repo.listSports(), repo.searchPlaces({})])
-      .then(([sectors, sports, places]) => setData({ sectors, sports, places }))
+      .then(([sectors, sports, places]) => {
+        ultimoCatalogo = { sectors, sports, places };
+        setData(ultimoCatalogo);
+      })
       .catch((e: unknown) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, []);
@@ -112,7 +118,9 @@ export default function DeportesPage() {
                   to={`/deportes/${sport.id}`}
                   className="group relative flex h-40 items-end overflow-hidden rounded-[1.75rem] bg-navy-800 md:h-56"
                 >
-                  <img src={`/img/sports/${sport.id}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <ViewTransition name={`deporte-${sport.id}`} share="vt-shared" default="none">
+                    <img src={`/img/sports/${sport.id}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  </ViewTransition>
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/40 to-transparent" />
                   <div className="relative flex w-full items-end justify-between gap-2 p-4">
                     <div>
