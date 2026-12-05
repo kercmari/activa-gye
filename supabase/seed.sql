@@ -694,6 +694,25 @@ values (gen_random_uuid(), '00000000-0000-4000-8000-000000000005', '00000000-000
 update public.profiles set role = 'admin', manages_phases = false where id = '00000000-0000-4000-8000-000000000005';
 insert into public.admin_allowlist (email) values ('admin2@activagye.test') on conflict do nothing;
 update public.profiles set role = 'nutricionista' where id = '00000000-0000-4000-8000-000000000002';
+
+-- Psicóloga/o de prueba (ronda 21): cuenta aprobada, con especialidad y años.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+values ('00000000-0000-4000-8000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'psicologo@activagye.test',
+  crypt('ActivaPsico2026!', gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"full_name":"Psicología de prueba"}'::jsonb,
+  now(), now(), '', '', '', '');
+
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000006',
+  jsonb_build_object('sub', '00000000-0000-4000-8000-000000000006', 'email', 'psicologo@activagye.test', 'email_verified', true, 'phone_verified', false),
+  'email', now(), now(), now());
+
+update public.profiles
+   set role = 'psicologo', requested_role = 'psicologo', nutri_status = 'aprobado',
+       specialty = 'Psicología clínica', years_experience = 6
+ where id = '00000000-0000-4000-8000-000000000006';
 update public.profiles set goal = 'bajar_peso' where id = '00000000-0000-4000-8000-000000000003';
 
 insert into public.progress_entries (user_id, entry_date, weight_kg, active_minutes, activity, note) values
