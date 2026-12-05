@@ -7,16 +7,15 @@ import { usePhase } from '../../auth/SettingsContext';
 import { useTrial } from '../../components/plan/useTrial';
 import MonthCalendar from '../../components/plan/MonthCalendar';
 import DayActivities from '../../components/plan/DayActivities';
+import SolicitudDelDia from '../../components/plan/SolicitudDelDia';
 import Paywall from '../../components/plan/Paywall';
 import { PlanDayCard } from '../../components/plan/RecetasPaciente';
-import { todayGuayaquil } from '../../components/plan/fechasPlan';
+import { fechaLarga, todayGuayaquil } from '../../components/plan/fechasPlan';
 import PageHeader from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { useAsync } from '../../components/profile/useAsync';
 
-const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DAY_MS = 86_400_000;
 
 function fromIso(s: string): Date {
@@ -30,11 +29,6 @@ function toIso(d: Date): string {
 
 function addDays(s: string, n: number): string {
   return toIso(new Date(fromIso(s).getTime() + n * DAY_MS));
-}
-
-function longDate(s: string): string {
-  const d = fromIso(s);
-  return `${DIAS_SEMANA[(d.getUTCDay() + 6) % 7]}, ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
 }
 
 /** Último día del mes `key` ('AAAA-MM'). */
@@ -213,10 +207,13 @@ export default function AgendaPage() {
 
               <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
                 <p className="eyebrow text-brand-orange">Actividades del día</p>
-                <h2 className="display mt-2 text-2xl text-navy-900">{longDate(selected)}</h2>
+                <h2 className="display mt-2 text-2xl text-navy-900">{fechaLarga(selected)}</h2>
                 <p className="mt-1 text-sm text-slate-500">{count} {count === 1 ? 'actividad' : 'actividades'}</p>
                 {actionError ? <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{actionError}</p> : null}
                 <div className="mt-6">{renderDay()}</div>
+                {phase2 && subActive && !plan && !lockedDates.has(selected) && selected >= today ? (
+                  <SolicitudDelDia key={selected} dia={selected} />
+                ) : null}
               </div>
             </div>
           </div>

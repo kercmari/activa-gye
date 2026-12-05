@@ -13,22 +13,26 @@ interface Props {
   nutri: { id: string; full_name: string };
   /** Cierra el diálogo (Escape, Cancelar o tras enviar). */
   onDone: () => void;
+  /** Texto con que empieza el mensaje (el cursor queda al final). */
+  mensajeInicial?: string;
 }
 
 /** Diálogo para pedir un nutricionista con un mensaje. Al enviar, va al chat de la solicitud (`/solicitudes/:id`). */
-export default function SolicitarNutricionista({ nutri, onDone }: Props) {
+export default function SolicitarNutricionista({ nutri, onDone, mensajeInicial = '' }: Props) {
   const navigate = useNavigate();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [mensaje, setMensaje] = useState('');
+  const [mensaje, setMensaje] = useState(mensajeInicial);
   const [errorCampo, setErrorCampo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
-  // Foco en el mensaje al abrir y de vuelta al botón que abrió el diálogo al cerrar.
+  // Foco en el mensaje al abrir (cursor al final) y de vuelta al botón que abrió el diálogo al cerrar.
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLElement>('textarea')?.focus();
+    const area = dialogRef.current?.querySelector<HTMLTextAreaElement>('textarea');
+    area?.focus();
+    if (area) area.setSelectionRange(area.value.length, area.value.length);
     return () => previo?.focus?.();
   }, []);
 

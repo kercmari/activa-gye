@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listPlanDays: vi.fn(),
   listMyPrescriptions: vi.fn(),
   listGuide: vi.fn(),
+  getMyCareRequest: vi.fn(),
   phase2: { on: true },
 }));
 
@@ -22,6 +23,7 @@ vi.mock('../../data', () => ({
     listPlanDays: mocks.listPlanDays,
     listMyPrescriptions: mocks.listMyPrescriptions,
     listGuide: mocks.listGuide,
+    getMyCareRequest: mocks.getMyCareRequest,
   },
 }));
 
@@ -86,6 +88,7 @@ beforeEach(() => {
   mocks.listPlanDays.mockReset().mockResolvedValue([]);
   mocks.listMyPrescriptions.mockReset().mockResolvedValue([]);
   mocks.listGuide.mockReset().mockResolvedValue([]);
+  mocks.getMyCareRequest.mockReset().mockResolvedValue(null);
 });
 
 describe('AgendaPage', () => {
@@ -222,5 +225,66 @@ describe('AgendaPage con recetas (sin semana gratis ni suscripción)', () => {
     expect(salidas[0]).toHaveAttribute('href', '/mi-plan/hoy');
     // Las recetas entregadas se ven solo en Hoy, no se repiten en la Agenda.
     expect(screen.queryByText('Recetas de tu nutricionista')).not.toBeInTheDocument();
+  });
+});
+
+describe('AgendaPage · pedir a tu nutricionista para el día', () => {
+  const ACTIVA = { id: 's1', plan_id: 'p', plan_name: 'Seguimiento mensual', monthly_price: 15, status: 'activa', current_period_end: null, created_at: '2026-11-21' };
+  const TITULO = 'Pedir a tu nutricionista para este día';
+
+  it('aparece con suscripción activa en un día libre de hoy en adelante', async () => {
+    mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '28 de noviembre de 2026' }));
+    expect(await screen.findByRole('heading', { name: TITULO })).toBeInTheDocument();
+  });
+
+  it('no aparece con la fase 2 apagada, aunque haya suscripción', async () => {
+    mocks.phase2.on = false;
+    mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '28 de noviembre de 2026' }));
+    await screen.findByText('Tu semana gratis terminó en el día 7.');
+    expect(screen.queryByRole('heading', { name: TITULO })).not.toBeInTheDocument();
+    expect(mocks.getMyCareRequest).not.toHaveBeenCalled();
+  });
+
+  it('no aparece sin suscripción activa (sigue el muro)', async () => {
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '28 de noviembre de 2026' }));
+    expect(await screen.findByText(/Suscríbete para que una nutricionista siga tu plan/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: TITULO })).not.toBeInTheDocument();
+  });
+
+  it('no aparece en un día pasado', async () => {
+    mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '20 de noviembre de 2026' }));
+    expect(screen.queryByRole('heading', { name: TITULO })).not.toBeInTheDocument();
+  });
+
+  it('no aparece en un día cerrado de la semana gratis', async () => {
+    mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '22 de noviembre de 2026' }));
+    expect(screen.getByText('Este día se abre cuando completes el anterior')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: TITULO })).not.toBeInTheDocument();
+  });
+
+  it('no aparece en un día que ya tiene plan del nutricionista', async () => {
+    mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
+    mocks.listPlanDays.mockResolvedValue([
+      { id: 'd8', patient_id: 'pac-1', nutritionist_id: 'nut-1', day: '2026-11-28', title: 'Semana 2: fuerza', meals: 'Ensalada', exercise: null, notes: null, done_at: null, patient_note: null, prescription_id: null, created_at: '2026-11-21', updated_at: '2026-11-21' } as PlanDay,
+    ]);
+    renderAgenda();
+    await screen.findByText('Avena con fruta');
+    fireEvent.click(screen.getByRole('button', { name: '28 de noviembre de 2026' }));
+    expect(await screen.findByText('Semana 2: fuerza')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: TITULO })).not.toBeInTheDocument();
   });
 });

@@ -8,10 +8,12 @@ import SolicitarNutricionista from './SolicitarNutricionista';
 interface Props {
   /** Texto debajo del título (p. ej. cuando ya hay una solicitud abierta). */
   nota?: string;
+  /** Texto inicial del mensaje de cada solicitud (p. ej. «Para el lunes…: »). */
+  mensajeInicial?: string;
 }
 
 /** Vitrina «Elige tu nutricionista»: nutricionistas aprobados, cada uno con su botón «Solicitar». */
-export default function VitrinaNutricionistas({ nota }: Props) {
+export default function VitrinaNutricionistas({ nota, mensajeInicial }: Props) {
   const lista = useAsync(() => repo.listNutritionists(), []);
   const [elegido, setElegido] = useState<NutricionistaVitrina | null>(null);
 
@@ -40,7 +42,7 @@ export default function VitrinaNutricionistas({ nota }: Props) {
         </ul>
       ) : null}
 
-      {elegido ? <SolicitarNutricionista nutri={elegido} onDone={() => setElegido(null)} /> : null}
+      {elegido ? <SolicitarNutricionista nutri={elegido} onDone={() => setElegido(null)} mensajeInicial={mensajeInicial} /> : null}
     </section>
   );
 }
