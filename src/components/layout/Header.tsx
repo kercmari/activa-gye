@@ -8,6 +8,7 @@ import { LinkButton } from '../ui/Button';
 import Avatar from '../profile/Avatar';
 import NotificationBell from '../NotificationBell';
 import { useCitasPendientes } from '../citas/useCitasPendientes';
+import { useAvisosSolicitudes } from '../solicitudes/useAvisosSolicitudes';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
@@ -32,7 +33,7 @@ function Contador({ n, etiqueta }: { n: number; etiqueta: string }) {
 }
 
 /** Enlaces de la cuenta con sesión (se usan en el menú de escritorio y en el móvil). */
-function AccountLinks({ session, phase2, phase3, pendientes, onSignOut, onNavigate }: { session: Session; phase2: boolean; phase3: boolean; pendientes: number; onSignOut: () => void; onNavigate?: () => void }) {
+function AccountLinks({ session, phase2, phase3, pendientes, solicitudes, onSignOut, onNavigate }: { session: Session; phase2: boolean; phase3: boolean; pendientes: number; solicitudes: number; onSignOut: () => void; onNavigate?: () => void }) {
   const itemClass = 'block rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-100';
   const esPsicologo = session.profile.role === 'psicologo';
   return (
@@ -46,6 +47,12 @@ function AccountLinks({ session, phase2, phase3, pendientes, onSignOut, onNaviga
       ) : null}
       {session.profile.role === 'usuario' ? (
         <Link to="/mi-plan" className={itemClass} onClick={onNavigate}>Mi plan</Link>
+      ) : null}
+      {session.profile.role === 'usuario' && phase2 ? (
+        <Link to="/solicitudes" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
+          Solicitudes
+          <Contador n={solicitudes} etiqueta="avisos sin leer" />
+        </Link>
       ) : null}
       {phase2 ? (
         <>
@@ -85,6 +92,8 @@ export function Header() {
     Boolean(session) && ((role === 'psicologo' && phase3) || (role === 'nutricionista' && phase2)),
     location.pathname,
   );
+  // Avisos sin leer de solicitudes y citas: solo el paciente con la fase 2 tiene el menú «Solicitudes».
+  const solicitudes = useAvisosSolicitudes(Boolean(session) && role === 'usuario' && phase2, location.pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -176,7 +185,7 @@ export function Header() {
                 hidden={!accountOpen}
                 className="absolute right-0 mt-2 w-60 rounded-2xl bg-white p-2 text-navy-900 shadow-xl"
               >
-                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} onSignOut={signOut} />
+                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} solicitudes={solicitudes} onSignOut={signOut} />
               </div>
             </div>
           ) : (
@@ -221,7 +230,7 @@ export function Header() {
           <div className="mt-4 border-t border-white/10 pt-4">
             {session ? (
               <div className="rounded-2xl bg-white p-2 text-navy-900">
-                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
+                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} solicitudes={solicitudes} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
               </div>
             ) : (
               <Link to="/ingresar" className="flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-white hover:bg-white/10">
