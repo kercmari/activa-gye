@@ -35,6 +35,9 @@ import SolicitudesPage from './pages/nutri/SolicitudesPage';
 import MisPacientesPage from './pages/nutri/MisPacientesPage';
 import PacientePage from './pages/nutri/PacientePage';
 import SuscripcionPage from './pages/nutri/SuscripcionPage';
+import CitasNutriPage from './pages/nutri/CitasPage';
+import CitaPage from './pages/citas/CitaPage';
+import PsicoPage from './pages/psico/PsicoPage';
 import AdminHomePage from './pages/admin/AdminHomePage';
 import AdminLugaresPage from './pages/admin/AdminLugaresPage';
 import AdminLugarPage from './pages/admin/AdminLugarPage';
@@ -86,6 +89,9 @@ export function AppRoutes() {
           <Route path="mi-panel" element={<MiPanelPage />} />
           <Route path="mi-panel/reporte" element={<ReportePage />} />
           <Route path="notificaciones" element={<NotificacionesPage />} />
+          <Route path="citas/:id" element={<CitaPage />} />
+          {/* Ronda 21: XA9 pone aquí la guarda del rol psicólogo y la fase 3. */}
+          <Route path="psico" element={<PsicoPage />} />
           <Route path="mi-plan" element={<PlanShell />}>
             <Route index element={<Navigate to="hoy" replace />} />
             <Route path="hoy" element={<HoyPage />} />
@@ -101,6 +107,7 @@ export function AppRoutes() {
           <Route path="nutri/pacientes" element={<MisPacientesPage />} />
           <Route path="nutri/pacientes/:id" element={<PacientePage />} />
           <Route path="nutri/suscripcion" element={<SuscripcionPage />} />
+          <Route path="nutri/citas" element={<CitasNutriPage />} />
           <Route path="admin/plantillas" element={<AdminPlantillasPage />} />
           <Route path="admin/plantillas/:id" element={<AdminPlantillaPage />} />
           <Route path="admin/guia" element={<AdminGuiaPage />} />
