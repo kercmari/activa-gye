@@ -90,11 +90,11 @@ select is((select (public.nutri_limits()->>'patient_quota')::int), 3,
 select is((select (public.nutri_limits()->>'daily_record_limit')::int), 10,
   'la nutricionista lee su límite diario con nutri_limits');
 select lives_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000001201') $$,
-  'la nutricionista entrega la receta uno (usa la única receta del saldo)');
-select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000012c0')->>'left')::int), 0,
-  'entregar descuenta una receta del saldo');
-select throws_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000001202') $$,
-  'P0001', 'SIN_RECETAS', 'sin saldo no entrega otra receta');
+  'la nutricionista entrega la receta uno (ronda 22: sin tope de recetas)');
+select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000012c0')->>'left')::int), 1,
+  'entregar no descuenta recetas: el saldo sigue en 1');
+select is((select status from public.prescriptions where id = '00000000-0000-4000-8000-000000001202'), 'borrador',
+  'la receta dos sigue en borrador hasta que se entregue');
 select lives_ok($$ update public.plan_days set title = 'Dia R2 editado'
                     where id = '00000000-0000-4000-8000-000000001302' $$,
   'la receta en borrador sí se edita');

@@ -45,9 +45,9 @@ insert into auth.users (id, aud, role, email, raw_user_meta_data) values
 update public.profiles set role = 'admin', manages_phases = true where id = '00000000-0000-0000-0000-000000002500';
 update public.profiles set role = 'nutricionista' where id = '00000000-0000-0000-0000-000000002521';
 
-insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end, recipes_left, nutritionist_id)
+insert into public.patient_subscriptions (patient_id, plan_id, status, current_period_end, recipes_left, consults_left, nutritionist_id)
 select v.pid, (select id from public.subscription_plans where name = 'Plan básico'), 'activa',
-       now() + interval '30 days', 5, v.nutri
+       now() + interval '30 days', 5, 50, v.nutri
   from (values
     ('00000000-0000-0000-0000-000000002511'::uuid, '00000000-0000-0000-0000-000000002521'::uuid),
     ('00000000-0000-0000-0000-000000002514'::uuid, null::uuid)) as v(pid, nutri);

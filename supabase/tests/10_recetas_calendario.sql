@@ -122,8 +122,8 @@ select throws_ok(
   'P0001', 'RECETA_CERRADA', 'no se agregan días a una receta entregada');
 
 -- ============ 2. Saldo de recetas de p10a: 10 al mes ============
-select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000010c0')->>'left')::int), 9,
-  'la entrega de A1 deja 9 recetas de saldo');
+select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000010c0')->>'left')::int), 10,
+  'la entrega de A1 no descuenta recetas (ronda 22: las recetas ya no se cuentan)');
 select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000010c0')->>'quota')::int), 10,
   'el plan trae 10 recetas');
 do $$
@@ -133,12 +133,12 @@ begin
     perform public.deliver_prescription(('00000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'))::uuid);
   end loop;
 end $$;
-select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000010c0')->>'left')::int), 0,
-  'diez entregas dejan el saldo en 0');
-select throws_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000000111') $$,
-  'P0001', 'SIN_RECETAS', 'la receta 11 no se entrega sin saldo');
-select is((select status from public.prescriptions where id = '00000000-0000-4000-8000-000000000111'), 'borrador',
-  'la receta sin saldo sigue en borrador');
+select is((select (public.patient_recipe_balance('00000000-0000-0000-0000-0000000010c0')->>'left')::int), 10,
+  'diez entregas no descuentan: el saldo sigue en 10');
+select lives_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000000111') $$,
+  'la receta 11 se entrega sin tope de recetas');
+select is((select status from public.prescriptions where id = '00000000-0000-4000-8000-000000000111'), 'entregada',
+  'la receta 11 queda entregada: las recetas ya no se cuentan');
 select throws_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000000201') $$,
   'P0001', 'SIN_SUSCRIPCION_PACIENTE', 'un paciente de plataforma sin suscripción no recibe recetas');
 select lives_ok($$ select public.deliver_prescription('00000000-0000-4000-8000-000000000301') $$,
