@@ -117,6 +117,7 @@ describe('SolicitudesPage', () => {
     renderPage();
     const seccion = await screen.findByRole('region', { name: 'Conversaciones con tus pacientes' });
     expect(await within(seccion).findByText('Ana Pérez')).toBeInTheDocument();
+    expect(within(seccion).getByText('Solicitud aceptada')).toBeInTheDocument();
     expect(within(seccion).getByText('“Para el lunes: cena ligera”')).toBeInTheDocument();
     expect(within(seccion).getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/c9');
   });

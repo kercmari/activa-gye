@@ -50,6 +50,7 @@ function Conversaciones({ version }: { version: number }) {
             <li key={f.id} className="flex min-w-0 flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0 space-y-1">
                 <p className="font-extrabold text-navy-900">{f.patient_name || 'Paciente'}</p>
+                <p><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Solicitud aceptada</span></p>
                 {f.last_message ? <p className="line-clamp-2 break-words pt-1 text-slate-700">“{f.last_message}”</p> : null}
                 <p className="text-xs font-semibold text-slate-400">{hace(f.last_at)}</p>
               </div>
