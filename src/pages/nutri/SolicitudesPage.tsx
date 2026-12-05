@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { repo, type CareRequest } from '../../data';
+import { repo, type AdminCareRequestRow, type CareRequest } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import PhaseGate from '../../components/PhaseGate';
 import NutriShell from '../../components/nutri/NutriShell';
@@ -30,6 +30,36 @@ function DirigidaCard({ r }: { r: CareRequest }) {
       </div>
       <LinkButton to={`/solicitudes/${r.id}`} variant="primary" className="shrink-0">Abrir chat</LinkButton>
     </li>
+  );
+}
+
+/** Conversaciones con mis pacientes (abiertas y aceptadas): aquí llegan también los mensajes «Para el …» de la Agenda. */
+function Conversaciones({ version }: { version: number }) {
+  const lista = useAsync<AdminCareRequestRow[]>(() => repo.listMyCareConversations(), [version]);
+  return (
+    <section aria-labelledby="conversaciones-pacientes" className="space-y-4">
+      <h2 id="conversaciones-pacientes" className="display text-2xl text-navy-900">Conversaciones con tus pacientes</h2>
+      {lista.status === 'loading' ? <Loading text="Cargando conversaciones…" /> : null}
+      {lista.status === 'error' ? <ErrorState message={lista.message} onRetry={lista.reload} /> : null}
+      {lista.status === 'ok' && lista.data.length === 0 ? (
+        <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Cuando un paciente te escriba o lo aceptes, su conversación aparece aquí.</p>
+      ) : null}
+      {lista.status === 'ok' && lista.data.length > 0 ? (
+        <ul className="space-y-4">
+          {lista.data.map((f) => (
+            <li key={f.id} className="flex min-w-0 flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
+              <div className="min-w-0 space-y-1">
+                <p className="font-extrabold text-navy-900">{f.patient_name || 'Paciente'}</p>
+                <p className="text-sm font-semibold text-slate-500">{f.status === 'aceptada' ? 'Tu paciente' : 'Esperando tu respuesta'}</p>
+                {f.last_message ? <p className="line-clamp-2 break-words pt-1 text-slate-700">“{f.last_message}”</p> : null}
+                <p className="text-xs font-semibold text-slate-400">{hace(f.last_at)}</p>
+              </div>
+              <LinkButton to={`/solicitudes/${f.id}`} variant="primary" className="shrink-0">Abrir chat</LinkButton>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
@@ -69,10 +99,12 @@ function SolicitudesContent() {
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [version, setVersion] = useState(0);
 
   const reload = () => {
     setNotice(null);
     state.reload();
+    setVersion((v) => v + 1);
   };
 
   const accept = async (r: CareRequest) => {
@@ -117,6 +149,7 @@ function SolicitudesContent() {
             </ul>
           </section>
         ) : null}
+        <Conversaciones version={version} />
         <section aria-label="Bolsa de solicitudes" className="space-y-4">
           {bolsa.length === 0 ? (
             <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
@@ -135,7 +168,7 @@ function SolicitudesContent() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">Acepta una solicitud para atender al paciente. Se abre su ficha al aceptar.</p>
+        <p className="text-sm text-slate-600">Aquí ves las solicitudes y las conversaciones con tus pacientes. Responde en el chat.</p>
         <Button variant="secondary" onClick={reload}>Actualizar</Button>
       </div>
 

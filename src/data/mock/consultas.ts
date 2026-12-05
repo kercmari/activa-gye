@@ -284,8 +284,19 @@ async function adminListCareRequests(): Promise<AdminCareRequestRow[]> {
   await wait();
   const me = requireMe();
   if (me.profile.role !== 'admin') throw err('SOLO_ADMIN');
+  return filasDeHilos((c) => c.nutritionist_id !== null);
+}
+
+async function listMyCareConversations(): Promise<AdminCareRequestRow[]> {
+  await wait();
+  const me = requireMe();
+  if (me.profile.role !== 'nutricionista' || !fase2Activa()) return [];
+  return filasDeHilos((c) => c.nutritionist_id === me.profile.id);
+}
+
+function filasDeHilos(incluir: (c: ReturnType<typeof cares>[number]) => boolean): AdminCareRequestRow[] {
   return cares()
-    .filter((c) => c.nutritionist_id !== null && (c.status === 'abierta' || c.status === 'aceptada'))
+    .filter((c) => incluir(c) && (c.status === 'abierta' || c.status === 'aceptada'))
     .map((c): AdminCareRequestRow => {
       const ultimo = mensajesDeHilo(c.id).at(-1);
       return {
@@ -310,4 +321,5 @@ export const consultasPart: Partial<Repo> = {
   respondCareRequest,
   listMyThreads,
   adminListCareRequests,
+  listMyCareConversations,
 };

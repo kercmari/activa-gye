@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn() }));
 vi.mock('../../data', () => ({
   repo: {
     listOpenCareRequests: vi.fn(),
+    listMyCareConversations: vi.fn(),
     acceptCareRequest: vi.fn(),
   },
 }));
@@ -61,6 +62,7 @@ beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({ session: SESSION, loading: false, refresh: vi.fn(async () => {}) });
   vi.mocked(usePhase).mockReturnValue(true);
   vi.mocked(repo.listOpenCareRequests).mockResolvedValue([SOLICITUD]);
+  vi.mocked(repo.listMyCareConversations).mockResolvedValue([]);
   vi.mocked(repo.acceptCareRequest).mockReset();
 });
 
@@ -106,5 +108,21 @@ describe('SolicitudesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Otro nutricionista ya la aceptó.');
     await waitFor(() => expect(screen.queryByText('Ana Pérez')).not.toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument();
+  });
+
+  it('lista «Conversaciones con tus pacientes» con el último mensaje y «Abrir chat»', async () => {
+    vi.mocked(repo.listMyCareConversations).mockResolvedValue([
+      { id: 'c9', status: 'aceptada', patient_name: 'Ana Pérez', nutritionist_name: 'Yo', last_message: 'Para el lunes: cena ligera', last_at: new Date().toISOString() },
+    ]);
+    renderPage();
+    const seccion = await screen.findByRole('region', { name: 'Conversaciones con tus pacientes' });
+    expect(await within(seccion).findByText('Ana Pérez')).toBeInTheDocument();
+    expect(within(seccion).getByText('“Para el lunes: cena ligera”')).toBeInTheDocument();
+    expect(within(seccion).getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/c9');
+  });
+
+  it('sin conversaciones explica dónde aparecerán', async () => {
+    renderPage();
+    expect(await screen.findByText('Cuando un paciente te escriba o lo aceptes, su conversación aparece aquí.')).toBeInTheDocument();
   });
 });

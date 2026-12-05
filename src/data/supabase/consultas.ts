@@ -60,6 +60,9 @@ const listMyThreads = async (): Promise<MyThread[]> =>
 const adminListCareRequests = async (): Promise<AdminCareRequestRow[]> =>
   lista<AdminCareRequestRow>(unwrap(await supabase.rpc('admin_list_care_requests')));
 
+const listMyCareConversations = async (): Promise<AdminCareRequestRow[]> =>
+  lista<AdminCareRequestRow>(unwrap(await supabase.rpc('list_my_care_conversations')));
+
 export const consultasPart: Partial<Repo> = {
   getMyConsultBalance,
   listNutritionists,
@@ -70,4 +73,5 @@ export const consultasPart: Partial<Repo> = {
   respondCareRequest,
   listMyThreads,
   adminListCareRequests,
+  listMyCareConversations,
 };
