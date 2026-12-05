@@ -100,6 +100,8 @@ async function irASolicitudes(page: Page) {
 
 test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hilo', async ({ page }) => {
   await conCandadoDeFases(async () => {
+    // Otra prueba en paralelo puede restaurar las fases entre un paso y otro: la fase 2 se asegura dentro del candado.
+    await fijarFases(page, { phase2: true });
     const nombre = `Paciente XM8 ${Date.now().toString(36)}`;
     const { correo, clave } = await registrar(page, nombre);
     await salir(page);
@@ -129,6 +131,8 @@ test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hil
 
 test('2. la nutricionista ve la solicitud en «Solicitudes para ti» y escribe en el hilo', async ({ page }) => {
   await conCandadoDeFases(async () => {
+    // Otra prueba en paralelo puede restaurar las fases entre un paso y otro: la fase 2 se asegura dentro del candado.
+    await fijarFases(page, { phase2: true });
     expect(rutaSolicitud).toMatch(/^\/solicitudes\/.+/);
     const p = paciente!;
     await ingresar(page, NUTRI.correo, NUTRI.clave);
@@ -150,6 +154,8 @@ test('2. la nutricionista ve la solicitud en «Solicitudes para ti» y escribe e
 
 test('3. la administración responde en /admin/solicitudes y el paciente ve las dos respuestas', async ({ page }) => {
   await conCandadoDeFases(async () => {
+    // Otra prueba en paralelo puede restaurar las fases entre un paso y otro: la fase 2 se asegura dentro del candado.
+    await fijarFases(page, { phase2: true });
     const p = paciente!;
     await ingresar(page, ADMIN.correo, ADMIN.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
@@ -177,6 +183,8 @@ test('3. la administración responde en /admin/solicitudes y el paciente ve las 
 
 test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo en su menú', async ({ page }) => {
   await conCandadoDeFases(async () => {
+    // Otra prueba en paralelo puede restaurar las fases entre un paso y otro: la fase 2 se asegura dentro del candado.
+    await fijarFases(page, { phase2: true });
     const p = paciente!;
     await ingresar(page, NUTRI.correo, NUTRI.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
@@ -213,6 +221,8 @@ test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo 
 
 test('5. otro paciente abre el hilo y ve «No tienes acceso»', async ({ page }) => {
   await conCandadoDeFases(async () => {
+    // Otra prueba en paralelo puede restaurar las fases entre un paso y otro: la fase 2 se asegura dentro del candado.
+    await fijarFases(page, { phase2: true });
     expect(rutaSolicitud).toMatch(/^\/solicitudes\/.+/);
     if (!otroPaciente) {
       const { correo, clave } = await registrar(page, `Otro paciente XM8 ${Date.now().toString(36)}`);
