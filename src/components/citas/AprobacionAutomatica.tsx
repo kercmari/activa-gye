@@ -63,11 +63,11 @@ function Form({ inicial, esNutricionista }: { inicial: AutoApproval; esNutricion
             setOn((v) => !v);
             setSaved(false);
           }}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-orange' : 'bg-slate-300'}`}
+          className={`relative h-7 w-12 shrink-0 rounded-full p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange ${on ? 'bg-brand-orange' : 'bg-slate-300'}`}
         >
           <span
             aria-hidden="true"
-            className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`}
+            className={`absolute left-0 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[22px]' : 'translate-x-0.5'}`}
           />
         </button>
       </div>
