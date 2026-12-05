@@ -1,8 +1,27 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import AdminShell from '../../components/admin/AdminShell';
+import { repo } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { useSettings, usePhase } from '../../auth/SettingsContext';
 import { usePendingCount } from '../../components/admin/usePendingCount';
+
+/** Solicitudes de nutricionista abiertas. Null mientras carga o si falla: el contador es un extra. */
+function useAbiertasNutri(enabled: boolean): number | null {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    Promise.resolve()
+      .then(() => repo.adminListCareRequests())
+      .then((filas) => { if (alive) setCount(filas.filter((f) => f.status === 'abierta').length); })
+      .catch(() => { if (alive) setCount(null); });
+    return () => { alive = false; };
+  }, [enabled]);
+
+  return count;
+}
 
 interface Tarjeta {
   to: string;
@@ -10,6 +29,8 @@ interface Tarjeta {
   texto: string;
   /** Fase que debe estar encendida para que la tarjeta aparezca. */
   phase?: 2 | 3;
+  /** Muestra cuántas solicitudes de nutricionista siguen abiertas. */
+  abiertas?: boolean;
 }
 
 const TARJETAS: Tarjeta[] = [
@@ -22,6 +43,7 @@ const TARJETAS: Tarjeta[] = [
   { to: '/admin/usuarios', titulo: 'Usuarios', texto: 'Consulta las cuentas registradas y sus roles.' },
   { to: '/admin/mensajes', titulo: 'Mensajes', texto: 'Lee los mensajes enviados desde el formulario de contacto.' },
   { to: '/nutri', titulo: 'Panel nutricionista', texto: 'Abre el panel de nutricionista: solicitudes, pacientes y seguimiento.', phase: 2 },
+  { to: '/admin/solicitudes', titulo: 'Solicitudes de nutricionista', texto: 'Mira las solicitudes dirigidas a una nutricionista y responde en su chat.', phase: 2, abiertas: true },
 ];
 
 /** Marca de fase: ✓ encendida, ✗ apagada. */
@@ -42,6 +64,9 @@ export default function AdminHomePage() {
   const tarjetas = TARJETAS.filter((t) => (t.phase === 2 ? phase2 : t.phase === 3 ? phase3 : true));
   // Aprobaciones, Suscripciones y Planes y correo se ven siempre, aunque la fase 2 esté apagada.
   const pendientes = usePendingCount(true);
+  // Solicitudes de nutricionista abiertas: solo si la fase 2 está encendida (la tarjeta aparece).
+  const esAdmin = session?.profile.role === 'admin';
+  const abiertas = useAbiertasNutri(esAdmin && phase2);
 
   return (
     <AdminShell title="Administración">
@@ -73,6 +98,9 @@ export default function AdminHomePage() {
                 <Link to={t.to} className="hover:text-brand-orange">{t.titulo}</Link>
               </h2>
               <p className="mt-2 text-slate-600">{t.texto}</p>
+              {t.abiertas && abiertas !== null ? (
+                <p className="mt-4 text-sm font-bold text-navy-900">Abiertas: {abiertas}</p>
+              ) : null}
             </article>
           </li>
         ))}

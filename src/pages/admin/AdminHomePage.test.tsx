@@ -1,7 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { repo } from '../../data';
 import AdminHomePage from './AdminHomePage';
+
+vi.mock('../../data', () => ({
+  repo: {
+    adminListCareRequests: vi.fn(),
+    adminSubscriptionsOverview: vi.fn(),
+    adminPendingNutritionists: vi.fn(),
+  },
+}));
 
 const h = vi.hoisted(() => ({
   settings: { phase1: true, phase2: false, phase3: false, patient_limit: 5, patients_count: 2 },
@@ -111,5 +120,26 @@ describe('AdminHomePage', () => {
     expect(within(resumen).getByRole('link', { name: 'Suscripciones' })).toHaveAttribute('href', '/admin/suscripciones');
     expect(within(resumen).getByRole('link', { name: 'Planes y correo' })).toHaveAttribute('href', '/admin/planes');
     expect(within(resumen).queryByRole('link', { name: 'Pagos' })).not.toBeInTheDocument();
+  });
+});
+
+describe('tarjeta de solicitudes de nutricionista', () => {
+  it('con fase 2 encendida muestra la tarjeta con las abiertas', async () => {
+    h.settings = { phase1: true, phase2: true, phase3: false, patient_limit: 5, patients_count: 2 };
+    vi.mocked(repo.adminListCareRequests).mockResolvedValue([
+      { id: 'a', status: 'abierta' }, { id: 'b', status: 'aceptada' },
+    ] as never);
+    renderPage();
+
+    const resumen = screen.getByRole('list', { name: 'Secciones de administración' });
+    expect(within(resumen).getByRole('link', { name: 'Solicitudes de nutricionista' })).toHaveAttribute('href', '/admin/solicitudes');
+    expect(await screen.findByText('Abiertas: 1')).toBeInTheDocument();
+  });
+
+  it('con fase 2 apagada no aparece la tarjeta ni pide las solicitudes', () => {
+    renderPage();
+
+    expect(screen.queryByRole('link', { name: 'Solicitudes de nutricionista' })).not.toBeInTheDocument();
+    expect(repo.adminListCareRequests).not.toHaveBeenCalled();
   });
 });

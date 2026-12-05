@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { repo, type CareRequest } from '../../data';
+import { useAuth } from '../../auth/AuthContext';
 import PhaseGate from '../../components/PhaseGate';
 import NutriShell from '../../components/nutri/NutriShell';
 import { codeOf, hace } from '../../components/nutri/format';
@@ -17,6 +18,20 @@ interface Notice {
 
 /** Códigos que se resuelven llevando al nutricionista a su suscripción. */
 const SUBSCRIPTION_CODES = new Set(['SIN_SUSCRIPCION', 'CUPO_PLAN_LLENO']);
+
+/** Solicitud dirigida a esta nutricionista: el mensaje del paciente y el chat (la respuesta se hace ahí). */
+function DirigidaCard({ r }: { r: CareRequest }) {
+  return (
+    <li className="flex flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
+      <div className="min-w-0 space-y-1">
+        <p className="font-extrabold text-navy-900">{r.patient_name ?? 'Paciente'}</p>
+        {r.message ? <p className="pt-2 text-slate-700">“{r.message}”</p> : null}
+        <p className="text-xs font-semibold text-slate-400">{hace(r.created_at)}</p>
+      </div>
+      <LinkButton to={`/solicitudes/${r.id}`} variant="primary" className="shrink-0">Abrir chat</LinkButton>
+    </li>
+  );
+}
 
 function RequestCard({
   r,
@@ -48,6 +63,8 @@ function RequestCard({
 
 function SolicitudesContent() {
   const navigate = useNavigate();
+  const { session } = useAuth();
+  const yo = session?.profile.id ?? null;
   const state = useAsync<CareRequest[]>(() => repo.listOpenCareRequests(), []);
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -85,15 +102,33 @@ function SolicitudesContent() {
   } else if (state.status === 'error') {
     body = <ErrorState message={state.message} onRetry={reload} />;
   } else {
-    const visible = state.data.filter((r) => !gone.has(r.id));
-    body = visible.length === 0 ? (
-      <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
-    ) : (
-      <ul className="space-y-4">
-        {visible.map((r) => (
-          <RequestCard key={r.id} r={r} busy={busyId === r.id} onAccept={accept} />
-        ))}
-      </ul>
+    // La lista trae las dirigidas a esta nutricionista y la bolsa sin dirigir: se separan aquí.
+    const dirigidas = state.data.filter((r) => r.nutritionist_id !== null && r.nutritionist_id === yo);
+    const bolsa = state.data.filter((r) => r.nutritionist_id === null && !gone.has(r.id));
+    body = (
+      <div className="space-y-10">
+        {dirigidas.length > 0 ? (
+          <section aria-labelledby="solicitudes-para-ti" className="space-y-4">
+            <h2 id="solicitudes-para-ti" className="display text-2xl text-navy-900">Solicitudes para ti</h2>
+            <ul className="space-y-4">
+              {dirigidas.map((r) => (
+                <DirigidaCard key={r.id} r={r} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <section aria-label="Bolsa de solicitudes" className="space-y-4">
+          {bolsa.length === 0 ? (
+            <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
+          ) : (
+            <ul className="space-y-4">
+              {bolsa.map((r) => (
+                <RequestCard key={r.id} r={r} busy={busyId === r.id} onAccept={accept} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     );
   }
 

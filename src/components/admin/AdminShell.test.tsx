@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { repo } from '../../data';
 import AdminShell from './AdminShell';
+
+vi.mock('../../data', () => ({
+  repo: {
+    adminListCareRequests: vi.fn(),
+    adminSubscriptionsOverview: vi.fn(),
+    adminPendingNutritionists: vi.fn(),
+  },
+}));
 
 const h = vi.hoisted(() => ({
   role: 'nutricionista' as 'nutricionista' | 'admin',
@@ -99,5 +108,27 @@ describe('AdminShell', () => {
     expect(screen.queryByRole('link', { name: 'Fases' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Lugares' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
+  });
+
+  it('admin ve «Solicitudes de nutricionista» con el contador de abiertas (no cuenta las aceptadas)', async () => {
+    h.role = 'admin';
+    vi.mocked(repo.adminListCareRequests).mockResolvedValue([
+      { id: 'a', status: 'abierta' }, { id: 'b', status: 'abierta' }, { id: 'c', status: 'aceptada' },
+    ] as never);
+    renderShell();
+
+    const enlace = screen.getByRole('link', { name: /Solicitudes de nutricionista/ });
+    expect(enlace).toHaveAttribute('href', '/admin/solicitudes');
+    expect(await within(enlace).findByText('2')).toBeInTheDocument();
+  });
+
+  it('nutricionista no ve «Solicitudes de nutricionista» y con la fase 2 apagada tampoco', () => {
+    renderShell();
+    expect(screen.queryByRole('link', { name: /Solicitudes de nutricionista/ })).not.toBeInTheDocument();
+
+    h.role = 'admin';
+    h.phase2 = false;
+    renderShell();
+    expect(screen.queryByRole('link', { name: /Solicitudes de nutricionista/ })).not.toBeInTheDocument();
   });
 });

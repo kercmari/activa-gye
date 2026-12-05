@@ -1,10 +1,28 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import { repo } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import { usePendingCount } from './usePendingCount';
 
-const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phase?: 2 | 3; pendientes?: boolean; dueña?: boolean }[] = [
+/** Solicitudes de nutricionista abiertas (admin_list_care_requests). Null mientras carga o si falla: el contador es un extra. */
+function useAbiertasNutri(enabled: boolean): number | null {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    Promise.resolve()
+      .then(() => repo.adminListCareRequests())
+      .then((filas) => { if (alive) setCount(filas.filter((f) => f.status === 'abierta').length); })
+      .catch(() => { if (alive) setCount(null); });
+    return () => { alive = false; };
+  }, [enabled]);
+
+  return count;
+}
+
+const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phase?: 2 | 3; pendientes?: boolean; abiertas?: boolean; dueña?: boolean }[] = [
   { to: '/admin', label: 'Resumen', end: true, adminOnly: true },
   { to: '/admin/aprobaciones', label: 'Aprobaciones', end: false, adminOnly: true, pendientes: true },
   { to: '/nutri', label: 'Panel nutricionista', end: false, adminOnly: false, phase: 2 },
@@ -14,6 +32,7 @@ const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phas
   { to: '/admin/lugares', label: 'Lugares', end: false, adminOnly: true },
   { to: '/admin/datos-lugares', label: 'Datos de lugares', end: false, adminOnly: true, phase: 3 },
   { to: '/admin/suscripciones', label: 'Suscripciones', end: false, adminOnly: true },
+  { to: '/admin/solicitudes', label: 'Solicitudes de nutricionista', end: false, adminOnly: true, phase: 2, abiertas: true },
   { to: '/admin/planes', label: 'Planes y correo', end: false, adminOnly: true },
   { to: '/admin/mensajes', label: 'Mensajes', end: false, adminOnly: true },
   { to: '/admin/usuarios', label: 'Usuarios', end: false, adminOnly: true },
@@ -38,6 +57,8 @@ export default function AdminShell({ title, children }: Props) {
     && (item.phase === 2 ? phase2 : item.phase === 3 ? phase3 : true));
   // Suscripciones y Planes y correo se ven siempre, no dependen de la fase 2.
   const pendientes = usePendingCount(isAdmin);
+  // Contador de solicitudes de nutricionista abiertas: solo si la sección se ve (admin y fase 2).
+  const abiertas = useAbiertasNutri(isAdmin && phase2);
 
   return (
     <section className="bg-surface">
@@ -61,6 +82,9 @@ export default function AdminShell({ title, children }: Props) {
                   {item.label}
                   {item.pendientes && pendientes ? (
                     <span className="ml-2 rounded-full bg-brand-orange px-2 py-0.5 text-xs font-extrabold text-white">{pendientes}</span>
+                  ) : null}
+                  {item.abiertas && abiertas ? (
+                    <span className="ml-2 rounded-full bg-brand-orange px-2 py-0.5 text-xs font-extrabold text-white">{abiertas}</span>
                   ) : null}
                 </NavLink>
               </li>
