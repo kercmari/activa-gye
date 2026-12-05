@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -168,6 +168,27 @@ let candadoPropio = false;
 export async function conCandadoDeFases<T>(fn: () => Promise<T>): Promise<T> {
   if (candadoPropio) return fn();
   const inicio = Date.now();
+  await tomarCandado();
+  // La espera por el candado no es culpa de la prueba: se suma a su presupuesto de tiempo.
+  const esperado = Date.now() - inicio;
+  if (esperado > 0) {
+    try {
+      const info = test.info();
+      info.setTimeout(info.timeout + esperado);
+    } catch {
+      // Fuera de una prueba (p. ej. en un script): no hay presupuesto que ajustar.
+    }
+  }
+  candadoPropio = true;
+  try {
+    return await fn();
+  } finally {
+    candadoPropio = false;
+    rmSync(CANDADO, { recursive: true, force: true });
+  }
+}
+
+async function tomarCandado(): Promise<void> {
   for (;;) {
     try {
       mkdirSync(CANDADO);
@@ -182,13 +203,6 @@ export async function conCandadoDeFases<T>(fn: () => Promise<T>): Promise<T> {
       }
       await new Promise((r) => setTimeout(r, 500));
     }
-  }
-  candadoPropio = true;
-  try {
-    return await fn();
-  } finally {
-    candadoPropio = false;
-    rmSync(CANDADO, { recursive: true, force: true });
   }
 }
 
