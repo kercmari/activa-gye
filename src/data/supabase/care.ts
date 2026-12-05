@@ -22,6 +22,7 @@ import { downscaleToDataUrl } from '../../lib/image';
 import { supabase } from './client';
 import { toAppError, unwrap } from './errors';
 import { appointmentsPart } from './appointments';
+import { consultasPart } from './consultas';
 
 const BUCKET = 'body-photos';
 const SIGNED_URL_SECONDS = 600;
@@ -392,6 +393,7 @@ async function markAllNotificationsRead(): Promise<void> {
 
 export const carePart: Partial<Repo> = {
   ...appointmentsPart,
+  ...consultasPart,
   getMyIntake,
   saveMyIntake,
   getIntakePhotoUrl,

@@ -57,6 +57,7 @@ interface PlanRow {
   sort: number | string;
   daily_record_limit?: number | string | null;
   recipe_quota?: number | string | null;
+  consult_quota?: number | string | null;
   features?: string[] | null;
 }
 
@@ -70,6 +71,7 @@ function toPlan(r: PlanRow): SubscriptionPlan {
     sort: toNum(r.sort) ?? 0,
     daily_record_limit: toNum(r.daily_record_limit),
     recipe_quota: toNum(r.recipe_quota),
+    consult_quota: toNum(r.consult_quota),
     features: r.features ?? [],
   };
 }
@@ -140,6 +142,7 @@ function toAdminSubscription(r: AdminSubscriptionRow): Subscription {
       // La RPC aún no devuelve límites ni textos del plan: se muestran vacíos en la vista de admin.
       daily_record_limit: null,
       recipe_quota: null,
+      consult_quota: null,
       features: [],
     },
   };
@@ -268,6 +271,7 @@ async function adminSavePlan(input: SubscriptionPlanInput): Promise<Subscription
     sort: input.sort,
     daily_record_limit: input.daily_record_limit,
     recipe_quota: input.recipe_quota,
+    consult_quota: input.consult_quota,
     features: input.features,
   };
   const row = unwrap(

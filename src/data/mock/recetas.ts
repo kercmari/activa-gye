@@ -46,6 +46,8 @@ type SubRow = {
   current_period_end: string | null; created_at: string; recipes_left: number;
   /** Solo suscripciones de paciente: la nutricionista elegida (null = VITGO asigna). */
   nutritionist_id?: string | null;
+  /** Solo suscripciones de paciente: consultas que le quedan en el período (ronda 22). */
+  consults_left?: number;
 };
 
 const MSG = {
@@ -129,28 +131,35 @@ const FASES_BASE = { phase1: true, phase2: false, phase3: false, patient_limit: 
 const SEED_PLANS: PlanRow[] = [
   {
     id: 'plan-starter', audience: 'nutricionista', name: 'Starter', monthly_price: 9, patient_quota: 15,
-    active: true, sort: 1, daily_record_limit: 60, recipe_quota: null,
+    active: true, sort: 1, daily_record_limit: 60, recipe_quota: null, consult_quota: null,
     features: ['Hasta 15 pacientes activos', 'Hasta 60 registros por día', 'Calendario y recetas'],
   },
   {
     id: 'plan-profesional', audience: 'nutricionista', name: 'Profesional', monthly_price: 19, patient_quota: 50,
-    active: true, sort: 2, daily_record_limit: null, recipe_quota: null,
+    active: true, sort: 2, daily_record_limit: null, recipe_quota: null, consult_quota: null,
     features: ['Hasta 50 pacientes activos', 'Registros sin límite diario', 'Calendario y recetas'],
   },
   {
     id: 'plan-basico', audience: 'paciente', name: 'Plan básico', monthly_price: 25, patient_quota: 1,
-    active: true, sort: 1, daily_record_limit: null, recipe_quota: 5,
-    features: ['5 recetas de tu nutricionista al mes', 'Calendario armado por tu nutricionista'],
+    active: true, sort: 1, daily_record_limit: null, recipe_quota: 5, consult_quota: 2,
+    features: ['2 consultas al mes con nutricionista o psicólogo', 'Calendario armado por tu nutricionista', 'Recetas de tu nutricionista', 'Chat con tus profesionales'],
   },
   {
     id: 'plan-paciente', audience: 'paciente', name: 'Plan avanzado', monthly_price: 40, patient_quota: 1,
-    active: true, sort: 2, daily_record_limit: null, recipe_quota: 10,
-    features: ['10 recetas de tu nutricionista al mes', 'Calendario armado por tu nutricionista', 'Seguimiento semanal'],
+    active: true, sort: 2, daily_record_limit: null, recipe_quota: 10, consult_quota: 4,
+    features: ['4 consultas al mes con nutricionista o psicólogo', 'Calendario armado por tu nutricionista', 'Recetas de tu nutricionista', 'Chat con tus profesionales', 'Seguimiento semanal'],
   },
 ];
 
+/** Simulador guardado antes de la ronda 22: completa consultas y textos de los planes de paciente (no escribe). */
+const conConsultas = (r: PlanRow): PlanRow => {
+  if (r.consult_quota !== undefined) return r;
+  const semilla = SEED_PLANS.find((s) => s.id === r.id);
+  return semilla ? { ...r, consult_quota: semilla.consult_quota, features: semilla.features } : { ...r, consult_quota: null };
+};
+
 function plans(): PlanRow[] {
-  const rows = readTable<PlanRow>(T.plans);
+  const rows = readTable<PlanRow>(T.plans).map(conConsultas);
   if (rows.length === 0) {
     writeTable(T.plans, SEED_PLANS);
     return SEED_PLANS;
@@ -166,7 +175,8 @@ function plans(): PlanRow[] {
   writeTable(T.plans, todos);
   return todos;
 }
-const planById = (id: string) => plans().find((p) => p.id === id);
+/** Plan por id (siembra los planes si el simulador está vacío). */
+export const planById = (id: string) => plans().find((p) => p.id === id);
 
 function settingsView(): AppSettings {
   return { ...FASES_BASE, ...contactSettings() };
@@ -211,7 +221,7 @@ const cupoLibre = (nutriId: string, pacienteId?: string): number =>
     c.nutritionist_id === nutriId && c.status === 'aceptada' && c.patient_id !== pacienteId).length;
 
 /** Nutricionista que puede recibir a esa paciente (ver `cupoLibre`). */
-function nutriConCupo(nutriId: string, pacienteId?: string): boolean {
+export function nutriConCupo(nutriId: string, pacienteId?: string): boolean {
   const u = userById(nutriId);
   return u?.profile.role === 'nutricionista' && cupoLibre(nutriId, pacienteId) > 0;
 }
@@ -427,24 +437,15 @@ export const recetasPart: Partial<Repo> = {
     writeTable(T.days, planDays().filter((d) => d.prescription_id !== id));
   }),
 
-  /** Entrega: descuenta una receta si el paciente es de plataforma. Dos veces → RECETA_CERRADA y saldo intacto. */
+  /** Entrega: sin límite de recetas (ronda 22). Dos veces → RECETA_CERRADA. */
   deliverPrescription: (id: string) => later(() => {
     const yo = requireNutri();
     const row = findPrescription(id);
     requirePatientOfNutri(yo.id, row.patient_id);
     if (row.status !== 'borrador') throw err('RECETA_CERRADA');
-    const atencion = cares().find((c) => c.patient_id === row.patient_id && c.status === 'aceptada');
-    let descuenta = false;
-    if (atencion?.origin === 'plataforma') {
-      const subs = readTable<SubRow>(T.patientSubs);
-      const sub = subs.find((s) => s.user_id === row.patient_id && vigente(s));
-      if (!sub) throw err('SIN_SUSCRIPCION_PACIENTE');
-      if (sub.recipes_left <= 0) throw err('SIN_RECETAS');
-      writeTable(T.patientSubs, subs.map((s) => (s.id === sub.id ? { ...s, recipes_left: s.recipes_left - 1 } : s)));
-      descuenta = true;
-    }
+    // Ronda 22: las recetas no tienen límite; entregar ya no descuenta nada.
     const ahora = iso();
-    const next = { ...row, status: 'entregada' as const, counts_against_patient: descuenta, delivered_at: ahora, updated_at: ahora };
+    const next = { ...row, status: 'entregada' as const, counts_against_patient: false, delivered_at: ahora, updated_at: ahora };
     writeTable(T.prescriptions, prescriptions().map((r) => (r.id === id ? next : r)));
     notify(row.patient_id, 'receta_nueva', `Tu nutricionista te envió una receta: ${row.title}`, null, '/mi-plan/agenda');
     return next;
@@ -580,8 +581,11 @@ export const recetasPart: Partial<Repo> = {
 
   async listOpenCareRequests() {
     await wait();
-    requireNutri();
-    return cares().filter((c) => c.status === 'abierta').sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const yo = requireNutri();
+    // Una solicitud dirigida (nutritionist_id) solo la ve esa nutricionista; la bolsa sin dirigir sigue igual.
+    return cares()
+      .filter((c) => c.status === 'abierta' && (c.nutritionist_id === null || c.nutritionist_id === yo.id))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
   },
 
   acceptCareRequest: (id: string) => later(() => {
@@ -590,6 +594,7 @@ export const recetasPart: Partial<Repo> = {
     const fila = filas.find((c) => c.id === id);
     if (!fila) throw err('NO_EXISTE');
     if (fila.status !== 'abierta') throw err('YA_TOMADA');
+    if (fila.nutritionist_id !== null && fila.nutritionist_id !== yo.id) throw err('NO_ASIGNADA_A_TI');
     if (myPatientsCount(yo.id) >= limitsOf(yo.id).patientQuota) throw err('CUPO_PLAN_LLENO');
     const ahora = iso();
     writeTable(T.care, filas.map((c) => (c.id === id ? { ...c, status: 'aceptada' as const, nutritionist_id: yo.id, accepted_at: ahora } : c)));
@@ -761,11 +766,13 @@ export const recetasPart: Partial<Repo> = {
     const finVigente = actual && actualVigente && actual.current_period_end ? Date.parse(actual.current_period_end) : null;
     const base = renovacion && finVigente !== null ? finVigente : ms;
     const saldoPrevio = actual && actualVigente ? actual.recipes_left : 0;
+    const saldoConsultas = actual && actualVigente ? actual.consults_left ?? 0 : 0;
     let activa: SubRow = {
       ...nueva,
       status: 'activa',
       current_period_end: iso(base + 30 * DAY_MS),
       recipes_left: aud === 'paciente' ? saldoPrevio + (plan.recipe_quota ?? 0) : 0,
+      consults_left: aud === 'paciente' ? saldoConsultas + (plan.consult_quota ?? 0) : 0,
     };
     // Paciente sin nutricionista con cupo: la suscripción queda sin nutricionista (la base hace lo mismo).
     if (aud === 'paciente' && !asignarPaciente(nueva.user_id, nueva.nutritionist_id ?? null, ahora)) {

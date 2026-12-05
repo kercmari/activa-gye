@@ -49,7 +49,7 @@ async function codigo(p: Promise<unknown>): Promise<string | null> {
 function conSuscripcion(userId: string, status = 'activa', fin: string = FUTURO) {
   writeTable('patient_subscriptions', [
     ...readTable('patient_subscriptions'),
-    { id: `sub-${userId}`, user_id: userId, plan_id: 'plan-starter', status, current_period_end: fin, created_at: new Date().toISOString(), recipes_left: 0 },
+    { id: `sub-${userId}`, user_id: userId, plan_id: 'plan-starter', status, current_period_end: fin, created_at: new Date().toISOString(), recipes_left: 0, consults_left: 10 },
   ]);
 }
 

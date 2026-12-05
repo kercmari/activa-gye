@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('S13 caso 2 — paciente de plataforma', () => {
-  it('entregar descuenta; la 11.ª receta → SIN_RECETAS; entregar dos veces no descuenta', async () => {
+  it('ronda 22: entregar no tiene límite; la 11.ª receta se entrega y el saldo no cambia; entregar dos veces → RECETA_CERRADA', async () => {
     seedSub('patient_subscriptions', 'pac', 'plan-paciente', 10);
     seedSub('subscriptions', 'nut', 'plan-profesional');
     seedCare('pac', 'nut', 'aceptada', 'plataforma');
@@ -81,27 +81,20 @@ describe('S13 caso 2 — paciente de plataforma', () => {
       recetas.push(await repo.savePrescription({ patient_id: 'pac', kind: 'dieta', title: `Dieta ${i + 1}`, body: 'Texto' }));
     }
 
-    await repo.deliverPrescription(recetas[0].id);
-    expect(await saldo('pac')).toBe(9);
+    for (const receta of recetas) await repo.deliverPrescription(receta.id);
+    expect(await saldo('pac')).toBe(10);
 
     como('nut');
     expect(await codigo(repo.deliverPrescription(recetas[0].id))).toBe('RECETA_CERRADA');
-    expect(await saldo('pac')).toBe(9);
-
-    como('nut');
-    for (let i = 1; i < 10; i++) await repo.deliverPrescription(recetas[i].id);
-    expect(await saldo('pac')).toBe(0);
-
-    como('nut');
-    expect(await codigo(repo.deliverPrescription(recetas[10].id))).toBe('SIN_RECETAS');
+    expect(await saldo('pac')).toBe(10);
   });
 
-  it('sin suscripción activa → SIN_SUSCRIPCION_PACIENTE', async () => {
+  it('ronda 22: entregar ya no exige suscripción activa del paciente', async () => {
     seedSub('subscriptions', 'nut', 'plan-profesional');
     seedCare('pac2', 'nut', 'aceptada', 'plataforma');
     como('nut');
     const receta = await repo.savePrescription({ patient_id: 'pac2', kind: 'rutina', title: 'Rutina', body: '' });
-    expect(await codigo(repo.deliverPrescription(receta.id))).toBe('SIN_SUSCRIPCION_PACIENTE');
+    expect(await codigo(repo.deliverPrescription(receta.id))).toBe('OK');
   });
 });
 
