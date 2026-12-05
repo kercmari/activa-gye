@@ -14,6 +14,7 @@ import {
   registrar,
   ruta,
   salir,
+  elegirDiaCita,
 } from './helpers';
 
 // Citas con el nutricionista asignado, acceso ajeno a una cita, registro «Soy psicólogo» y la
@@ -98,7 +99,7 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
     await page.getByRole('button', { name: 'Agendar cita con tu nutricionista', exact: true }).click();
     const dialogo = page.getByRole('dialog', { name: 'Pedir cita con Nutricionista de prueba' });
     await expect(dialogo).toBeVisible();
-    await dialogo.getByLabel('Día preferido', { exact: true }).fill(fechaEn(3));
+    await elegirDiaCita(dialogo, fechaEn(3));
     await dialogo.getByLabel('Mensaje', { exact: true }).fill(mensajeCita);
     await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
     await expect.poll(() => ruta(page)).toMatch(/^\/citas\/.+/);
