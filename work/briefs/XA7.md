@@ -15,6 +15,7 @@
 - `FASES.md`: fase 3 con psicólogos con cuenta propia (registro «Soy psicólogo», aprobación en Aprobaciones, panel `/psico`), vitrina abierta y acciones solo con suscripción vigente (cualquier plan pagado); fase 2 con citas con el nutricionista asignado.
 - Citas: el paciente pide (día, franja, modalidad, mensaje); el profesional aprueba con hora y mensaje o rechaza con mensaje; chat por cita (no es tiempo real: se actualiza al abrir, al volver a la pestaña o con «Actualizar»); avisos; «Mis citas»; la administración NO lee los chats.
 - **Aprobación automática:** qué hace, dónde se activa, que es una regla fija (no IA, no bot, no tiempo real).
+- (Corres a la vez que las pantallas: documenta el plan, no el código.)
 - `docs/entrega/CUENTAS-DE-PRUEBA.md`: la cuenta `psicologo@activagye.test` de la base LOCAL (lee la contraseña de `supabase/seed.sql`).
 - Manual corto para la administración: aprobar psicólogos.
 - NUNCA pongas correos reales.
@@ -22,4 +23,4 @@
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y las revisiones RA1 ‖ RA2.`
+**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XA6 ‖ XA10).`

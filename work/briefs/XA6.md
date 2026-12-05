@@ -1,4 +1,4 @@
-# XA6 — IMPLEMENTADOR (haiku) — e2e: citas y chat
+# XA6 — IMPLEMENTADOR (haiku) — e2e: vitrina, cita, chat y aprobación automática
 **Reporte:** `work/out/XA6/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
 **Commits:** empiezan con `XA6: `.
 **Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
@@ -9,13 +9,13 @@
 **Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
 **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos (solo estos):** nuevo `e2e/citas-chat.spec.ts`; y los e2e existentes que esperen el WhatsApp de la tarjeta del psicólogo o el título «Nutricionistas por aprobar» (cambio mínimo al estado nuevo, sin debilitar). **No hagas `db reset`** ni `supabase test db` (otros usan la base). (la cadena ya aplicó la migración 29).
-**Lee:** la sección «e2e (XA6)» del plan (manda); `supabase/seed.sql` (cuentas `usuario@`, `nutri@`, `psicologo@`, `admin@activagye.test`) y `docs/entrega/CUENTAS-DE-PRUEBA.md`; `e2e/helpers.ts` (`fijarFases`, `conCandadoDeFases`, `ingresar`, `registrar`); `e2e/pagos.spec.ts` y `e2e/aprobaciones.spec.ts` (cómo un paciente queda suscrito y con nutricionista asignado).
+**Archivos que son tuyos (solo estos):** nuevo `e2e/citas-chat.spec.ts`; y los e2e existentes que esperen el WhatsApp de la tarjeta del psicólogo o el título «Nutricionistas por aprobar» (cambio mínimo al estado nuevo, sin debilitar). NADA de `e2e/citas-registro.spec.ts` (XA10). **No hagas `db reset`** ni `supabase test db` (otros usan la base). (la cadena ya aplicó la migración 29).
+**Lee:** la sección «e2e (XA6)» del plan (manda); `supabase/seed.sql` (cuentas `usuario@`, `nutri@`, `psicologo@`, `admin@activagye.test`) y `docs/entrega/CUENTAS-DE-PRUEBA.md`; `e2e/helpers.ts` (`fijarFases`, `conCandadoDeFases`, `ingresar`, `registrar`); `e2e/pagos.spec.ts` y `e2e/aprobaciones.spec.ts` (cómo un paciente queda suscrito).
 
 ## Qué construir
-Los pasos 1–7 de la sección «e2e (XA6)», incluido el **3b de aprobación automática** (actívala, pide la cita, «Aprobada» al instante con «Respuesta automática», y desactívala al final). Usa el candado de fases y deja las fases como estaban. Nada de `waitForTimeout` largos: espera por texto o rol. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
+Los pasos **1, 2, 3 y 3b** de la sección «e2e (XA6)» (el 3b: el psicólogo activa la aprobación automática, el paciente pide otra cita y la ve «Aprobada» al instante con «Respuesta automática»; al final se desactiva). Otro agente (XA10) hace los pasos 4–7 a la vez: usa pacientes registrados en TU spec (correos únicos) para no chocar. Candado de fases; deja las fases como estaban. Nada de `waitForTimeout` largos: espera por texto o rol. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
 
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y las revisiones RA1 ‖ RA2.`
+**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y las revisiones RA1 ‖ RA2 ‖ RA4.`

@@ -30,4 +30,4 @@
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena une y lanza R2 (XA3 ‖ XA4 ‖ XA5).`
+**Última línea del reporte:** `NEXT: la cadena une y lanza R2 (XA3 ‖ XA4 ‖ XA9 ‖ XA5 ‖ XA7).`

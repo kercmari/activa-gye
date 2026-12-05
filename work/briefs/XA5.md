@@ -9,7 +9,7 @@
 **Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
 **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos (solo estos):** `src/pages/RegistroPage.tsx` y su test; `src/pages/PerfilEditarPage.tsx` y su test; `src/pages/admin/AdminAprobacionesPage.tsx` y su test; componentes nuevos en `src/components/profile/` o `src/components/admin/` que solo uses tú (p. ej. `CamposProfesional.tsx`, `FilaProfesionalPendiente.tsx`) y sus tests. NADA de `src/App.tsx`, `src/components/layout/**`, `src/pages/citas/**`, `src/pages/psico/**`, `src/components/citas/**` (XA4), `src/components/psicologia/**`, `src/components/panel/**` (XA3), `src/data/**`, `src/auth/**`, `supabase/**`. **No hagas `db reset`** ni `supabase test db` (otros usan la base).
+**Archivos que son tuyos (solo estos):** `src/pages/RegistroPage.tsx` y su test; `src/pages/PerfilEditarPage.tsx` y su test; `src/pages/admin/AdminAprobacionesPage.tsx` y su test; componentes nuevos en `src/components/profile/` o `src/components/admin/` que solo uses tú (p. ej. `CamposProfesional.tsx`, `FilaProfesionalPendiente.tsx`) y sus tests. NADA de `src/App.tsx`, `src/components/layout/**`, `src/pages/citas/**`, `src/pages/psico/**`, `src/pages/nutri/**`, `src/components/citas/**` (XA4, XA9), `src/components/psicologia/**`, `src/components/panel/**` (XA3), `src/data/**`, `src/auth/**`, `supabase/**`. **No hagas `db reset`** ni `supabase test db` (otros usan la base).
 **Lee:** el plan, sección **1 (manda, con sus textos EXACTOS)** y 7 (repo y registro); `src/pages/RegistroPage.tsx` (opción «Soy nutricionista» de hoy y `?tipo=`); `src/pages/admin/AdminAprobacionesPage.tsx`.
 
 ## Qué construir
@@ -21,4 +21,4 @@
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XA6 ‖ XA7).`
+**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XA6 ‖ XA10).`
