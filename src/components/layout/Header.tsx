@@ -7,6 +7,7 @@ import { repo, type Session } from '../../data';
 import { LinkButton } from '../ui/Button';
 import Avatar from '../profile/Avatar';
 import NotificationBell from '../NotificationBell';
+import { useCitasPendientes } from '../citas/useCitasPendientes';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
@@ -20,12 +21,29 @@ function canSeePanel(session: Session | null): boolean {
   return role === 'nutricionista' || role === 'admin';
 }
 
+/** Número de solicitudes pendientes junto al enlace de citas. */
+function Contador({ n, etiqueta }: { n: number; etiqueta: string }) {
+  if (n <= 0) return null;
+  return (
+    <span aria-label={`${n} ${etiqueta}`} className="ml-auto rounded-full bg-brand-orange px-2 py-0.5 text-xs font-extrabold text-white">
+      {n}
+    </span>
+  );
+}
+
 /** Enlaces de la cuenta con sesión (se usan en el menú de escritorio y en el móvil). */
-function AccountLinks({ session, phase2, onSignOut, onNavigate }: { session: Session; phase2: boolean; onSignOut: () => void; onNavigate?: () => void }) {
+function AccountLinks({ session, phase2, phase3, pendientes, onSignOut, onNavigate }: { session: Session; phase2: boolean; phase3: boolean; pendientes: number; onSignOut: () => void; onNavigate?: () => void }) {
   const itemClass = 'block rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-100';
+  const esPsicologo = session.profile.role === 'psicologo';
   return (
     <>
       <Link to="/perfil" className={itemClass} onClick={onNavigate}>Mi perfil</Link>
+      {esPsicologo && phase3 ? (
+        <Link to="/psico" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
+          Mis citas
+          <Contador n={pendientes} etiqueta="solicitudes pendientes" />
+        </Link>
+      ) : null}
       {session.profile.role === 'usuario' ? (
         <Link to="/mi-plan" className={itemClass} onClick={onNavigate}>Mi plan</Link>
       ) : null}
@@ -37,6 +55,12 @@ function AccountLinks({ session, phase2, onSignOut, onNavigate }: { session: Ses
       ) : null}
       {phase2 && canSeePanel(session) ? (
         <Link to="/nutri" className={itemClass} onClick={onNavigate}>Panel nutricionista</Link>
+      ) : null}
+      {phase2 && canSeePanel(session) ? (
+        <Link to="/nutri/citas" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
+          Citas
+          <Contador n={pendientes} etiqueta="solicitudes pendientes" />
+        </Link>
       ) : null}
       {session.profile.role === 'admin' ? (
         <Link to="/admin" className={itemClass} onClick={onNavigate}>Administración</Link>
@@ -52,8 +76,15 @@ function AccountLinks({ session, phase2, onSignOut, onNavigate }: { session: Ses
 export function Header() {
   const { session, refresh } = useAuth();
   const phase2 = usePhase(2);
+  const phase3 = usePhase(3);
   const navigate = useNavigate();
   const location = useLocation();
+  const role = session?.profile.role;
+  // Contador de solicitudes: solo el psicólogo (fase 3) y el nutricionista (fase 2) tienen citas.
+  const pendientes = useCitasPendientes(
+    Boolean(session) && ((role === 'psicologo' && phase3) || (role === 'nutricionista' && phase2)),
+    location.pathname,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -145,7 +176,7 @@ export function Header() {
                 hidden={!accountOpen}
                 className="absolute right-0 mt-2 w-60 rounded-2xl bg-white p-2 text-navy-900 shadow-xl"
               >
-                <AccountLinks session={session} phase2={phase2} onSignOut={signOut} />
+                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} onSignOut={signOut} />
               </div>
             </div>
           ) : (
@@ -190,7 +221,7 @@ export function Header() {
           <div className="mt-4 border-t border-white/10 pt-4">
             {session ? (
               <div className="rounded-2xl bg-white p-2 text-navy-900">
-                <AccountLinks session={session} phase2={phase2} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
+                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
               </div>
             ) : (
               <Link to="/ingresar" className="flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-white hover:bg-white/10">

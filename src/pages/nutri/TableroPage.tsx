@@ -93,6 +93,7 @@ function TableroContent({ isAdmin }: { isAdmin: boolean }) {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <LinkButton to="/nutri/pacientes" variant="secondary" size="md">Ver mis pacientes</LinkButton>
+        <LinkButton to="/nutri/citas" variant="secondary" size="md">Citas</LinkButton>
       </div>
     </div>
   );

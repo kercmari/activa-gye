@@ -90,8 +90,9 @@ export function AppRoutes() {
           <Route path="mi-panel/reporte" element={<ReportePage />} />
           <Route path="notificaciones" element={<NotificacionesPage />} />
           <Route path="citas/:id" element={<CitaPage />} />
-          {/* Ronda 21: XA9 pone aquí la guarda del rol psicólogo y la fase 3. */}
-          <Route path="psico" element={<PsicoPage />} />
+          <Route element={<RequireRole roles={['psicologo']} />}>
+            <Route path="psico" element={<PsicoPage />} />
+          </Route>
           <Route path="mi-plan" element={<PlanShell />}>
             <Route index element={<Navigate to="hoy" replace />} />
             <Route path="hoy" element={<HoyPage />} />

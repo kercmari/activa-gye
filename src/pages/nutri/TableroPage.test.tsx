@@ -60,6 +60,12 @@ describe('TableroPage', () => {
     expect(screen.getByRole('link', { name: 'Mejorar plan' })).toHaveAttribute('href', '/nutri/suscripcion');
   });
 
+  it('tiene un enlace «Citas» hacia /nutri/citas', async () => {
+    vi.mocked(repo.getNutriDashboard).mockResolvedValue(dashboard());
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/nutri/citas');
+  });
+
   it('muestra «sin límite» cuando daily_record_limit es null', async () => {
     vi.mocked(repo.getNutriDashboard).mockResolvedValue(
       dashboard({ limits: { plan_name: 'Profesional', patient_quota: 50, daily_record_limit: null, patients_used: 2, records_today: 7 } }),
