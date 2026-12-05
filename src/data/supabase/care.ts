@@ -21,6 +21,7 @@ import { AppError } from '../types';
 import { downscaleToDataUrl } from '../../lib/image';
 import { supabase } from './client';
 import { toAppError, unwrap } from './errors';
+import { appointmentsPart } from './appointments';
 
 const BUCKET = 'body-photos';
 const SIGNED_URL_SECONDS = 600;
@@ -390,6 +391,7 @@ async function markAllNotificationsRead(): Promise<void> {
 /* ------------------------------------------------------------------ parte del repo */
 
 export const carePart: Partial<Repo> = {
+  ...appointmentsPart,
   getMyIntake,
   saveMyIntake,
   getIntakePhotoUrl,

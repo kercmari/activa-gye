@@ -15,6 +15,9 @@ interface SeedAccount {
   goal: Profile['goal'];
   /** Solo la dueña (admin con fases) cambia las fases. */
   manages_phases?: boolean;
+  /** Psicólogo aprobado: especialidad y años (la vitrina los muestra). */
+  specialty?: string;
+  years_experience?: number;
 }
 
 const SEED_ACCOUNTS: SeedAccount[] = [
@@ -23,6 +26,8 @@ const SEED_ACCOUNTS: SeedAccount[] = [
   { id: 'seed-admin2', email: 'admin2@activagye.test', password: 'ActivaAdmin2026!', full_name: 'Administración VITGO (sin fases)', role: 'admin', birth_date: null, goal: null, manages_phases: false },
   { id: 'seed-nutri', email: 'nutri@activagye.test', password: 'ActivaNutri2026!', full_name: 'Nutricionista de prueba', role: 'nutricionista', birth_date: null, goal: null },
   { id: 'seed-usuario', email: 'usuario@activagye.test', password: 'ActivaUser2026!', full_name: 'Usuario de prueba', role: 'usuario', birth_date: '2000-05-10', goal: 'bajar_peso' },
+  // Psicólogo aprobado (demo de la vitrina con fase 3). Se aprueba como cualquier otro: role «psicologo».
+  { id: 'seed-psico', email: 'psicologo@activagye.test', password: 'ActivaPsico2026!', full_name: 'Psicólogo de prueba', role: 'psicologo', birth_date: null, goal: null, specialty: 'Ansiedad y estrés', years_experience: 5 },
   // Nutricionista sin cupo: sus 3 pacientes (plan gratis) la llenan; no aparece al elegir nutricionista.
   { id: 'seed-nutri-lleno', email: 'nutri-lleno@activagye.test', password: 'ActivaNutri2026!', full_name: 'Nutricionista sin cupo', role: 'nutricionista', birth_date: null, goal: null },
 ];
@@ -82,6 +87,9 @@ export async function ensureSeedUsers(): Promise<void> {
         created_at: created,
         updated_at: created,
         manages_phases: s.manages_phases ?? false,
+        ...(s.role === 'psicologo'
+          ? { requested_role: 'psicologo' as const, nutri_status: 'aprobado' as const, specialty: s.specialty ?? null, years_experience: s.years_experience ?? null, bio: null }
+          : {}),
       },
     });
   }
