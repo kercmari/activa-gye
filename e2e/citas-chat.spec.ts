@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { conCandadoDeFases, expectVolver, fijarFases, ingresar, registrar, ruta, salir, suscribirPaciente } from './helpers';
+import { conCandadoDeFases, expectVolver, fijarFases, ingresar, registrar, ruta, salir, suscribirPaciente, elegirDiaCita } from './helpers';
 
 // Citas con el psicólogo y su chat (fase 3), en la base local:
 // 1. visitante: la vitrina muestra al psicólogo de prueba con candado y sin WhatsApp;
@@ -65,7 +65,7 @@ async function pedirCita(page: Page, dias: number, mensaje: string): Promise<str
   await tarjeta.getByRole('button', { name: 'Agendar cita', exact: true }).click();
   const dialogo = page.getByRole('dialog', { name: `Pedir cita con ${NOMBRE_PSICOLOGO}` });
   await expect(dialogo).toBeVisible();
-  await dialogo.getByLabel('Día preferido', { exact: true }).fill(fechaEcuador(dias));
+  await elegirDiaCita(dialogo, fechaEcuador(dias));
   await dialogo.getByLabel('Mensaje', { exact: true }).fill(mensaje);
   await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
   await expect.poll(() => ruta(page)).toMatch(/^\/citas\/.+/);

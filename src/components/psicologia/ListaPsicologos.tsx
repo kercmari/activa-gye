@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { repo } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
-import { PSICOLOGOS_DEMO } from '../../data/psicologos';
 import { useAsync } from '../profile/useAsync';
 import { ErrorState, Loading } from '../ui/States';
 import AgendarCita from './AgendarCita';
 import PsicologoCard from './PsicologoCard';
-import { vistaDemo, vistaReal, type VistaPsicologo } from './vistas';
+import { vistaReal, type VistaPsicologo } from './vistas';
 import type { Acceso } from './acceso';
 
 interface Props {
@@ -14,8 +13,8 @@ interface Props {
 }
 
 /**
- * Vitrina de psicólogos aprobados. Si no hay ninguno, muestra los 6 perfiles de demostración
- * (nunca agendan). Carga, vacío y error con «Reintentar».
+ * Vitrina de psicólogos aprobados (solo los disponibles de verdad; sin perfiles de demostración).
+ * Cada uno con «Pedir cita» → calendario y mensaje. Carga, vacío y error con «Reintentar».
  */
 export default function ListaPsicologos({ acceso }: Props) {
   const { session } = useAuth();
@@ -27,23 +26,25 @@ export default function ListaPsicologos({ acceso }: Props) {
   if (lista.status === 'loading') return <Loading text="Cargando psicólogos…" />;
   if (lista.status === 'error') return <ErrorState message={lista.message} onRetry={lista.reload} />;
 
-  const demo = lista.data.length === 0;
-  const vistas = demo ? PSICOLOGOS_DEMO.map(vistaDemo) : lista.data.map(vistaReal);
+  if (lista.data.length === 0) {
+    return (
+      <section aria-label="Pronto disponible" className="rounded-[1.75rem] bg-white p-6 text-center shadow-xl shadow-navy-900/5">
+        <p className="font-extrabold text-navy-900">Pronto disponible</p>
+        <p className="mt-2 text-slate-600">Aún no hay psicólogos disponibles para pedir una cita.</p>
+      </section>
+    );
+  }
+  const vistas = lista.data.map(vistaReal);
 
   return (
     <>
-      {demo ? (
-        <p className="mb-6">
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Perfiles de demostración</span>
-        </p>
-      ) : null}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {vistas.map((vista) => (
           <PsicologoCard
             key={vista.id}
             vista={vista}
             acceso={acceso}
-            preferido={!vista.demo && vista.id === preferido}
+            preferido={vista.id === preferido}
             onAgendar={() => setAgendar(vista)}
           />
         ))}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectVolver, fijarFases, ingresar, registrar, ruta, salir } from './helpers';
+import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectVolver, fijarFases, ingresar, registrar, ruta, salir, elegirDiaCita } from './helpers';
 
 // Planes por consultas (fases 2 y 3), en la base local:
 // 1. los planes muestran sus beneficios y el flujo tiene 2 pasos, sin «Elige tu nutricionista»;
@@ -42,7 +42,7 @@ async function pedirCita(page: Page, dias: number, mensaje: string): Promise<str
   await tarjeta.getByRole('button', { name: 'Agendar cita', exact: true }).click();
   const dialogo = page.getByRole('dialog', { name: `Pedir cita con ${NOMBRE_PSICOLOGO}` });
   await expect(dialogo).toBeVisible();
-  await dialogo.getByLabel('Día preferido', { exact: true }).fill(fechaEcuador(dias));
+  await elegirDiaCita(dialogo, fechaEcuador(dias));
   await dialogo.getByLabel('Mensaje', { exact: true }).fill(mensaje);
   await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
   await expect.poll(() => ruta(page)).toMatch(/^\/citas\/.+/);

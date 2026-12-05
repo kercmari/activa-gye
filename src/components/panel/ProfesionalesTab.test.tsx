@@ -152,15 +152,14 @@ describe('ProfesionalesTab', () => {
     expect(screen.queryByRole('article', { name: 'Valeria Mendoza' })).not.toBeInTheDocument();
   });
 
-  it('con la fase 3 encendida y suscripción: «Elige tu psicólogo» con las tarjetas', async () => {
+  it('con la fase 3 encendida y suscripción: «Elige tu psicólogo» (sin cuentas: «Pronto disponible»)', async () => {
     fases.fase3 = true;
     renderTab();
 
     expect(await screen.findByRole('heading', { name: 'Elige tu psicólogo' })).toBeInTheDocument();
-    expect(await screen.findByRole('article', { name: 'Valeria Mendoza' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Javier Loor' })).toBeInTheDocument();
-    expect(screen.getByText('Perfiles de demostración')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Pronto disponible' })).toHaveLength(6);
+    // Sin psicólogos con cuenta: «Pronto disponible», sin perfiles inventados.
+    expect(await screen.findByText('Aún no hay psicólogos disponibles para pedir una cita.')).toBeInTheDocument();
+    expect(screen.queryByText('Perfiles de demostración')).not.toBeInTheDocument();
   });
 
   it('con la fase 3 encendida y sin suscripción: franja de psicólogos con «Suscribirme»', async () => {

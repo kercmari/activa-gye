@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -330,4 +330,14 @@ export async function pedirNutricionistaDePrueba(page: Page, mensaje: string): P
   await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
   await expect.poll(() => ruta(page)).toMatch(/^\/solicitudes\/.+/);
   return ruta(page);
+}
+
+/** Elige un día en el calendario del diálogo «Pedir cita» (pasa de mes si hace falta). `iso` = 'AAAA-MM-DD'. */
+export async function elegirDiaCita(dialogo: Locator, iso: string) {
+  const dia = dialogo.locator(`button[data-date="${iso}"]`);
+  for (let i = 0; i < 3 && (await dia.count()) === 0; i++) {
+    await dialogo.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
+  }
+  await dia.click();
+  await expect(dialogo.getByText(/^Elegiste: /)).toBeVisible();
 }

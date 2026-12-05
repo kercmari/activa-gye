@@ -4,7 +4,8 @@ import { AppError, repo, type CitaFranja, type CitaModo, type CitaTipo } from '.
 import { addDays } from '../../lib/dates';
 import { todayGuayaquil } from '../plan/fechasPlan';
 import { Button, buttonClasses } from '../ui/Button';
-import { SelectField, TextArea, TextField } from '../ui/Field';
+import { SelectField, TextArea } from '../ui/Field';
+import CalendarioCita from './CalendarioCita';
 import { ErrorState, errorMessage } from '../ui/States';
 import { useAsync } from '../profile/useAsync';
 
@@ -46,7 +47,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
   // Foco dentro del diálogo al abrir y de vuelta al botón que lo abrió al cerrar.
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLElement>('input')?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('button[data-date]:not([disabled])')?.focus();
     return () => previo?.focus?.();
   }, []);
 
@@ -95,7 +96,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy-950/60 p-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/60 p-4 sm:items-center">
       <div
         ref={dialogRef}
         role="dialog"
@@ -120,13 +121,11 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
               <Link to="/mi-panel?tab=pagos" onClick={onDone} className="text-sm font-bold text-brand-blue underline">Ver planes</Link>
             </div>
           ) : null}
-          <TextField
-            label="Día preferido"
-            type="date"
+          <CalendarioCita
+            value={fecha}
             min={minFecha}
             max={maxFecha}
-            value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
+            onChange={setFecha}
             error={errores.fecha}
             disabled={enviando}
           />

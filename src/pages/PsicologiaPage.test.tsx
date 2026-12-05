@@ -51,12 +51,12 @@ describe('PsicologiaPage (/psicologia)', () => {
     expect(screen.queryByRole('heading', { name: 'Empieza hoy' })).not.toBeInTheDocument();
   });
 
-  it('el listado siempre está visible con 6 tarjetas de demostración que no agendan', async () => {
+  it('sin psicólogos con cuenta no inventa perfiles: dice «Pronto disponible»', async () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Psicólogos disponibles' })).toBeInTheDocument();
-    expect(await screen.findByText('Perfiles de demostración')).toBeInTheDocument();
-    expect(await screen.findAllByRole('article')).toHaveLength(6);
-    expect(screen.getAllByRole('button', { name: 'Pronto disponible' })).toHaveLength(6);
+    expect(await screen.findByText('Aún no hay psicólogos disponibles para pedir una cita.')).toBeInTheDocument();
+    expect(screen.queryByText('Perfiles de demostración')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
     expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
   });
 
