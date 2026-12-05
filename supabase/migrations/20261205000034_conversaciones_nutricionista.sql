@@ -1,4 +1,4 @@
--- Conversaciones del nutricionista con sus pacientes (solicitudes dirigidas a él, abiertas o aceptadas),
+-- Conversaciones del nutricionista con sus pacientes aceptados (las abiertas ya están en «Solicitudes para ti»),
 -- con el último mensaje. Antes solo veía las abiertas: las aceptadas y sus mensajes no aparecían en ninguna lista.
 -- Misma forma que admin_list_care_requests. Otro rol o fase 2 apagada: [].
 create or replace function public.list_my_care_conversations() returns json
@@ -22,7 +22,7 @@ begin
       left join lateral (select m.body, m.created_at from public.care_request_messages m
                           where m.care_request_id = c.id
                           order by m.created_at desc, m.id desc limit 1) lm on true
-     where c.nutritionist_id = v_uid and c.status in ('abierta', 'aceptada')
+     where c.nutritionist_id = v_uid and c.status = 'aceptada'
   );
 end $$;
 revoke all on function public.list_my_care_conversations() from public, anon;

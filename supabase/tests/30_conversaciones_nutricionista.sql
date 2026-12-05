@@ -1,4 +1,4 @@
--- Pruebas de la migración 34: el nutricionista ve sus conversaciones (abiertas y aceptadas), no las de otros.
+-- Pruebas de la migración 34: el nutricionista ve las conversaciones con sus pacientes aceptados, no las de otros.
 begin;
 select plan(7);
 
@@ -28,7 +28,7 @@ insert into public.care_request_messages (care_request_id, sender_id, body) valu
   ('00000000-0000-0000-0000-0000000030a1', '00000000-0000-0000-0000-000000003011', 'Para el lunes: quiero una cena ligera');
 
 select pg_temp.as_user('00000000-0000-0000-0000-000000003021');
-select is(json_array_length(public.list_my_care_conversations()), 2, 'la nutricionista ve sus 2 conversaciones (aceptada y abierta)');
+select is(json_array_length(public.list_my_care_conversations()), 1, 'la nutricionista ve su paciente aceptado (la abierta va en «Solicitudes para ti»)');
 select is((select e->>'last_message' from json_array_elements(public.list_my_care_conversations()) e
             where e->>'id' = '00000000-0000-0000-0000-0000000030a1'),
   'Para el lunes: quiero una cena ligera', 'trae el último mensaje del paciente');

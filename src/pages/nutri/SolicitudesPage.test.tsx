@@ -123,6 +123,6 @@ describe('SolicitudesPage', () => {
 
   it('sin conversaciones explica dónde aparecerán', async () => {
     renderPage();
-    expect(await screen.findByText('Cuando un paciente te escriba o lo aceptes, su conversación aparece aquí.')).toBeInTheDocument();
+    expect(await screen.findByText('Cuando aceptes a un paciente, su conversación aparece aquí.')).toBeInTheDocument();
   });
 });

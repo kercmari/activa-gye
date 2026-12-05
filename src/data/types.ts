@@ -969,7 +969,7 @@ export interface Repo {
   respondCareRequest(id: string, accept: boolean, message: string): Promise<void>;
   listMyThreads(): Promise<MyThread[]>;
   adminListCareRequests(): Promise<AdminCareRequestRow[]>;
-  /** Nutricionista: sus conversaciones con pacientes (abiertas y aceptadas), con el último mensaje. Otro rol: []. */
+  /** Nutricionista: sus conversaciones con pacientes aceptados, con el último mensaje. Otro rol: []. */
   listMyCareConversations(): Promise<AdminCareRequestRow[]>;
   /** Citas pendientes donde soy el profesional (para el contador del menú). */
   pendingAppointmentsCount(): Promise<number>;

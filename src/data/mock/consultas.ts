@@ -291,7 +291,7 @@ async function listMyCareConversations(): Promise<AdminCareRequestRow[]> {
   await wait();
   const me = requireMe();
   if (me.profile.role !== 'nutricionista' || !fase2Activa()) return [];
-  return filasDeHilos((c) => c.nutritionist_id === me.profile.id);
+  return filasDeHilos((c) => c.nutritionist_id === me.profile.id && c.status === 'aceptada');
 }
 
 function filasDeHilos(incluir: (c: ReturnType<typeof cares>[number]) => boolean): AdminCareRequestRow[] {
