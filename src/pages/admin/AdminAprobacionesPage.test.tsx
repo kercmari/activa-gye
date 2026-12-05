@@ -105,7 +105,7 @@ describe('AdminAprobacionesPage', () => {
     expect(within(subs).getByText('Ana Pérez')).toBeInTheDocument();
     expect(within(subs).getByText('Esperando pago')).toBeInTheDocument();
 
-    const nutris = screen.getByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = screen.getByRole('region', { name: 'Profesionales por aprobar' });
     expect(within(nutris).getByText('Diego Ruiz')).toBeInTheDocument();
     expect(within(nutris).getByText('diego@correo.test')).toBeInTheDocument();
   });
@@ -139,7 +139,7 @@ describe('AdminAprobacionesPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const nutris = await screen.findByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
     await user.click(within(nutris).getByRole('button', { name: 'Aprobar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, aprobar' }));
 
@@ -151,7 +151,7 @@ describe('AdminAprobacionesPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const nutris = await screen.findByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
     await user.click(within(nutris).getByRole('button', { name: 'Rechazar' }));
     await user.click(screen.getByRole('button', { name: 'Sí, rechazar' }));
 
@@ -166,7 +166,7 @@ describe('AdminAprobacionesPage', () => {
 
     const subs = await screen.findByRole('region', { name: 'Suscripciones por aprobar' });
     expect(within(subs).getByText('No hay nada por aprobar')).toBeInTheDocument();
-    const nutris = screen.getByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = screen.getByRole('region', { name: 'Profesionales por aprobar' });
     expect(within(nutris).getByText('No hay nada por aprobar')).toBeInTheDocument();
   });
 
@@ -175,7 +175,7 @@ describe('AdminAprobacionesPage', () => {
     h.repo.adminPendingNutritionists.mockRejectedValueOnce(appError('No pudimos cargar a los nutricionistas.'));
     renderPage();
 
-    const nutris = await screen.findByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
     expect(await within(nutris).findByText('No pudimos cargar a los nutricionistas.')).toBeInTheDocument();
 
     const antes = h.repo.adminPendingNutritionists.mock.calls.length;
@@ -198,7 +198,7 @@ describe('AdminAprobacionesPage', () => {
     h.repo.adminReviewNutri.mockRejectedValueOnce(appError('No se pudo guardar la revisión.'));
     renderPage();
 
-    const nutris = await screen.findByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
     await user.click(within(nutris).getByRole('button', { name: 'Aprobar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, aprobar' }));
 
@@ -210,7 +210,7 @@ describe('AdminAprobacionesPage', () => {
     h.repo.adminPendingNutritionists.mockResolvedValue([NUTRI, SEGUNDO_NUTRI]);
     renderPage();
 
-    const nutris = await screen.findByRole('region', { name: 'Nutricionistas por aprobar' });
+    const nutris = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
     expect(within(nutris).getByText('Lucía Mora')).toBeInTheDocument();
     expect(within(nutris).getAllByRole('button', { name: 'Aprobar' })).toHaveLength(2);
   });
@@ -222,5 +222,35 @@ describe('AdminAprobacionesPage', () => {
     const subs = await screen.findByRole('region', { name: 'Suscripciones por aprobar' });
     expect(within(subs).getByText('Marta Vera')).toBeInTheDocument();
     expect(within(subs).getAllByRole('button', { name: 'Aprobar' })).toHaveLength(2);
+  });
+
+  it('muestra el rol pedido y la especialidad de cada profesional', async () => {
+    h.repo.adminPendingNutritionists.mockResolvedValue([
+      { ...NUTRI, requested_role: 'nutricionista', specialty: null },
+      { id: 'p-1', full_name: 'Paz Solís', email: 'paz@correo.test', created_at: '2026-11-27T10:00:00Z', requested_role: 'psicologo', specialty: 'Psicología infantil' },
+    ]);
+    renderPage();
+
+    const profs = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
+    expect(within(profs).getByText('Nutricionista')).toBeInTheDocument();
+    expect(within(profs).getByText('Psicólogo · Psicología infantil')).toBeInTheDocument();
+  });
+
+  it('aprobar un psicólogo pide confirmación con su rol y avisa «ya es psicólogo»', async () => {
+    h.repo.adminPendingNutritionists.mockResolvedValue([
+      { id: 'p-1', full_name: 'Paz Solís', email: 'paz@correo.test', created_at: '2026-11-27T10:00:00Z', requested_role: 'psicologo', specialty: 'Psicología infantil' },
+    ]);
+    h.repo.adminReviewNutri.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderPage();
+
+    const profs = await screen.findByRole('region', { name: 'Profesionales por aprobar' });
+    await user.click(within(profs).getByRole('button', { name: 'Aprobar' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('¿Aprobar como psicólogo?')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, aprobar' }));
+
+    expect(h.repo.adminReviewNutri).toHaveBeenCalledWith('p-1', true);
+    expect(await screen.findByRole('status')).toHaveTextContent('paz@correo.test ya es psicólogo.');
   });
 });

@@ -23,14 +23,18 @@ interface Values {
   confirm: string;
   birth: string;
   terms: boolean;
+  /** Solo psicólogo. */
+  specialty: string;
+  years: string;
 }
 type Errors = Partial<Record<keyof Values | 'photo', string>>;
 
-const EMPTY: Values = { name: '', email: '', password: '', confirm: '', birth: '', terms: false };
+const EMPTY: Values = { name: '', email: '', password: '', confirm: '', birth: '', terms: false, specialty: '', years: '' };
 
-const TIPOS: { value: AccountType; titulo: string; texto: string }[] = [
+const TIPOS: { value: AccountType; titulo: string; texto: string; fase3?: boolean }[] = [
   { value: 'paciente', titulo: 'Soy paciente', texto: 'Quiero seguimiento nutricional y mi plan de comidas.' },
   { value: 'nutricionista', titulo: 'Soy nutricionista', texto: 'Quiero acompañar a pacientes. Revisamos tu cuenta antes de activarla.' },
+  { value: 'psicologo', titulo: 'Soy psicólogo', texto: 'Quiero acompañar a pacientes. Revisamos tu cuenta antes de activarla.', fase3: true },
 ];
 
 /** Indicador simple de fuerza: 0 a 4 según longitud, mayúsculas y minúsculas, números y símbolos. */
@@ -44,7 +48,7 @@ function passwordStrength(pw: string): number {
   return checks.filter(Boolean).length;
 }
 
-function validateRegistro(v: Values, foto: File | null): Errors {
+function validateRegistro(v: Values, foto: File | null, psicologo: boolean): Errors {
   const errors: Errors = {};
   if (!foto) errors.photo = 'Agrega una foto tuya.';
   if (v.name.trim().length < 2) errors.name = 'Escribe tu nombre completo (mínimo 2 letras).';
@@ -58,6 +62,14 @@ function validateRegistro(v: Values, foto: File | null): Errors {
   } else if (ageFrom(v.birth) < 16) {
     errors.birth = 'Debes tener al menos 16 años para registrarte.';
   }
+  if (psicologo) {
+    const esp = v.specialty.trim();
+    if (esp.length < 3 || esp.length > 80) errors.specialty = 'Escribe tu especialidad (de 3 a 80 letras).';
+    const anos = Number(v.years);
+    if (v.years.trim() === '' || !Number.isInteger(anos) || anos < 0 || anos > 60) {
+      errors.years = 'Escribe tus años de experiencia (de 0 a 60).';
+    }
+  }
   if (!v.terms) errors.terms = 'Debes aceptar los términos y la política de privacidad para continuar.';
   return errors;
 }
@@ -67,10 +79,16 @@ export default function RegistroPage() {
   const { settings } = useSettings();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [tipo, setTipo] = useState<AccountType>(params.get('tipo') === 'nutricionista' ? 'nutricionista' : 'paciente');
+  const tipoInicial: AccountType = params.get('tipo') === 'nutricionista' ? 'nutricionista' : params.get('tipo') === 'psicologo' ? 'psicologo' : 'paciente';
+  const [tipoElegido, setTipo] = useState<AccountType>(tipoInicial);
+  // Con la fase 3 apagada no existe la opción de psicólogo, aunque la URL la pida.
+  const tipo: AccountType = tipoElegido === 'psicologo' && !settings.phase3 ? 'paciente' : tipoElegido;
   const esNutricionista = tipo === 'nutricionista';
-  // El cupo de pacientes solo frena a pacientes: una solicitud de nutricionista siempre se puede enviar.
-  const sinCupo = !esNutricionista && !settings.phase3 && settings.patients_count >= settings.patient_limit;
+  const esPsicologo = tipo === 'psicologo';
+  const esProfesional = esNutricionista || esPsicologo;
+  const opcionesTipo = TIPOS.filter((t) => !t.fase3 || settings.phase3);
+  // El cupo de pacientes solo frena a pacientes: una solicitud de profesional siempre se puede enviar.
+  const sinCupo = !esProfesional && !settings.phase3 && settings.patients_count >= settings.patient_limit;
   const cuposLibres = Math.max(0, settings.patient_limit - settings.patients_count);
   const [values, setValues] = useState<Values>(EMPTY);
   const [foto, setFoto] = useState<File | null>(null);
@@ -85,7 +103,7 @@ export default function RegistroPage() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateRegistro(values, foto);
+    const found = validateRegistro(values, foto, esPsicologo);
     setErrors(found);
     setServerError(null);
     setYaExiste(false);
@@ -98,11 +116,12 @@ export default function RegistroPage() {
         full_name: values.name.trim(),
         birth_date: values.birth,
         account_type: tipo,
+        ...(esPsicologo ? { specialty: values.specialty.trim(), years_experience: Number(values.years) } : {}),
         photo: foto,
       });
       await refresh();
-      // Nutricionista: queda pendiente de aprobación, así que va a su perfil con el aviso de revisión.
-      navigate(esNutricionista ? '/perfil' : '/mi-panel', { replace: true });
+      // Profesional: queda pendiente de aprobación, así que va a su perfil con el aviso de revisión.
+      navigate(esProfesional ? '/perfil' : '/mi-panel', { replace: true });
     } catch (error) {
       // La cuenta se creó pero falta confirmar el correo: es un aviso de éxito, no un error.
       if (error instanceof AppError && error.code === 'CORREO_SIN_CONFIRMAR') {
@@ -138,7 +157,7 @@ export default function RegistroPage() {
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500">¿Cómo te registras?</legend>
           <div className="grid gap-3 sm:grid-cols-2">
-            {TIPOS.map((t) => {
+            {opcionesTipo.map((t) => {
               const activo = tipo === t.value;
               return (
                 <label
@@ -166,9 +185,11 @@ export default function RegistroPage() {
           </div>
         </fieldset>
 
-        {esNutricionista ? (
+        {esProfesional ? (
           <p role="status" className="rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">
-            Tu cuenta de nutricionista queda en revisión. El equipo la aprueba y te avisamos.
+            {esPsicologo
+              ? 'Tu cuenta de psicólogo queda en revisión. El equipo la aprueba y te avisamos.'
+              : 'Tu cuenta de nutricionista queda en revisión. El equipo la aprueba y te avisamos.'}
           </p>
         ) : null}
         {sinCupo ? (
@@ -176,7 +197,7 @@ export default function RegistroPage() {
             Por ahora no hay cupos para nuevos pacientes.
           </p>
         ) : null}
-        {!esNutricionista && !settings.phase3 && !sinCupo ? (
+        {!esProfesional && !settings.phase3 && !sinCupo ? (
           <p className="text-sm font-semibold text-slate-600">Cupos disponibles: {cuposLibres}</p>
         ) : null}
 
@@ -245,6 +266,27 @@ export default function RegistroPage() {
           error={errors.birth}
           hint="Debes tener al menos 16 años."
         />
+        {esPsicologo ? (
+          <>
+            <TextField
+              label="Especialidad"
+              value={values.specialty}
+              onChange={(e) => set('specialty', e.target.value)}
+              error={errors.specialty}
+              hint="Por ejemplo: psicología clínica, infantil o familiar."
+            />
+            <TextField
+              label="Años de experiencia"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={60}
+              value={values.years}
+              onChange={(e) => set('years', e.target.value)}
+              error={errors.years}
+            />
+          </>
+        ) : null}
 
         <div>
           <div className="flex items-start gap-3">

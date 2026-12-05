@@ -17,6 +17,11 @@ interface RevisionNutri {
   approve: boolean;
 }
 
+/** Rol pedido en la solicitud; las solicitudes viejas (sin rol) son de nutricionista. */
+function rolPedido(nutri: PendingNutritionist): 'Nutricionista' | 'Psicólogo' {
+  return nutri.requested_role === 'psicologo' ? 'Psicólogo' : 'Nutricionista';
+}
+
 /** Admin → Aprobaciones: suscripciones por aprobar y nutricionistas por aprobar, en un solo lugar. */
 export default function AdminAprobacionesPage() {
   const suscripciones = useLoad<AdminSubscriptionsOverview>(() => repo.adminSubscriptionsOverview());
@@ -51,7 +56,7 @@ export default function AdminAprobacionesPage() {
     try {
       await repo.adminReviewNutri(nutri.id, approve);
       setAviso(approve
-        ? `${nutri.email} ya es nutricionista.`
+        ? `${nutri.email} ya es ${rolPedido(nutri).toLowerCase()}.`
         : `Solicitud de ${nutri.email} rechazada. Sigue como paciente.`);
       setRevision(null);
       nutris.retry();
@@ -97,10 +102,10 @@ export default function AdminAprobacionesPage() {
           ) : null}
         </section>
 
-        <section aria-labelledby="nutris-por-aprobar" className="min-w-0">
-          <h2 id="nutris-por-aprobar" className="display text-2xl text-navy-900">Nutricionistas por aprobar</h2>
+        <section aria-labelledby="profesionales-por-aprobar" className="min-w-0">
+          <h2 id="profesionales-por-aprobar" className="display text-2xl text-navy-900">Profesionales por aprobar</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Quien pidió ser nutricionista no ve fichas de pacientes hasta que la apruebes.
+            Quien pidió ser profesional no ve fichas de pacientes hasta que la apruebes.
           </p>
           {nutris.state.status === 'loading' ? <div className="mt-5"><Loading text="Cargando nutricionistas…" /></div> : null}
           {nutris.state.status === 'error' ? (
@@ -116,6 +121,7 @@ export default function AdminAprobacionesPage() {
                   <div className="min-w-0">
                     <p className="truncate font-extrabold text-navy-900">{nutri.full_name || '—'}</p>
                     <p className="truncate text-sm text-slate-600">{nutri.email}</p>
+                    <p className="mt-1 text-sm font-semibold text-navy-900">{rolPedido(nutri)}{nutri.specialty ? ` · ${nutri.specialty}` : ''}</p>
                     <p className="mt-1 text-xs text-slate-500">Pidió el {formatDate(nutri.created_at)}</p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-3">
@@ -139,10 +145,10 @@ export default function AdminAprobacionesPage() {
 
       {revision ? (
         <ConfirmDialog
-          title={revision.approve ? '¿Aprobar como nutricionista?' : '¿Rechazar esta solicitud?'}
+          title={revision.approve ? `¿Aprobar como ${rolPedido(revision.nutri).toLowerCase()}?` : '¿Rechazar esta solicitud?'}
           text={
             revision.approve
-              ? `${revision.nutri.email} podrá ver las fichas de pacientes.`
+              ? `${revision.nutri.email} podrá ver las fichas de pacientes como ${rolPedido(revision.nutri).toLowerCase()}.`
               : `${revision.nutri.email} seguirá como paciente.`
           }
           confirmLabel={revision.approve ? 'Sí, aprobar' : 'Sí, rechazar'}
