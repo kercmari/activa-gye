@@ -43,7 +43,8 @@ const getCareThread = async (id: string): Promise<CareThread> =>
   unwrap(await supabase.rpc('get_care_thread', { p_id: id })) as CareThread;
 
 const listCareMessages = async (id: string): Promise<CareMessage[]> =>
-  lista<CareMessage>(unwrap(await supabase.rpc('list_care_messages', { p_id: id })));
+  lista<CareMessage & { is_auto?: boolean | null }>(unwrap(await supabase.rpc('list_care_messages', { p_id: id })))
+    .map((m) => ({ ...m, is_auto: m.is_auto ?? false }));
 
 const sendCareMessage = async (id: string, body: string): Promise<void> => {
   unwrap(await supabase.rpc('send_care_message', { p_id: id, p_body: body }));

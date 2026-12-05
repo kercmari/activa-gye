@@ -677,7 +677,7 @@ export interface NutritionistCard { id: string; full_name: string; avatar_url: s
 export interface CareThread { id: string; status: 'abierta' | 'aceptada' | 'finalizada' | 'cancelada'; created_at: string; patient: { id: string; full_name: string; avatar_url: string | null }; nutritionist: { id: string; full_name: string; avatar_url: string | null } | null; can_respond: boolean; can_write: boolean }
 
 /** Mensaje del hilo de una solicitud (list_care_messages). `event` marca los cambios de estado. */
-export interface CareMessage { id: string; care_request_id: string; sender_id: string; sender_name: string; sender_role: 'usuario' | 'nutricionista' | 'admin'; body: string; event: 'solicitud' | 'aceptada' | 'rechazada' | 'cancelada' | null; created_at: string }
+export interface CareMessage { id: string; care_request_id: string; sender_id: string; sender_name: string; sender_role: 'usuario' | 'nutricionista' | 'admin'; body: string; event: 'solicitud' | 'aceptada' | 'rechazada' | 'cancelada' | null; /** true en la respuesta de la aprobación automática («Respuesta automática»). Opcional para fixtures de otros tests; el mapeo siempre lo pone. */ is_auto?: boolean; created_at: string }
 
 /** Fila de «Solicitudes» del paciente (list_my_threads): solicitud de nutricionista o cita. */
 export interface MyThread { type: 'solicitud' | 'cita'; id: string; professional_name: string; professional_role: 'nutricionista' | 'psicologo'; status: string; last_message: string | null; last_at: string; link: string }

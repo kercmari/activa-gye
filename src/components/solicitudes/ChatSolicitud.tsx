@@ -81,6 +81,9 @@ export default function ChatSolicitud({ mensajes, miId, cerrada, puedeEscribir, 
                 {evento ? (
                   <Badge tone={propio ? 'blue' : 'orange'} className="mb-1.5">{evento}</Badge>
                 ) : null}
+                {msg.is_auto ? (
+                  <Badge tone={propio ? 'blue' : 'orange'} className="mb-1.5">Respuesta automática</Badge>
+                ) : null}
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{msg.body}</p>
                 <p className={`mt-1 text-right text-[11px] font-semibold ${propio ? 'text-white/80' : 'text-slate-500'}`}>
                   {hora(msg.created_at)}

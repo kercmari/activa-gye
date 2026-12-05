@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { repo, type AutoApproval } from '../../data';
+import { useAuth } from '../../auth/AuthContext';
 import { useAsync } from '../profile/useAsync';
 import { Button } from '../ui/Button';
 import { TextArea } from '../ui/Field';
@@ -19,7 +20,7 @@ export function validarRespuesta(on: boolean, texto: string): string | null {
   return null;
 }
 
-function Form({ inicial }: { inicial: AutoApproval }) {
+function Form({ inicial, esNutricionista }: { inicial: AutoApproval; esNutricionista: boolean }) {
   const [on, setOn] = useState(inicial.on);
   const [reply, setReply] = useState(inicial.reply ?? RESPUESTA_POR_DEFECTO);
   const [saving, setSaving] = useState(false);
@@ -88,6 +89,9 @@ function Form({ inicial }: { inicial: AutoApproval }) {
       <p className="text-sm text-slate-600">
         Las solicitudes nuevas se aprueban al instante con este mensaje. Puedes desactivarlo cuando quieras.
       </p>
+      {esNutricionista ? (
+        <p className="text-sm text-slate-600">También acepta sola las solicitudes de pacientes que te elijan, si tienes cupo.</p>
+      ) : null}
       <p className="text-xs text-slate-500">Solo afecta a las solicitudes nuevas. Las pendientes se responden a mano.</p>
 
       {error ? (
@@ -111,11 +115,13 @@ function Form({ inicial }: { inicial: AutoApproval }) {
 /** Sección «Aprobación automática» del panel del profesional (psicólogo y nutricionista). */
 export default function AprobacionAutomatica() {
   const state = useAsync<AutoApproval>(() => repo.getMyAutoApproval(), []);
+  const { session } = useAuth();
+  const esNutricionista = session?.profile.role === 'nutricionista';
 
   let body;
   if (state.status === 'loading') body = <Loading text="Cargando la aprobación automática…" />;
   else if (state.status === 'error') body = <ErrorState message={state.message} onRetry={state.reload} />;
-  else body = <Form inicial={state.data} />;
+  else body = <Form inicial={state.data} esNutricionista={esNutricionista} />;
 
   return (
     <section aria-labelledby="aprobacion-automatica" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">

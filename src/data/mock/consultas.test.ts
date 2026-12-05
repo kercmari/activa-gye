@@ -140,6 +140,26 @@ describe('vitrina y solicitud de nutricionista (simulador)', () => {
     expect(await repo.listNutritionists()).toEqual([]);
   });
 
+  it('con la aprobación automática encendida, la solicitud queda aceptada con el mensaje automático después del de la paciente', async () => {
+    writeTable('auto_approval', [{ user_id: 'nut', on: true, reply: 'Con gusto te acompaño, escríbeme.' }]);
+    const id = await repo.requestNutritionist('nut', 'Quiero bajar de peso sin dejar el gimnasio');
+    expect((await repo.getCareThread(id)).status).toBe('aceptada');
+    const mensajes = await repo.listCareMessages(id);
+    expect(mensajes.map((m) => [m.event, m.is_auto, m.sender_id])).toEqual([
+      ['solicitud', false, 'pac'],
+      ['aceptada', true, 'nut'],
+    ]);
+    expect(mensajes[1].body).toBe('Con gusto te acompaño, escríbeme.');
+    expect(readTable<{ user_id: string; link: string }>('notifications').some((n) => n.user_id === 'pac' && n.link === `/solicitudes/${id}`)).toBe(true);
+  });
+
+  it('con la aprobación automática apagada, la solicitud queda abierta y sin mensaje automático', async () => {
+    writeTable('auto_approval', [{ user_id: 'nut', on: false, reply: 'Con gusto te acompaño, escríbeme.' }]);
+    const id = await repo.requestNutritionist('nut', 'Quiero bajar de peso sin dejar el gimnasio');
+    expect((await repo.getCareThread(id)).status).toBe('abierta');
+    expect((await repo.listCareMessages(id)).map((m) => m.is_auto)).toEqual([false]);
+  });
+
   it('pide nutricionista con mensaje y crea la solicitud con su primer mensaje', async () => {
     const id = await repo.requestNutritionist('nut', 'Quiero bajar de peso sin dejar el gimnasio');
     const hilo = await repo.getCareThread(id);

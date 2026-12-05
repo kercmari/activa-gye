@@ -19,6 +19,7 @@ const T = {
   messages: 'care_messages',
   subs: 'patient_subscriptions',
   appointments: 'appointments',
+  auto: 'auto_approval',
   citaMensajes: 'appointment_messages',
   notices: 'notifications',
   fases: 'mock_fases',
@@ -28,7 +29,9 @@ const T = {
 type PatSub = {
   id: string; user_id: string; plan_id: string; status: string; current_period_end: string | null; consults_left?: number;
 };
-type CareMsg = { id: string; care_request_id: string; sender_id: string; body: string; event: CareMessage['event']; created_at: string };
+type CareMsg = { id: string; care_request_id: string; sender_id: string; body: string; event: CareMessage['event']; is_auto?: boolean; created_at: string };
+/** Aprobación automática del profesional (la misma tabla que citas.ts). */
+type AutoRow = { user_id: string; on: boolean; reply: string | null };
 type CitaRow = Appointment & { subscription_id?: string | null };
 type CitaMsg = { id: string; appointment_id: string; body: string; created_at: string };
 
@@ -58,8 +61,8 @@ function subVigente(userId: string): PatSub | undefined {
     && s.current_period_end !== null && Date.parse(s.current_period_end) > ahora);
 }
 
-function addMsg(m: Omit<CareMsg, 'id' | 'created_at'>): void {
-  writeTable(T.messages, [...readTable<CareMsg>(T.messages), { ...m, id: newId('hilo'), created_at: iso() }]);
+function addMsg(m: Omit<CareMsg, 'id' | 'created_at'>, cuando: string = iso()): void {
+  writeTable(T.messages, [...readTable<CareMsg>(T.messages), { ...m, id: newId('hilo'), created_at: cuando }]);
 }
 
 /** Mismo criterio que los avisos de la ronda 21: sin duplicar un aviso sin leer del mismo enlace. */
@@ -142,11 +145,20 @@ async function requestNutritionist(nutritionistId: string, message: string): Pro
     };
     writeTable(T.care, [...filas, nueva]);
   }
-  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: 'solicitud' });
+  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: 'solicitud', is_auto: false });
 
   const enlace = `/solicitudes/${id}`;
   notify(nutritionistId, 'solicitud', 'Nueva solicitud de paciente', enlace);
   for (const adminId of administradores()) notify(adminId, 'solicitud', 'Nueva solicitud de nutricionista', enlace);
+
+  // Aprobación automática (ronda 22e): con el interruptor encendido y respuesta, se acepta al instante.
+  // Solo si hay cupo; el mensaje automático va después del de la paciente.
+  const auto = readTable<AutoRow>(T.auto).find((a) => a.user_id === nutritionistId);
+  if (auto?.on && auto.reply && nutriConCupo(nutritionistId, me.id)) {
+    writeTable(T.care, cares().map((c) => (c.id === id ? { ...c, status: 'aceptada' as const, nutritionist_id: nutritionistId, accepted_at: iso() } : c)));
+    addMsg({ care_request_id: id, sender_id: nutritionistId, body: auto.reply, event: 'aceptada', is_auto: true }, iso(Date.now() + 1));
+    notify(me.id, 'solicitud', 'Tu solicitud fue aceptada', enlace);
+  }
   return id;
 }
 
@@ -178,6 +190,7 @@ async function listCareMessages(id: string): Promise<CareMessage[]> {
     const rol = autor?.profile.role;
     return {
       ...m,
+      is_auto: m.is_auto ?? false,
       sender_name: autor?.profile.full_name ?? 'Sin nombre',
       sender_role: rol === 'admin' ? 'admin' : rol === 'nutricionista' ? 'nutricionista' : 'usuario',
     };
@@ -191,7 +204,7 @@ async function sendCareMessage(id: string, body: string): Promise<void> {
   if (fila.status === 'finalizada' || fila.status === 'cancelada') throw err('CHAT_CERRADO');
   const texto = body.trim();
   if (texto.length < 1 || texto.length > 1000) throw err('DATOS_INVALIDOS');
-  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: null });
+  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: null, is_auto: false });
 
   // Avisa a los otros participantes; nadie se avisa a sí mismo.
   const destinos = new Set<string>([fila.patient_id, ...administradores()]);
@@ -219,7 +232,7 @@ async function respondCareRequest(id: string, accept: boolean, message: string):
     writeTable(T.care, cares().map((c) => (c.id === id ? { ...c, status: 'cancelada' as const, closed_at: iso() } : c)));
     notify(fila.patient_id, 'solicitud', 'Tu solicitud fue rechazada', `/solicitudes/${id}`);
   }
-  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: accept ? 'aceptada' : 'rechazada' });
+  addMsg({ care_request_id: id, sender_id: me.id, body: texto, event: accept ? 'aceptada' : 'rechazada', is_auto: false });
 }
 
 /* ------------------------------------------------------------------ listas */
