@@ -75,6 +75,26 @@ describe('SolicitudesPage', () => {
     expect(await screen.findByText('Ficha del paciente')).toBeInTheDocument();
   });
 
+  it('muestra «Solicitudes para ti» con el mensaje y «Abrir chat», y la bolsa sin dirigidas', async () => {
+    const dirigida: CareRequest = {
+      ...SOLICITUD,
+      id: 'r2',
+      nutritionist_id: 'n1',
+      patient_name: 'Luis Mora',
+      message: 'Necesito un plan para diabetes',
+    };
+    vi.mocked(repo.listOpenCareRequests).mockResolvedValue([SOLICITUD, dirigida]);
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Solicitudes para ti' })).toBeInTheDocument();
+    expect(screen.getByText('“Necesito un plan para diabetes”')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/r2');
+    // La dirigida sale una sola vez (en «para ti»), y la bolsa conserva su «Aceptar».
+    expect(screen.getAllByText('Luis Mora')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(1);
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+  });
+
   it('YA_TOMADA quita la tarjeta y avisa', async () => {
     vi.mocked(repo.acceptCareRequest).mockRejectedValue(
       businessError('YA_TOMADA', 'Otro nutricionista ya la aceptó.'),
