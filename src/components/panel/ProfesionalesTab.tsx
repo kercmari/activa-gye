@@ -10,6 +10,8 @@ import { Button, LinkButton } from '../ui/Button';
 import { ErrorState, Loading } from '../ui/States';
 import CambiarNutricionista from './CambiarNutricionista';
 import MiNutricionistaTab from './MiNutricionistaTab';
+import VitrinaNutricionistas from '../nutricion-solicitud/VitrinaNutricionistas';
+import SolicitudAbierta from '../nutricion-solicitud/SolicitudAbierta';
 
 /** Pestaña «Profesionales» (Mi panel, fase 2): nutricionista, con la fase 3 psicólogos y, abajo, «Mis citas». */
 export default function ProfesionalesTab() {
@@ -19,6 +21,12 @@ export default function ProfesionalesTab() {
   const [version, setVersion] = useState(0);
   const sub = useAsync(() => repo.getMyPatientSubscription(), [version]);
   const vigente = sub.status === 'ok' && suscripcionVigente(sub.data);
+  // Solicitud de nutricionista (la más reciente): decide qué muestra «Tu nutricionista».
+  const care = useAsync(() => repo.getMyCareRequest(), [version]);
+  const solicitud = care.status === 'ok' ? care.data : null;
+  const aceptada = solicitud?.status === 'aceptada';
+  const abiertaDirigida = solicitud?.status === 'abierta' && solicitud.nutritionist_id !== null;
+  const abiertaSinDirigir = solicitud?.status === 'abierta' && solicitud.nutritionist_id === null;
 
   return (
     <div className="space-y-8">
@@ -27,16 +35,36 @@ export default function ProfesionalesTab() {
 
         {sub.status === 'loading' ? <Loading text="Cargando tu suscripción…" /> : null}
         {sub.status === 'error' ? <ErrorState message={sub.message} onRetry={sub.reload} /> : null}
-        {sub.status === 'ok' && vigente ? (
+        {sub.status === 'ok' && vigente && aceptada ? (
           <CambiarNutricionista actual={sub.data?.nutritionist_id ?? null} onCambiado={() => setVersion((v) => v + 1)} />
         ) : null}
         {sub.status === 'ok' && !vigente ? (
           <Franja texto="Suscríbete para elegir tu nutricionista" />
         ) : null}
 
-        <div className="mt-6">
-          <MiNutricionistaTab key={version} />
-        </div>
+        {care.status === 'loading' ? <Loading text="Cargando tu solicitud…" /> : null}
+        {care.status === 'error' ? <ErrorState message={care.message} onRetry={care.reload} /> : null}
+
+        {care.status === 'ok' && (aceptada || abiertaSinDirigir) ? (
+          <div className="mt-6">
+            <MiNutricionistaTab key={version} />
+          </div>
+        ) : null}
+
+        {care.status === 'ok' && fase2 && solicitud && abiertaDirigida ? (
+          <div className="mt-6">
+            <SolicitudAbierta solicitud={solicitud} />
+          </div>
+        ) : null}
+
+        {care.status === 'ok' && fase2 && vigente && !aceptada && !abiertaSinDirigir ? (
+          <div className="mt-6">
+            <VitrinaNutricionistas
+              key={version}
+              nota={abiertaDirigida ? 'Puedes cambiar a quién se la envías.' : undefined}
+            />
+          </div>
+        ) : null}
 
         {fase2 && vigente ? <CitaConNutricionista key={version} /> : null}
       </section>

@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { repo, AppError, type CareRequest, type NutritionistOption, type PatientSubscription, type Session } from '../../data';
+import { repo, AppError, type CareRequest, type NutritionistCard, type NutritionistOption, type PatientSubscription, type Session } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import ProfesionalesTab from './ProfesionalesTab';
 
@@ -27,6 +27,8 @@ vi.mock('../../data', () => ({
     listPsychologists: vi.fn(),
     listMyAppointments: vi.fn(),
     requestAppointment: vi.fn(),
+    listNutritionists: vi.fn(),
+    requestNutritionist: vi.fn(),
   },
   AppError: class AppError extends Error {
     code: string;
@@ -48,6 +50,11 @@ const SESSION: Session = {
 
 const SIN_SOLICITUD: CareRequest | null = null;
 
+const SIN_SOLICITUD_ABIERTA: CareRequest = {
+  id: 's1', patient_id: 'u1', nutritionist_id: null, status: 'abierta', message: 'Quiero bajar de peso',
+  created_at: '2026-12-01T10:00:00Z', accepted_at: null, closed_at: null, origin: 'plataforma',
+};
+
 const ACEPTADA: CareRequest = {
   id: 'c1', patient_id: 'u1', nutritionist_id: 'n1', status: 'aceptada', message: null,
   created_at: '2026-11-20T10:00:00Z', accepted_at: '2026-11-21T09:00:00Z', closed_at: null, origin: 'plataforma',
@@ -55,6 +62,12 @@ const ACEPTADA: CareRequest = {
 
 const NUTRI_ACTUAL: NutritionistOption = {
   id: 'n1', full_name: 'Carla Vélez', avatar_url: null, rating: { average: null, count: 0 }, free_slots: 1,
+};
+const VITRINA_CON_CUPO: NutritionistCard = {
+  id: 'n2', full_name: 'Diego Ruiz', avatar_url: null, specialty: 'Nutrición deportiva', years_experience: 5, bio: null, has_room: true,
+};
+const VITRINA_SIN_CUPO: NutritionistCard = {
+  id: 'n3', full_name: 'Sofía Lara', avatar_url: null, specialty: null, years_experience: null, bio: null, has_room: false,
 };
 const NUTRI_OTRA: NutritionistOption = {
   id: 'n2', full_name: 'Diego Ruiz', avatar_url: null, rating: { average: null, count: 0 }, free_slots: 2,
@@ -81,6 +94,8 @@ beforeEach(() => {
   vi.mocked(repo.changeMyNutritionist).mockResolvedValue(undefined);
   vi.mocked(repo.listPsychologists).mockResolvedValue([]);
   vi.mocked(repo.listMyAppointments).mockResolvedValue([]);
+  vi.mocked(repo.listNutritionists).mockResolvedValue([VITRINA_CON_CUPO, VITRINA_SIN_CUPO]);
+  vi.mocked(repo.requestNutritionist).mockResolvedValue('s9');
 });
 
 function renderTab() {
@@ -192,11 +207,52 @@ describe('ProfesionalesTab', () => {
     expect(await screen.findByText('Por ahora no hay nutricionistas con cupo')).toBeInTheDocument();
   });
 
-  it('la sección «Tu nutricionista» conserva la solicitud de hoy (sin solicitud)', async () => {
+  it('sin solicitud y con suscripción: muestra la vitrina «Elige tu nutricionista»', async () => {
     vi.mocked(repo.getMyCareRequest).mockResolvedValue(SIN_SOLICITUD);
     renderTab();
 
-    expect(await screen.findByRole('button', { name: 'Solicitar nutricionista' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Elige tu nutricionista' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Solicitar a Diego Ruiz' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambiar de nutricionista' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Elegir mi nutricionista' })).not.toBeInTheDocument();
+  });
+
+  it('solicitud abierta dirigida: «Solicitud enviada a …», «Abrir chat» y la vitrina con la nota', async () => {
+    vi.mocked(repo.getMyCareRequest).mockResolvedValue({ ...SIN_SOLICITUD_ABIERTA, nutritionist_id: 'n2' });
+    renderTab();
+
+    expect(await screen.findByText('Solicitud enviada a Diego Ruiz · Esperando respuesta')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/s1');
+    expect(screen.getByText('Puedes cambiar a quién se la envías.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Solicitar a Diego Ruiz' })).toBeInTheDocument();
+  });
+
+  it('solicitud abierta sin dirigir (de la bolsa) conserva «Tu solicitud está esperando…» sin vitrina', async () => {
+    vi.mocked(repo.getMyCareRequest).mockResolvedValue({ ...SIN_SOLICITUD_ABIERTA, nutritionist_id: null });
+    renderTab();
+
+    expect(await screen.findByText('Tu solicitud está esperando a un nutricionista')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).not.toBeInTheDocument();
+  });
+
+  it('sin suscripción no hay vitrina ni solicitud, solo la franja', async () => {
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
+    vi.mocked(repo.getMyCareRequest).mockResolvedValue(null);
+    renderTab();
+
+    expect(await screen.findByText('Suscríbete para elegir tu nutricionista')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).not.toBeInTheDocument();
+    expect(repo.listNutritionists).not.toHaveBeenCalled();
+  });
+
+  it('con la fase 2 apagada no hay vitrina', async () => {
+    fases.fase2 = false;
+    vi.mocked(repo.getMyCareRequest).mockResolvedValue(SIN_SOLICITUD);
+    renderTab();
+
+    await screen.findByRole('heading', { name: 'Tu nutricionista' });
+    await waitFor(() => expect(repo.getMyCareRequest).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).not.toBeInTheDocument();
   });
 
   it('con suscripción y nutricionista aceptado: «Agendar cita con tu nutricionista» abre el diálogo', async () => {
@@ -213,7 +269,7 @@ describe('ProfesionalesTab', () => {
     vi.mocked(repo.getMyCareRequest).mockResolvedValue(null);
     renderTab();
 
-    await screen.findByRole('button', { name: 'Cambiar de nutricionista' });
+    await screen.findByRole('heading', { name: 'Elige tu nutricionista' });
     expect(screen.queryByRole('button', { name: 'Agendar cita con tu nutricionista' })).not.toBeInTheDocument();
   });
 
