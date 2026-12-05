@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
+import { repo } from '../../data';
 import { Header } from './Header';
 
 vi.mock('../../auth/AuthContext', () => ({
@@ -15,7 +16,11 @@ vi.mock('../../auth/SettingsContext', () => ({
 }));
 
 vi.mock('../../data', () => ({
-  repo: { avatarUrl: vi.fn(async () => 'https://fotos.test/lucia.jpg'), signOut: vi.fn() },
+  repo: {
+    avatarUrl: vi.fn(async () => 'https://fotos.test/lucia.jpg'),
+    signOut: vi.fn(),
+    pendingAppointmentsCount: vi.fn(async () => 0),
+  },
 }));
 
 vi.mock('../NotificationBell', async () => {
@@ -23,7 +28,7 @@ vi.mock('../NotificationBell', async () => {
   return { default: () => createElement('span', { 'data-testid': 'campana' }, 'campana') };
 });
 
-const sessionFor = (role: 'usuario' | 'nutricionista' | 'admin') => ({
+const sessionFor = (role: 'usuario' | 'nutricionista' | 'admin' | 'psicologo') => ({
   user: { id: '1', email: 'x@correo.com' },
   profile: {
     id: '1', full_name: 'Lucía Mora', birth_date: null, sex: null, phone: null, sector_id: null,
@@ -148,5 +153,46 @@ describe('Header · foto de cuenta', () => {
     const boton = screen.getByRole('button', { name: 'Menú de cuenta de Lucía Mora' });
     expect(boton.querySelector('img')).toBeNull();
     expect(boton).toHaveTextContent('L');
+  });
+});
+
+describe('Header: citas por rol', () => {
+  beforeEach(() => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(repo.pendingAppointmentsCount).mockReset();
+    vi.mocked(repo.pendingAppointmentsCount).mockResolvedValue(0);
+  });
+
+  it('el psicólogo ve Mis citas con el contador de pendientes', async () => {
+    vi.mocked(repo.pendingAppointmentsCount).mockResolvedValue(3);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    const enlace = screen.getByRole('link', { name: /Mis citas/, hidden: true });
+    expect(enlace).toHaveAttribute('href', '/psico');
+    expect(await within(enlace).findByLabelText('3 solicitudes pendientes')).toHaveTextContent('3');
+  });
+
+  it('el nutricionista ve Citas hacia /nutri/citas', async () => {
+    vi.mocked(repo.pendingAppointmentsCount).mockResolvedValue(0);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.getByRole('link', { name: 'Citas', hidden: true })).toHaveAttribute('href', '/nutri/citas');
+    await waitFor(() => expect(repo.pendingAppointmentsCount).toHaveBeenCalled());
+    expect(screen.queryByLabelText(/solicitudes pendientes/)).not.toBeInTheDocument();
+  });
+
+  it('con la fase 3 apagada el psicólogo no ve Mis citas ni consulta el contador', () => {
+    vi.mocked(usePhase).mockImplementation((n) => n !== 3);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByRole('link', { name: /Mis citas/, hidden: true })).not.toBeInTheDocument();
+    expect(repo.pendingAppointmentsCount).not.toHaveBeenCalled();
+  });
+
+  it('el paciente no ve enlaces de citas', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByRole('link', { name: /Citas|Mis citas/, hidden: true })).not.toBeInTheDocument();
+    expect(repo.pendingAppointmentsCount).not.toHaveBeenCalled();
   });
 });

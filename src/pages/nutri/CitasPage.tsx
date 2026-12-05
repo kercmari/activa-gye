@@ -1,4 +1,14 @@
-// Esqueleto de la ronda 21 para que las rutas existan desde el inicio: lo reemplaza XA9 (/nutri/citas).
+import PhaseGate from '../../components/PhaseGate';
+import NutriShell from '../../components/nutri/NutriShell';
+import { CitasPanel } from '../../components/citas/ListasCitas';
+
+/** /nutri/citas: citas del nutricionista (fase 2). Solo llega aquí el nutricionista o la admin. */
 export default function CitasPage() {
-  return null;
+  return (
+    <PhaseGate phase={2} title="Panel del nutricionista" back={{ to: '/', label: 'Ir al inicio' }}>
+      <NutriShell title="Citas">
+        <CitasPanel />
+      </NutriShell>
+    </PhaseGate>
+  );
 }
