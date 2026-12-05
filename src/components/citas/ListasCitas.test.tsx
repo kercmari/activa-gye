@@ -41,6 +41,25 @@ describe('separarCitas', () => {
   });
 });
 
+describe('separarCitas sin updated_at (forma real de list_my_appointments)', () => {
+  it('ordena el historial por la última actividad, lo más reciente primero, sin romperse', () => {
+    // La RPC real no devuelve updated_at ni created_at: así fallaba /psico con 2+ citas en el historial.
+    const real = (over: Partial<AppointmentSummary>) => {
+      const c = cita(over) as Partial<AppointmentSummary>;
+      delete c.updated_at;
+      delete c.created_at;
+      return c as AppointmentSummary;
+    };
+    const citas = [
+      real({ id: 'viejo', status: 'rechazada', preferred_date: '2026-11-01' }),
+      real({ id: 'chat', status: 'cancelada', preferred_date: '2026-11-02', last_message_at: '2026-12-03T10:00:00Z' }),
+      real({ id: 'hora', status: 'aprobada', preferred_date: '2026-11-20', scheduled_at: '2026-11-20T14:00:00Z' }),
+    ];
+    const r = separarCitas(citas, AHORA);
+    expect(r.historial.map((c) => c.id)).toEqual(['chat', 'hora', 'viejo']);
+  });
+});
+
 describe('CitasPanel', () => {
   beforeEach(() => {
     vi.mocked(repo.listMyAppointments).mockReset();

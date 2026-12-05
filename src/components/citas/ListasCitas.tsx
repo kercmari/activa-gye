@@ -46,7 +46,9 @@ export function separarCitas(citas: AppointmentSummary[], ahora: number = Date.n
     (a.scheduled_at ?? a.preferred_date).localeCompare(b.scheduled_at ?? b.preferred_date);
   proximas.sort(porFecha);
   solicitudes.sort(porFecha);
-  historial.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  // La RPC no trae updated_at: el historial se ordena por la última actividad conocida (lo más reciente primero).
+  const ultima = (c: AppointmentSummary) => c.last_message_at ?? c.scheduled_at ?? c.preferred_date ?? '';
+  historial.sort((a, b) => ultima(b).localeCompare(ultima(a)));
   return { solicitudes, proximas, historial };
 }
 
