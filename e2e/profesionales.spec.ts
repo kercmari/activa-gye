@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   COMPROBANTE,
   NUTRI,
+  aceptarSolicitudDe,
   aprobarSuscripcionDe,
   conCandadoDeFases,
   expectVolver,
@@ -52,6 +53,9 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
 
     // 2. Admin aprueba la suscripción; el paciente entra a Mi panel → Profesionales.
     await aprobarSuscripcionDe(page, paciente.correo);
+    // La aprobación deja una solicitud abierta sin dirigir: la nutricionista la acepta desde la bolsa.
+    await aceptarSolicitudDe(page, nombrePaciente, stamp);
+    await salir(page);
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/mi-panel?tab=profesionales');

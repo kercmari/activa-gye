@@ -10,6 +10,7 @@ import {
   registrar,
   ruta,
   salir,
+  suscribirPaciente,
   ADMIN,
 } from './helpers';
 
@@ -36,10 +37,9 @@ test('fase 3: reseña a un lugar y a su nutricionista → promedio → reporte P
     // 2. Paciente con ficha, nutricionista asignado.
     const paciente = await registrar(page, nombrePaciente);
     await llenarFicha(page);
-    await page.goto('/mi-panel?tab=nutricionista');
-    await page.getByRole('button', { name: 'Solicitar nutricionista', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Cancelar solicitud' })).toBeVisible();
+    // La suscripción deja una solicitud abierta sin dirigir: la nutricionista la acepta desde la bolsa.
     await salir(page);
+    await suscribirPaciente(page, paciente.correo, paciente.clave);
     const rutaPaciente = await aceptarSolicitudDe(page, nombrePaciente, stamp);
     await salir(page);
 

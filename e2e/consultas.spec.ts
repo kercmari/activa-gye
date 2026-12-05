@@ -145,6 +145,9 @@ test('3 · con la fase 3 la cita descuenta una consulta; el rechazo la devuelve;
     await expect(dialogo.getByText('Ya usaste las consultas de tu plan este mes.', { exact: true })).toBeVisible();
     await expect(dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true })).toBeDisabled();
     await expect(dialogo.getByRole('link', { name: 'Ver planes', exact: true })).toBeVisible();
+    // Se cierra el diálogo antes de salir: su fondo taparía el menú de cuenta.
+    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
     await salir(page);
   });
 });

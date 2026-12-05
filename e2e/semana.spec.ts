@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { conCandadoDeFases, fijarFases, ingresar, llenarFicha, NUTRI, registrar, ruta, salir, suscribirPaciente } from './helpers';
+import {
+  conCandadoDeFases,
+  fijarFases,
+  ingresar,
+  llenarFicha,
+  NOMBRE_NUTRI_PRUEBA,
+  NUTRI,
+  pedirNutricionistaDePrueba,
+  registrar,
+  ruta,
+  salir,
+  suscribirPaciente,
+} from './helpers';
 
 // Semana gratis de punta a punta: registro → ficha → Día 1 → chequeo → Agenda (candado y muro) →
 // condiciones de salud (sin plan automático) → cuenta con la semana completa → suscripción → nutricionista.
@@ -155,13 +167,12 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     // 3b. La paciente pide nutricionista (si aún no hay una solicitud pendiente).
     await ingresar(page, SEMANA_DEMO.correo, SEMANA_DEMO.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=nutricionista');
-    const pedirNutri = page.getByRole('button', { name: 'Solicitar nutricionista', exact: true });
-    const cancelar = page.getByRole('button', { name: 'Cancelar solicitud', exact: true });
-    await expect(pedirNutri.or(cancelar)).toBeVisible();
+    await page.goto('/mi-panel?tab=profesionales');
+    const pedirNutri = page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true });
+    const enviada = page.getByText(/Solicitud enviada|esperando a un nutricionista/).first();
+    await expect(pedirNutri.or(enviada)).toBeVisible();
     if (await pedirNutri.isVisible()) {
-      await pedirNutri.click();
-      await expect(cancelar).toBeVisible();
+      await pedirNutricionistaDePrueba(page, 'Quiero comenzar mi plan de semana gratis.');
     }
     await salir(page);
 

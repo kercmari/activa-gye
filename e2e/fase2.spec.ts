@@ -51,24 +51,13 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     // 0. Admin enciende la fase 2.
     await fijarFases(page, { phase1: true, phase2: true, phase3: false });
 
-    // 1. Paciente nuevo: ficha y pedido de nutricionista.
+    // 1. Paciente nuevo: ficha y suscripción. El pago deja una solicitud abierta sin dirigir.
     const paciente = await registrar(page, nombrePaciente);
     await llenarFicha(page);
-    await page.goto('/mi-panel?tab=nutricionista');
-    await expectVolver(page);
-    await page.getByRole('button', { name: 'Solicitar nutricionista', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Cancelar solicitud' })).toBeVisible();
     await salir(page);
+    await suscribirPaciente(page, paciente.correo, paciente.clave);
 
-    // 2. Nutricionista ve el aviso y acepta la solicitud.
-    await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
-    await expect(page.getByRole('link', { name: /Notificaciones \(\d+ sin leer\)/ })).toBeVisible();
-    await page.goto('/notificaciones');
-    await expectVolver(page);
-
-    // Si la suscripción no está activa o el cupo del plan está lleno, el helper lo resuelve.
-    await salir(page);
+    // 2. Nutricionista acepta la solicitud abierta desde la bolsa. Si el cupo está lleno, el helper lo resuelve.
     rutaPaciente = await aceptarSolicitudDe(page, nombrePaciente, stamp);
     await expectVolver(page);
 

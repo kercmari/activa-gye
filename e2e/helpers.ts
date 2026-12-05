@@ -279,7 +279,8 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
   // Pagos con planes (XB3): elegir plan → continuar al pago → subir comprobante y número.
   const enviada = page.getByRole('status').filter({ hasText: /Tu solicitud (quedó|de suscripción está) registrada|Comprobante enviado/ });
   const pedir = page.getByRole('button', { name: /^Suscribirme al / }).first();
-  await expect(activa.or(enviada).or(pedir)).toBeVisible();
+  // Con suscripción activa también salen los botones de otros planes: basta con que una de las tres esté visible.
+  await expect(activa.or(enviada).or(pedir).first()).toBeVisible();
   if (await activa.isVisible()) {
     await salir(page);
     return;
@@ -309,4 +310,24 @@ export async function aprobarSuscripcionDe(page: Page, correo: string) {
     await expect(aprobar).toHaveCount(0);
   }
   await salir(page);
+}
+
+/** Nombre del nutricionista de prueba (semilla de la base local). */
+export const NOMBRE_NUTRI_PRUEBA = 'Nutricionista de prueba';
+
+/**
+ * Paciente suscrito (sesión iniciada): pide a «Nutricionista de prueba» desde la vitrina de Profesionales,
+ * con `mensaje`. Llega a /solicitudes/:id y devuelve esa ruta. Deja la sesión del paciente abierta.
+ */
+export async function pedirNutricionistaDePrueba(page: Page, mensaje: string): Promise<string> {
+  await page.goto('/mi-panel?tab=profesionales');
+  const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
+  await expect(tarjeta).toBeVisible();
+  await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true }).click();
+  const dialogo = page.getByRole('dialog', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}` });
+  await expect(dialogo).toBeVisible();
+  await dialogo.getByLabel('Tu mensaje', { exact: true }).fill(mensaje);
+  await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
+  await expect.poll(() => ruta(page)).toMatch(/^\/solicitudes\/.+/);
+  return ruta(page);
 }

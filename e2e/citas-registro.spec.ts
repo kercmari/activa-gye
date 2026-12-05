@@ -4,6 +4,7 @@ import {
   COMPROBANTE,
   FOTO_CUERPO,
   NUTRI,
+  aceptarSolicitudDe,
   aprobarSuscripcionDe,
   conCandadoDeFases,
   correoUnico,
@@ -82,8 +83,12 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
     await salir(page);
 
-    // El admin aprueba la suscripción: el nutricionista queda asignado.
+    // El admin aprueba la suscripción; la aprobación deja una solicitud abierta sin dirigir.
     await aprobarSuscripcionDe(page, paciente.correo);
+
+    // La nutricionista la acepta desde la bolsa: el paciente queda asignado.
+    await aceptarSolicitudDe(page, nombrePaciente, stamp);
+    await salir(page);
 
     // 4b. El paciente pide una cita con su nutricionista asignado.
     await ingresar(page, paciente.correo, paciente.clave);
