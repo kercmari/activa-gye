@@ -188,7 +188,6 @@ test('suscripción por transferencia: solicitud → datos de demostración → c
     await expect(datos.getByText('Banco Guayaquil', { exact: false })).toBeVisible();
     await expect(datos.getByText('Datos de demostración', { exact: true })).toBeVisible();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
-    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-AUTO-${stamp}`);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: /Tu solicitud de suscripción está registrada|Comprobante enviado/ })).toBeVisible();
 

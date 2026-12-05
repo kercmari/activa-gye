@@ -357,11 +357,12 @@ async function uploadReceipt(invoiceId: string, file: File): Promise<string> {
   return path;
 }
 
-async function reportSubscriptionReceipt(invoiceId: string, reference: string, path: string): Promise<void> {
+/** El comprobante es solo el archivo: ya no se pide número (migración 30). */
+async function reportSubscriptionReceipt(invoiceId: string, path: string): Promise<void> {
   unwrap(
     await supabase.rpc('report_subscription_receipt', {
       p_invoice: invoiceId,
-      p_reference: reference,
+      p_reference: null,
       p_path: path,
     }),
   );

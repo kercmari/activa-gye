@@ -288,7 +288,6 @@ export async function suscribirPaciente(page: Page, correo: string, clave: strin
     await pedir.click();
     await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
-    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-SUS-${Date.now()}`);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(enviada).toBeVisible();
   }

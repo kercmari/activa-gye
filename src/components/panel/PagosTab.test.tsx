@@ -169,7 +169,7 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     expect(await screen.findByText(/Pendiente de aprobación de la administración/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Datos para transferencia' })).toHaveTextContent('Banco Guayaquil');
     expect(screen.getByLabelText('Foto o PDF del comprobante')).toBeInTheDocument();
-    expect(screen.getByLabelText('Número de comprobante')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Número de comprobante')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar comprobante' })).toBeInTheDocument();
     expect(screen.queryByText('Elige tu plan')).not.toBeInTheDocument();
   });
@@ -255,7 +255,6 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     const input = await screen.findByLabelText('Foto o PDF del comprobante');
 
     await user.upload(input, archivo('text/plain'));
-    await user.type(screen.getByLabelText('Número de comprobante'), 'TRX-0001');
     await user.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
     expect(await screen.findByText('El comprobante debe ser una foto JPG, PNG o WEBP, o un PDF.')).toBeInTheDocument();
 
@@ -267,7 +266,7 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     expect(repo.reportSubscriptionReceipt).not.toHaveBeenCalled();
   });
 
-  it('envío correcto sube el archivo y luego informa el número con la ruta devuelta', async () => {
+  it('envío correcto sube el archivo y lo informa con la ruta devuelta, sin pedir número', async () => {
     const user = userEvent.setup();
     vi.mocked(repo.listMyInvoices).mockResolvedValue([suscripcion('pendiente')]);
     vi.mocked(repo.uploadReceipt).mockResolvedValue('pac-1/s1.pdf');
@@ -276,11 +275,10 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     const input = await screen.findByLabelText('Foto o PDF del comprobante');
 
     await user.upload(input, archivo('application/pdf'));
-    await user.type(screen.getByLabelText('Número de comprobante'), '  TRX-2026-0001 ');
     await user.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
 
     await waitFor(() => expect(repo.uploadReceipt).toHaveBeenCalledWith('s1', expect.any(File)));
-    expect(repo.reportSubscriptionReceipt).toHaveBeenCalledWith('s1', 'TRX-2026-0001', 'pac-1/s1.pdf');
+    expect(repo.reportSubscriptionReceipt).toHaveBeenCalledWith('s1', 'pac-1/s1.pdf');
     expect(await screen.findByText(/Comprobante enviado/)).toBeInTheDocument();
   });
 });

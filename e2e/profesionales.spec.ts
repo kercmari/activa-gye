@@ -51,7 +51,6 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await tarjetaNutri.click();
     await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
-    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-PRO-${stamp}`);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
     await salir(page);

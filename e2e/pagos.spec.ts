@@ -39,7 +39,6 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
   await conCandadoDeFases(async () => {
     const stamp = Date.now();
     const nombrePaciente = `Paciente Pagos ${stamp}`;
-    const numero = `TRF-PAC-${stamp}`;
 
     // 0. Admin enciende la fase 2 (y guarda cómo estaba para restaurarla).
     fasesAntes = await fijarFases(page, { phase1: true, phase2: true, phase3: false });
@@ -71,7 +70,6 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     // Archivo de tipo no permitido: el error se ve y no se envía nada.
     const archivoInput = page.getByLabel('Foto o PDF del comprobante', { exact: true });
     await archivoInput.setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('no es un comprobante') });
-    await page.getByLabel('Número de comprobante', { exact: true }).fill(numero);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByText('El comprobante debe ser una foto JPG, PNG o WEBP, o un PDF.', { exact: true })).toBeVisible();
 

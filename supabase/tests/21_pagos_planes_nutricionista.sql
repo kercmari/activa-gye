@@ -177,9 +177,10 @@ select throws_ok($$ select public.report_subscription_receipt(current_setting('t
                     '00000000-0000-0000-0000-000000002122/x.pdf') $$,
   '42501', 'NO_PERMITIDO', 'otra paciente no informa la factura ajena');
 select pg_temp.as_user('00000000-0000-0000-0000-000000002121');
-select throws_ok($$ select public.report_subscription_receipt(current_setting('t.inv21a')::uuid, 'TRF',
+-- Migración 30: el número ya es opcional; solo se rechaza uno de más de 100 caracteres.
+select throws_ok($$ select public.report_subscription_receipt(current_setting('t.inv21a')::uuid, repeat('9', 101),
                     '00000000-0000-0000-0000-000000002121/c21a.pdf') $$,
-  'P0001', 'COMPROBANTE_NUMERO', 'el número de comprobante necesita 4 caracteres');
+  'P0001', 'COMPROBANTE_NUMERO', 'el número de comprobante, si viene, tiene como máximo 100 caracteres');
 select throws_ok($$ select public.report_subscription_receipt(current_setting('t.inv21a')::uuid, 'TRF-2121',
                     '00000000-0000-0000-0000-000000002122/c21b.pdf') $$,
   'P0001', 'COMPROBANTE_RUTA', 'no se informa un archivo de otra carpeta');

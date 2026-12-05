@@ -44,7 +44,6 @@ test('aprobaciones: paciente pide plan → admin2 aprueba → admin2 sin «Fases
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
-    await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-APR-${stamp}`);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
     await salir(page);

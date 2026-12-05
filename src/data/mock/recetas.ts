@@ -707,7 +707,7 @@ export const recetasPart: Partial<Repo> = {
     return path;
   },
 
-  reportSubscriptionReceipt: (invoiceId: string, reference: string, path: string) => later(() => {
+  reportSubscriptionReceipt: (invoiceId: string, path: string) => later(() => {
     const yo = requireMe();
     const facturas = readTable<Invoice>(T.invoices);
     const factura = facturas.find((f) => f.id === invoiceId);
@@ -715,10 +715,8 @@ export const recetasPart: Partial<Repo> = {
     if (factura.payer_id !== yo.id || factura.kind !== 'suscripcion_paciente') throw err('NO_PERMITIDO');
     if (factura.status !== 'pendiente' && factura.status !== 'reportada') throw err('ESTADO_INVALIDO');
     if (!path.startsWith(`${yo.id}/`)) throw err('COMPROBANTE_RUTA', MSG_COMPROBANTE.COMPROBANTE_RUTA);
-    const ref = reference.trim();
-    if (ref.length < 4 || ref.length > 100) throw err('COMPROBANTE_NUMERO', MSG_COMPROBANTE.COMPROBANTE_NUMERO);
     writeTable(T.invoices, facturas.map((f) => (f.id === invoiceId
-      ? { ...f, status: 'reportada' as const, payment_reference: ref, receipt_path: path, reported_at: iso() }
+      ? { ...f, status: 'reportada' as const, payment_reference: null, receipt_path: path, reported_at: iso() }
       : f)));
   }),
 

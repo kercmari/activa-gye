@@ -291,22 +291,22 @@ describe('comprobantes de suscripción', () => {
     expect(await uploadReceipt('inv-2', archivo('image/jpeg'))).toBe('pac-1/inv-2.jpg');
   });
 
-  it('reportSubscriptionReceipt llama la RPC con p_invoice, p_reference y p_path', async () => {
+  it('reportSubscriptionReceipt llama la RPC con p_invoice, p_path y p_reference null (sin número)', async () => {
     sb.rpc.mockResolvedValue({ data: null, error: null });
 
-    await reportSubscriptionReceipt('inv-1', 'TRX-123456', 'pac-1/inv-1.pdf');
+    await reportSubscriptionReceipt('inv-1', 'pac-1/inv-1.pdf');
 
     expect(sb.rpc).toHaveBeenCalledWith('report_subscription_receipt', {
       p_invoice: 'inv-1',
-      p_reference: 'TRX-123456',
+      p_reference: null,
       p_path: 'pac-1/inv-1.pdf',
     });
   });
 
   it('reportSubscriptionReceipt traduce el error de la RPC', async () => {
-    sb.rpc.mockResolvedValue({ data: null, error: { message: 'COMPROBANTE_NUMERO' } });
-    await expect(reportSubscriptionReceipt('inv-1', 'x', 'pac-1/inv-1.pdf')).rejects.toMatchObject({
-      code: 'COMPROBANTE_NUMERO',
+    sb.rpc.mockResolvedValue({ data: null, error: { message: 'COMPROBANTE_RUTA' } });
+    await expect(reportSubscriptionReceipt('inv-1', 'pac-1/inv-1.pdf')).rejects.toMatchObject({
+      code: 'COMPROBANTE_RUTA',
     });
   });
 

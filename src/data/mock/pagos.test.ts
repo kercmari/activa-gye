@@ -59,7 +59,7 @@ async function elegirPlan(nutriId: string | null): Promise<Invoice> {
 async function informar(factura: Invoice): Promise<string> {
   como('pac');
   const ruta = await repo.uploadReceipt(factura.id, archivo('application/pdf'));
-  await repo.reportSubscriptionReceipt(factura.id, 'TRX-2026-0001', ruta);
+  await repo.reportSubscriptionReceipt(factura.id, ruta);
   return ruta;
 }
 
@@ -123,27 +123,21 @@ describe('comprobante', () => {
   it('informar con ruta ajena → COMPROBANTE_RUTA', async () => {
     const factura = await elegirPlan(null);
     como('pac');
-    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, 'TRX-2026', `pac2/${factura.id}.pdf`))).toBe('COMPROBANTE_RUTA');
+    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, `pac2/${factura.id}.pdf`))).toBe('COMPROBANTE_RUTA');
   });
 
-  it('informar con número corto → COMPROBANTE_NUMERO', async () => {
-    const factura = await elegirPlan(null);
-    como('pac');
-    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, '12', `pac/${factura.id}.pdf`))).toBe('COMPROBANTE_NUMERO');
-  });
-
-  it('informar deja la factura reportada con número y ruta', async () => {
+  it('informar deja la factura reportada con la ruta y sin número', async () => {
     const factura = await elegirPlan(null);
     const ruta = await informar(factura);
     como('adm');
     const admin = (await repo.adminSubscriptionsOverview()).pending.find((f) => f.invoice_id === factura.id);
-    expect(admin).toMatchObject({ invoice_status: 'reportada', payment_reference: 'TRX-2026-0001', receipt_path: ruta });
+    expect(admin).toMatchObject({ invoice_status: 'reportada', payment_reference: null, receipt_path: ruta });
   });
 
   it('un paciente no puede informar la factura de otro', async () => {
     const factura = await elegirPlan(null);
     como('pac2');
-    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, 'TRX-2026', `pac2/${factura.id}.pdf`))).toBe('NO_PERMITIDO');
+    expect(await codigo(repo.reportSubscriptionReceipt(factura.id, `pac2/${factura.id}.pdf`))).toBe('NO_PERMITIDO');
   });
 
   it('solo el dueño o el admin obtiene el enlace; la nutricionista no', async () => {

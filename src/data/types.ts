@@ -870,7 +870,7 @@ export interface Repo {
   /** Sube a comprobantes/<uid>/<invoiceId>.<ext>; valida antes: tipo → Error code 'COMPROBANTE_TIPO', > 5 MB → 'COMPROBANTE_GRANDE'. Devuelve la ruta. */
   uploadReceipt(invoiceId: string, file: File): Promise<string>;
   /** El paciente informa el número del comprobante y la ruta del archivo → factura 'reportada'. */
-  reportSubscriptionReceipt(invoiceId: string, reference: string, path: string): Promise<void>;
+  reportSubscriptionReceipt(invoiceId: string, path: string): Promise<void>;
   /** Enlace firmado de 10 minutos para un comprobante. */
   getReceiptUrl(path: string): Promise<string>;
 

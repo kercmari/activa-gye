@@ -1,14 +1,10 @@
-/** Formulario del comprobante: archivo (foto o PDF, hasta 5 MB) y número. Valida, sube el archivo y luego informa el número. */
+/** Formulario del comprobante: solo el archivo (foto o PDF, hasta 5 MB). Valida, lo sube y lo informa. */
 import { useId, useState, type FormEvent } from 'react';
 import { repo } from '../../data';
 import type { Invoice } from '../../data/types';
 import { validarComprobante } from '../../lib/comprobante';
 import { Button } from '../ui/Button';
-import { TextField } from '../ui/Field';
 import { errorMessage } from '../ui/States';
-
-const REF_MIN = 4;
-const REF_MAX = 100;
 
 const MENSAJE_ARCHIVO: Record<'COMPROBANTE_TIPO' | 'COMPROBANTE_GRANDE', string> = {
   COMPROBANTE_TIPO: 'El comprobante debe ser una foto JPG, PNG o WEBP, o un PDF.',
@@ -18,9 +14,7 @@ const MENSAJE_ARCHIVO: Record<'COMPROBANTE_TIPO' | 'COMPROBANTE_GRANDE', string>
 export default function ComprobanteForm({ invoice, onSent }: { invoice: Invoice; onSent: (inv: Invoice) => void }) {
   const fileId = useId();
   const [archivo, setArchivo] = useState<File | null>(null);
-  const [referencia, setReferencia] = useState('');
   const [archivoError, setArchivoError] = useState<string | null>(null);
-  const [numeroError, setNumeroError] = useState<string | null>(null);
   const [envioError, setEnvioError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -36,19 +30,12 @@ export default function ComprobanteForm({ invoice, onSent }: { invoice: Invoice;
       setArchivoError(MENSAJE_ARCHIVO[fallo]);
       return;
     }
-    const ref = referencia.trim();
-    if (ref.length < REF_MIN || ref.length > REF_MAX) {
-      setArchivoError(null);
-      setNumeroError(`El número de comprobante debe tener entre ${REF_MIN} y ${REF_MAX} caracteres.`);
-      return;
-    }
     setArchivoError(null);
-    setNumeroError(null);
     setEnviando(true);
     try {
       const path = await repo.uploadReceipt(invoice.id, archivo);
-      await repo.reportSubscriptionReceipt(invoice.id, ref, path);
-      onSent({ ...invoice, status: 'reportada', payment_reference: ref, receipt_path: path, reported_at: new Date().toISOString() });
+      await repo.reportSubscriptionReceipt(invoice.id, path);
+      onSent({ ...invoice, status: 'reportada', payment_reference: null, receipt_path: path, reported_at: new Date().toISOString() });
     } catch (e) {
       setEnvioError(errorMessage(e));
       setEnviando(false);
@@ -79,15 +66,6 @@ export default function ComprobanteForm({ invoice, onSent }: { invoice: Invoice;
           <p id={`${fileId}-error`} className="mt-1.5 text-sm font-semibold text-red-600">{archivoError}</p>
         ) : null}
       </div>
-
-      <TextField
-        label="Número de comprobante"
-        value={referencia}
-        onChange={(e) => setReferencia(e.target.value)}
-        error={numeroError ?? undefined}
-        disabled={enviando}
-        autoComplete="off"
-      />
 
       {envioError ? (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{envioError}</p>
