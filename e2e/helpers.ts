@@ -167,18 +167,20 @@ let candadoPropio = false;
 
 export async function conCandadoDeFases<T>(fn: () => Promise<T>): Promise<T> {
   if (candadoPropio) return fn();
+  // La espera por el candado no es culpa de la prueba: no cuenta contra su presupuesto de tiempo.
+  // El presupuesto se amplía ANTES de esperar (si no, el reloj de la prueba vence mientras espera)
+  // y al obtener el candado queda en el original + lo esperado.
+  let info: ReturnType<typeof test.info> | undefined;
+  try {
+    info = test.info();
+  } catch {
+    // Fuera de una prueba (p. ej. en un script): no hay presupuesto que ajustar.
+  }
+  const original = info?.timeout ?? 0;
+  if (info && original > 0) info.setTimeout(original + 15 * 60_000);
   const inicio = Date.now();
   await tomarCandado();
-  // La espera por el candado no es culpa de la prueba: se suma a su presupuesto de tiempo.
-  const esperado = Date.now() - inicio;
-  if (esperado > 0) {
-    try {
-      const info = test.info();
-      info.setTimeout(info.timeout + esperado);
-    } catch {
-      // Fuera de una prueba (p. ej. en un script): no hay presupuesto que ajustar.
-    }
-  }
+  if (info && original > 0) info.setTimeout(original + (Date.now() - inicio));
   candadoPropio = true;
   try {
     return await fn();
