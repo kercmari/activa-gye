@@ -2,7 +2,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   NUTRI,
   NOMBRE_NUTRI_PRUEBA,
-  aceptarSolicitudDe,
   conCandadoDeFases,
   esMovil,
   finalizarAtencion,
@@ -169,8 +168,17 @@ test('2. paciente con nutricionista: su mensaje del día llega al hilo y la nutr
     const rutaSolicitud = await pedirNutricionistaDePrueba(page, MENSAJE_PREVIO);
     await salir(page);
 
-    // La nutricionista acepta la solicitud (el helper deja su sesión abierta: se cierra al terminar).
-    rutaPacienteNutri = await aceptarSolicitudDe(page, nombre, Date.now());
+    // La solicitud va dirigida: la nutricionista la acepta en el hilo (no en la bolsa con «Aceptar» de la fila).
+    await ingresar(page, NUTRI.correo, NUTRI.clave);
+    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await page.goto(rutaSolicitud);
+    await page.getByRole('textbox', { name: 'Tu mensaje para el paciente', exact: true }).fill('Te acepto, empecemos esta semana.');
+    await page.getByRole('button', { name: 'Aceptar', exact: true }).click();
+    await expect(page.getByLabel('Mensajes de la solicitud').getByText('Solicitud aceptada')).toBeVisible();
+    await page.goto('/nutri/pacientes');
+    const ficha = page.getByRole('listitem').filter({ hasText: nombre }).getByRole('link', { name: 'Ver ficha', exact: true });
+    await expect(ficha).toBeVisible({ timeout: 15_000 });
+    rutaPacienteNutri = (await ficha.getAttribute('href')) ?? '';
     await salir(page);
 
     await ingresar(page, correo, clave);
