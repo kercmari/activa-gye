@@ -10,7 +10,7 @@ import { estadoHilo, quienEscribe, tipoHilo } from './etiquetas';
 
 const MENSAJE = (extra: Partial<CareMessage>): CareMessage => ({
   id: 'm1', care_request_id: 'c1', sender_id: 'pac', sender_name: 'Lucía Mora', sender_role: 'usuario',
-  body: 'Quiero bajar de peso', event: 'solicitud', created_at: '2026-12-05T15:00:00Z', ...extra,
+  body: 'Quiero bajar de peso', event: 'solicitud', is_auto: false, created_at: '2026-12-05T15:00:00Z', ...extra,
 });
 
 describe('etiquetas', () => {
@@ -64,6 +64,21 @@ describe('ChatSolicitud', () => {
     expect(screen.getByText('Solicitud enviada')).toBeInTheDocument();
     expect(screen.getByText('Administración VITGO')).toBeInTheDocument();
     expect(screen.queryByText(/Sofía/)).not.toBeInTheDocument();
+  });
+
+  it('un mensaje automático lleva la etiqueta «Respuesta automática»', () => {
+    render(
+      <ChatSolicitud
+        {...base}
+        mensajes={[
+          MENSAJE({ id: 'a', body: 'Quiero bajar de peso' }),
+          MENSAJE({ id: 'b', sender_id: 'nut', sender_role: 'nutricionista', sender_name: 'Mario', body: 'Con gusto te acompaño', event: 'aceptada', is_auto: true }),
+          MENSAJE({ id: 'c', sender_id: 'nut', sender_role: 'nutricionista', sender_name: 'Mario', body: 'Te escribo luego', event: null, is_auto: false }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText('Respuesta automática')).toHaveLength(1);
+    expect(screen.getByText('Con gusto te acompaño')).toBeInTheDocument();
   });
 
   it('cerrada: no hay formulario y dice que la conversación está cerrada', () => {

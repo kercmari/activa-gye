@@ -2,7 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo } from '../../data';
+import { useAuth } from '../../auth/AuthContext';
 import AprobacionAutomatica, { RESPUESTA_POR_DEFECTO, validarRespuesta } from './AprobacionAutomatica';
+
+vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn() }));
+
+const conRol = (role: 'nutricionista' | 'psicologo') =>
+  vi.mocked(useAuth).mockReturnValue({ session: { user: { id: 'u', email: 'u@t.test' }, profile: { role } } as never, loading: false, refresh: async () => {} });
 
 vi.mock('../../data', () => ({
   repo: {
@@ -25,6 +31,7 @@ describe('validarRespuesta', () => {
 
 describe('AprobacionAutomatica', () => {
   beforeEach(() => {
+    conRol('psicologo');
     vi.mocked(repo.getMyAutoApproval).mockReset();
     vi.mocked(repo.setMyAutoApproval).mockReset();
   });
@@ -76,6 +83,19 @@ describe('AprobacionAutomatica', () => {
     await screen.findByLabelText('Respuesta automática');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
+  });
+
+  it('el nutricionista ve la frase de las solicitudes; el psicólogo no', async () => {
+    const frase = 'También acepta sola las solicitudes de pacientes que te elijan, si tienes cupo.';
+    vi.mocked(repo.getMyAutoApproval).mockResolvedValue({ on: false, reply: null });
+    conRol('psicologo');
+    const { unmount } = render(<AprobacionAutomatica />);
+    await screen.findByLabelText('Respuesta automática');
+    expect(screen.queryByText(frase)).not.toBeInTheDocument();
+    unmount();
+    conRol('nutricionista');
+    render(<AprobacionAutomatica />);
+    expect(await screen.findByText(frase)).toBeInTheDocument();
   });
 
   it('muestra error de carga con Reintentar', async () => {
