@@ -66,7 +66,10 @@ function AccountLinks({ session, phase2, phase3, pendientes, solicitudes, onSign
       ) : null}
       {phase2 ? (
         <>
-          <Link to="/mi-panel" className={itemClass} onClick={onNavigate}>Mi panel</Link>
+          {/* «Mi panel» es del paciente (y la administración); el psicólogo y el nutricionista tienen el suyo. */}
+          {session.profile.role !== 'psicologo' && session.profile.role !== 'nutricionista' ? (
+            <Link to="/mi-panel" className={itemClass} onClick={onNavigate}>Mi panel</Link>
+          ) : null}
           <Link to="/notificaciones" className={itemClass} onClick={onNavigate}>Notificaciones</Link>
         </>
       ) : null}

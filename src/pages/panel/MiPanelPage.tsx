@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { repo, type PatientSubscription } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
@@ -65,6 +65,9 @@ export default function MiPanelPage() {
   const cta = useCtaSuscripcion(phase2);
 
   if (!session) return null;
+  // «Mi panel» es del paciente: el psicólogo y el nutricionista van a su propio panel.
+  if (session.profile.role === 'psicologo') return <Navigate to="/psico" replace />;
+  if (session.profile.role === 'nutricionista') return <Navigate to="/nutri" replace />;
 
   const firstName = session.profile.full_name.trim().split(/\s+/)[0] || '';
   // Con la fase 2 apagada solo existe la pestaña de la ficha: nada que anuncie lo que viene.

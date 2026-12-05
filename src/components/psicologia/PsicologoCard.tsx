@@ -96,7 +96,7 @@ function Accion({ vista, acceso, onAgendar }: { vista: VistaPsicologo; acceso: A
       </LinkButton>
     );
   }
-  if (acceso === 'suscrito') {
+  if (acceso === 'suscrito' || acceso === 'admin') {
     return (
       <Button variant="primary" className="w-full" onClick={onAgendar}>
         Agendar cita

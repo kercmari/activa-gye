@@ -131,7 +131,7 @@ export default function PerfilPage() {
           </div>
         ) : null}
 
-        {phase2 ? (
+        {phase2 && session.profile.role !== 'psicologo' && session.profile.role !== 'nutricionista' ? (
           <div className="mb-8 flex flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="display text-2xl text-navy-900">Mi panel: ficha, calendario y pagos</h2>

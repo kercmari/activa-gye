@@ -253,4 +253,11 @@ describe('Header: menú Solicitudes del paciente', () => {
     renderHeader();
     expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument();
   });
+
+  it('el psicólogo no ve «Mi panel» del paciente; sí «Notificaciones»', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(document.querySelector('a[href="/mi-panel"]')).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/notificaciones"]')).toBeInTheDocument();
+  });
 });

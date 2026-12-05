@@ -77,6 +77,11 @@ function PsicologiaContenido() {
             <LinkButton to="/mi-panel?tab=profesionales" variant="primary">Ver mis citas</LinkButton>
           </Franja>
         ) : null}
+        {acceso === 'admin' ? (
+          <Franja texto="Como administración puedes pedir citas a cualquier psicólogo, sin plan">
+            <LinkButton to="/mi-panel?tab=profesionales" variant="primary">Ver mis citas</LinkButton>
+          </Franja>
+        ) : null}
         {status === 'error' ? <div className="mt-6"><ErrorState message={message ?? ''} onRetry={reload} /></div> : null}
 
         <div className="mt-8">

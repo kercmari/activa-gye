@@ -6,10 +6,12 @@ import { repo, AppError } from '../../data';
 import { addDays } from '../../lib/dates';
 import { todayGuayaquil } from '../plan/fechasPlan';
 import AgendarCita from './AgendarCita';
+import { useAuth } from '../../auth/AuthContext';
 
 /** Un día válido: dentro de 1 a 60 días desde hoy en Guayaquil. */
 const FECHA = addDays(todayGuayaquil(), 5);
 
+vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn(() => ({ session: null, loading: false, refresh: async () => {} })) }));
 vi.mock('../../data', () => ({
   repo: { requestAppointment: vi.fn(), getMyConsultBalance: vi.fn() },
   AppError: class AppError extends Error {
@@ -187,5 +189,18 @@ describe('AgendarCita', () => {
     await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     expect(repo.getMyConsultBalance).toHaveBeenCalledTimes(2);
+  });
+
+  it('la administración pide sin plan: no consulta consultas y deja enviar', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { user: { id: 'a1', email: 'a@x' }, profile: { role: 'admin' } } as never, loading: false, refresh: async () => {} });
+    vi.mocked(repo.requestAppointment).mockResolvedValue({ id: 'c5' } as Awaited<ReturnType<typeof repo.requestAppointment>>);
+    const user = userEvent.setup();
+    renderDialog();
+    expect(await screen.findByText('Administración: sin plan y sin gastar consultas')).toBeInTheDocument();
+    expect(repo.getMyConsultBalance).not.toHaveBeenCalled();
+    elegirDia(FECHA);
+    await user.type(screen.getByLabelText('Mensaje'), 'Cita de prueba');
+    await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await screen.findByText('Chat de la cita')).toBeInTheDocument();
   });
 });

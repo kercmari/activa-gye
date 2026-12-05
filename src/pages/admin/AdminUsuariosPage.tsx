@@ -10,7 +10,7 @@ import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
-const ROLES: Role[] = ['usuario', 'nutricionista', 'admin'];
+const ROLES: Role[] = ['usuario', 'nutricionista', 'psicologo', 'admin'];
 
 const ESTADO_NUTRI: Record<NutriStatus, string> = {
   pendiente: 'Pendiente de revisión',

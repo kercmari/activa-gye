@@ -8,6 +8,7 @@ import { SelectField, TextArea } from '../ui/Field';
 import CalendarioCita from './CalendarioCita';
 import { ErrorState, errorMessage } from '../ui/States';
 import { useAsync } from '../profile/useAsync';
+import { useAuth } from '../../auth/AuthContext';
 
 interface Props {
   profesional: { id: string; full_name: string };
@@ -38,11 +39,14 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   // Saldo de consultas del mes; SIN_CONSULTAS del servidor lo deja en 0 aunque el saldo cargado fuera mayor.
-  const saldo = useAsync(async () => repo.getMyConsultBalance(), []);
+  const { session } = useAuth();
+  // La administración pide citas sin plan y sin gastar consultas (migración 35).
+  const esAdmin = session?.profile.role === 'admin';
+  const saldo = useAsync(async () => (esAdmin ? null : repo.getMyConsultBalance()), [esAdmin]);
   const [sinConsultas, setSinConsultas] = useState(false);
   const consultasLeft = saldo.status === 'ok' && saldo.data ? saldo.data.left : 0;
-  const sinPlan = saldo.status === 'ok' && saldo.data === null;
-  const puedePedir = saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0;
+  const sinPlan = !esAdmin && saldo.status === 'ok' && saldo.data === null;
+  const puedePedir = esAdmin ? saldo.status === 'ok' : saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0;
 
   // Foco dentro del diálogo al abrir y de vuelta al botón que lo abrió al cerrar.
   useEffect(() => {
@@ -108,12 +112,15 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
         <form onSubmit={enviar} noValidate className="mt-6 space-y-5">
           {saldo.status === 'loading' ? <p role="status" className="text-sm font-bold text-slate-600">Cargando tus consultas…</p> : null}
           {saldo.status === 'error' ? <ErrorState message={saldo.message} onRetry={saldo.reload} /> : null}
-          {saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0 ? (
+          {esAdmin && saldo.status === 'ok' ? (
+            <p className="rounded-2xl bg-brand-blue/10 px-4 py-3 text-sm font-bold text-navy-900">Administración: sin plan y sin gastar consultas</p>
+          ) : null}
+          {!esAdmin && saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0 ? (
             <p className="rounded-2xl bg-brand-blue/10 px-4 py-3 text-sm font-bold text-navy-900">
               {`Te quedan ${consultasLeft} ${consultasLeft === 1 ? 'consulta' : 'consultas'} este mes`}
             </p>
           ) : null}
-          {saldo.status === 'ok' && (sinPlan || sinConsultas || consultasLeft === 0) ? (
+          {!esAdmin && saldo.status === 'ok' && (sinPlan || sinConsultas || consultasLeft === 0) ? (
             <div role="status" className="space-y-3 rounded-2xl bg-slate-100 px-4 py-3">
               <p className="text-sm font-bold text-navy-900">
                 {sinPlan ? 'Necesitas un plan activo para pedir una cita.' : 'Ya usaste las consultas de tu plan este mes.'}

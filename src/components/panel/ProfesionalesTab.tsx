@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { repo } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
+import { useAuth } from '../../auth/AuthContext';
 import ListaPsicologos from '../psicologia/ListaPsicologos';
 import AgendarCita from '../psicologia/AgendarCita';
 import MisCitas from '../psicologia/MisCitas';
@@ -13,8 +14,67 @@ import MiNutricionistaTab from './MiNutricionistaTab';
 import VitrinaNutricionistas from '../nutricion-solicitud/VitrinaNutricionistas';
 import SolicitudAbierta from '../nutricion-solicitud/SolicitudAbierta';
 
-/** Pestaña «Profesionales» (Mi panel, fase 2): nutricionista, con la fase 3 psicólogos y, abajo, «Mis citas». */
+/** Pestaña «Profesionales» (Mi panel, fase 2). La administración ve su versión: pedir citas a cualquier profesional. */
 export default function ProfesionalesTab() {
+  const { session } = useAuth();
+  if (session?.profile.role === 'admin') return <CitasAdministracion />;
+  return <ProfesionalesPaciente />;
+}
+
+/**
+ * Administración (súper admin): pide citas a cualquier nutricionista (fase 2) o psicólogo (fase 3),
+ * sin plan y sin gastar consultas (migración 35). Abajo, «Mis citas».
+ */
+function CitasAdministracion() {
+  const fase3 = usePhase(3);
+  const nutris = useAsync(() => repo.listNutritionists(), []);
+  const [agendar, setAgendar] = useState<{ id: string; full_name: string } | null>(null);
+
+  return (
+    <div className="space-y-8">
+      <p className="rounded-2xl bg-brand-blue/10 px-5 py-4 font-semibold text-navy-900">
+        Como administración puedes pedir citas a cualquier profesional, sin plan y sin gastar consultas.
+      </p>
+      <section aria-labelledby="admin-nutris-titulo">
+        <h2 id="admin-nutris-titulo" className="display mb-6 text-2xl text-navy-900">Nutricionistas</h2>
+        {nutris.status === 'loading' ? <Loading text="Cargando nutricionistas…" /> : null}
+        {nutris.status === 'error' ? <ErrorState message={nutris.message} onRetry={nutris.reload} /> : null}
+        {nutris.status === 'ok' && nutris.data.length === 0 ? (
+          <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Aún no hay nutricionistas aprobados.</p>
+        ) : null}
+        {nutris.status === 'ok' && nutris.data.length > 0 ? (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {nutris.data.map((n) => (
+              <li key={n.id} className="flex flex-col gap-3 rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+                <p className="font-extrabold text-navy-900">{n.full_name}</p>
+                {n.specialty ? <p className="text-sm text-slate-600">{n.specialty}</p> : null}
+                <Button variant="primary" onClick={() => setAgendar({ id: n.id, full_name: n.full_name })}>
+                  Agendar cita
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {agendar ? <AgendarCita profesional={agendar} tipo="nutricion" onDone={() => setAgendar(null)} /> : null}
+      </section>
+
+      {fase3 ? (
+        <section aria-labelledby="admin-psicos-titulo">
+          <h2 id="admin-psicos-titulo" className="display mb-6 text-2xl text-navy-900">Psicólogos</h2>
+          <ListaPsicologos acceso="admin" />
+        </section>
+      ) : null}
+
+      <section aria-labelledby="mis-citas-titulo">
+        <h2 id="mis-citas-titulo" className="display mb-6 text-2xl text-navy-900">Mis citas</h2>
+        <MisCitas />
+      </section>
+    </div>
+  );
+}
+
+/** Paciente: nutricionista, con la fase 3 psicólogos y, abajo, «Mis citas». */
+function ProfesionalesPaciente() {
   const fase2 = usePhase(2);
   const fase3 = usePhase(3);
   // Sube al cambiar de nutricionista: recarga la suscripción y la pestaña «Tu nutricionista».

@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useAsync } from '../profile/useAsync';
 
 /** Qué puede hacer la persona con los psicólogos: visitante, paciente sin o con suscripción, o alguien sin acceso a citas. */
-export type Acceso = 'visitante' | 'sin-suscripcion' | 'suscrito' | 'sin-acceso';
+export type Acceso = 'visitante' | 'sin-suscripcion' | 'suscrito' | 'admin' | 'sin-acceso';
 
 /** Suscripción activa y vigente (current_period_end en el futuro). */
 export function suscripcionVigente(sub: PatientSubscription | null, ahora: number = Date.now()): boolean {
@@ -24,6 +24,8 @@ export function useAcceso(): Estado {
 
   if (loading) return { acceso: null, status: 'loading', reload: sub.reload };
   if (!session) return { acceso: 'visitante', status: 'ok', reload: sub.reload };
+  // La administración pide citas a cualquier profesional sin plan (migración 35).
+  if (session.profile.role === 'admin') return { acceso: 'admin', status: 'ok', reload: sub.reload };
   if (!paciente) return { acceso: 'sin-acceso', status: 'ok', reload: sub.reload };
   if (sub.status === 'loading') return { acceso: null, status: 'loading', reload: sub.reload };
   if (sub.status === 'error') return { acceso: null, status: 'error', message: sub.message, reload: sub.reload };

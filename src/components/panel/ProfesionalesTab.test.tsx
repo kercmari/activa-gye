@@ -288,4 +288,13 @@ describe('ProfesionalesTab', () => {
     expect(await screen.findByRole('heading', { name: 'Mis citas' })).toBeInTheDocument();
     expect(await screen.findByText('Aún no tienes citas.')).toBeInTheDocument();
   });
+
+  it('administración: pide cita a cualquier nutricionista sin plan («Agendar cita» en cada una)', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { ...SESSION, profile: { ...SESSION.profile, role: 'admin' } }, loading: false, refresh: vi.fn(async () => {}) });
+    renderTab();
+    expect(await screen.findByText('Como administración puedes pedir citas a cualquier profesional, sin plan y sin gastar consultas.')).toBeInTheDocument();
+    expect(await screen.findByText('Diego Ruiz')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Agendar cita' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('Suscríbete para elegir tu nutricionista')).not.toBeInTheDocument();
+  });
 });

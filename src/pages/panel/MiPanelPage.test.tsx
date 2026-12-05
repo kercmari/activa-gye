@@ -40,6 +40,8 @@ function arbol(url: string) {
       <Routes>
         <Route path="/mi-panel" element={<MiPanelPage />} />
         <Route path="/perfil" element={<p>PANTALLA PERFIL</p>} />
+        <Route path="/psico" element={<p>PANEL PSICOLOGO</p>} />
+        <Route path="/nutri" element={<p>PANEL NUTRICIONISTA</p>} />
       </Routes>
     </MemoryRouter>
   );
@@ -178,5 +180,18 @@ describe('MiPanelPage', () => {
 
     expect(screen.getByRole('tab', { name: 'Profesionales' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('heading', { name: 'Tu nutricionista' })).toBeInTheDocument();
+  });
+
+  it('el psicólogo no ve el panel del paciente: va a su panel', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { ...SESSION, profile: { ...SESSION.profile, role: 'psicologo' } }, loading: false, refresh: vi.fn(async () => {}) });
+    renderAt('/mi-panel');
+    expect(await screen.findByText('PANEL PSICOLOGO')).toBeInTheDocument();
+    expect(screen.queryByText('Mi semana gratis')).not.toBeInTheDocument();
+  });
+
+  it('el nutricionista va a su panel', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { ...SESSION, profile: { ...SESSION.profile, role: 'nutricionista' } }, loading: false, refresh: vi.fn(async () => {}) });
+    renderAt('/mi-panel');
+    expect(await screen.findByText('PANEL NUTRICIONISTA')).toBeInTheDocument();
   });
 });

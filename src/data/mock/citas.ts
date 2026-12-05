@@ -183,13 +183,15 @@ async function requestAppointment(input: {
 }): Promise<Appointment> {
   await wait();
   const me = requireMe();
-  if (me.profile.role !== 'usuario') throw err('NO_PERMITIDO');
+  // La administración pide citas a cualquier profesional, sin plan, sin consultas y sin tope de pendientes (migración 35).
+  const esAdmin = me.profile.role === 'admin';
+  if (me.profile.role !== 'usuario' && !esAdmin) throw err('NO_PERMITIDO');
 
   const ahora = Date.now();
-  const suscripcion = readTable<SubLite>(T.subs)
+  const suscripcion = esAdmin ? undefined : readTable<SubLite>(T.subs)
     .find((s) => s.user_id === me.id && s.status === 'activa' && s.current_period_end !== null && Date.parse(s.current_period_end) > ahora);
-  if (!suscripcion) throw err('SIN_SUSCRIPCION');
-  if ((suscripcion.consults_left ?? 0) < 1) throw err('SIN_CONSULTAS');
+  if (!esAdmin && !suscripcion) throw err('SIN_SUSCRIPCION');
+  if (suscripcion && (suscripcion.consults_left ?? 0) < 1) throw err('SIN_CONSULTAS');
 
   const kind: CitaTipo = input.kind;
   const modo: CitaModo = input.mode;
@@ -198,7 +200,8 @@ async function requestAppointment(input: {
 
   const profesional = userById(input.professionalId);
   if (kind === 'psicologia' && profesional?.profile.role !== 'psicologo') throw err('PROFESIONAL_NO_VALIDO');
-  if (kind === 'nutricion') {
+  if (kind === 'nutricion' && esAdmin && profesional?.profile.role !== 'nutricionista') throw err('PROFESIONAL_NO_VALIDO');
+  if (kind === 'nutricion' && !esAdmin) {
     const asignada = readTable<{ patient_id: string; nutritionist_id: string | null; status: string }>(T.care)
       .some((r) => r.patient_id === me.id && r.nutritionist_id === input.professionalId && r.status === 'aceptada');
     if (!asignada) throw err('PROFESIONAL_NO_VALIDO');
@@ -214,7 +217,7 @@ async function requestAppointment(input: {
 
   const pendientes = readTable<AppointmentRow>(T.appointments)
     .filter((c) => c.patient_id === me.id && c.professional_id === input.professionalId && c.status === 'pendiente').length;
-  if (pendientes >= 2) throw err('CITA_LIMITE');
+  if (!esAdmin && pendientes >= 2) throw err('CITA_LIMITE');
 
   const mensaje = mensajeValido(input.message, 3, 1000);
 
@@ -222,15 +225,15 @@ async function requestAppointment(input: {
   const cita: AppointmentRow = {
     id: newId('cita'), patient_id: me.id, professional_id: input.professionalId, kind, preferred_date: input.date,
     slot: input.slot, mode: modo, status: 'pendiente', scheduled_at: null, cancelled_by: null,
-    created_at: ahoraIso, updated_at: ahoraIso, subscription_id: suscripcion.id,
+    created_at: ahoraIso, updated_at: ahoraIso, subscription_id: suscripcion?.id ?? null,
   };
   // La consulta se descuenta al pedirla (también con aprobación automática).
-  writeTable(T.subs, readTable<SubLite>(T.subs).map((s) => (s.id === suscripcion.id
+  if (suscripcion) writeTable(T.subs, readTable<SubLite>(T.subs).map((s) => (s.id === suscripcion.id
     ? { ...s, consults_left: (s.consults_left ?? 0) - 1 }
     : s)));
   addMessage({ appointment_id: cita.id, sender_id: me.id, body: mensaje, event: 'solicitud', is_auto: false });
 
-  if (kind === 'psicologia') {
+  if (kind === 'psicologia' && !esAdmin) {
     writeTable('users', users().map((u) => (u.id === me.id
       ? { ...u, profile: { ...u.profile, preferred_psychologist: input.professionalId } }
       : u)));
