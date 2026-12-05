@@ -16,13 +16,16 @@ test('Comenzar baja a los servicios', async ({ page }) => {
 });
 
 test('con la fase 3 apagada, el inicio no muestra Psicólogo y /psicologia muestra el candado', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Psicólogo: ir a Psicología' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Nutricionista: ir a Nutrición' })).toBeVisible();
+  // Con el candado: otra prueba no puede encender la fase 3 a mitad de esta.
+  await conCandadoDeFases(async () => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Psicólogo: ir a Psicología' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Nutricionista: ir a Nutrición' })).toBeVisible();
 
-  await page.goto('/psicologia');
-  await expect(page.getByTestId('fase-3-bloqueada')).toBeVisible();
-  await expect(page.locator('video')).toHaveCount(0);
+    await page.goto('/psicologia');
+    await expect(page.getByTestId('fase-3-bloqueada')).toBeVisible();
+    await expect(page.locator('video')).toHaveCount(0);
+  });
 });
 
 test('desde el inicio, Nutricionista lleva a Nutrición', async ({ page }) => {
@@ -32,7 +35,7 @@ test('desde el inicio, Nutricionista lleva a Nutrición', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Acompañamiento nutricional' })).toBeVisible();
 });
 
-test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar (portada) → 6 tarjetas → WhatsApp', async ({ page }) => {
+test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar (portada) → tarjetas, sin WhatsApp', async ({ page }) => {
   await conCandadoDeFases(async () => {
     const antes = await fijarFases(page, { phase3: true });
     try {
@@ -47,15 +50,10 @@ test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar (po
 
       await page.getByRole('button', { name: 'Empezar', exact: true }).click();
       await expect(page.locator('#psicologos')).toBeInViewport();
-      await expect(page.locator('article')).toHaveCount(6);
-      await expect(page.getByText('Perfiles de demostración', { exact: true })).toBeVisible();
-
-      const primera = page.locator('article').first();
-      const nombre = await primera.getAttribute('aria-label');
-      expect(nombre).toBeTruthy();
-      const whatsapp = primera.getByRole('link', { name: `Contactar a ${nombre} por WhatsApp` });
-      await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
-      await expect(whatsapp).toHaveAttribute('target', '_blank');
+      // Con el psicólogo aprobado, la vitrina muestra los psicólogos reales (ya no los de demostración) y sin WhatsApp.
+      await expect(page.getByRole('article', { name: 'Psicología de prueba' })).toBeVisible();
+      await expect(page.getByText('Perfiles de demostración', { exact: true })).toHaveCount(0);
+      await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
     } finally {
       await fijarFases(page, { phase3: antes.phase3 });
     }
