@@ -13,6 +13,7 @@ import { catalogPart } from './catalog';
 import { ensureSeedUsers } from './seed-users';
 import { recetasPart } from './recetas';
 import { citasPart } from './citas';
+import { consultasPart } from './consultas';
 import {
   readTable, writeTable, currentUser, setSessionUserId, hashPassword, wait, nowIso, type StoredUser,
 } from './store';
@@ -471,6 +472,7 @@ async function adminPendingNutritionists(): Promise<PendingNutritionist[]> {
 export const accountsPart: Partial<Repo> = {
   ...recetasPart,
   ...citasPart,
+  ...consultasPart,
   getSession,
   onAuthChange,
   signUp,

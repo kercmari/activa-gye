@@ -57,6 +57,10 @@ export const MENSAJES: Record<string, string> = {
   CITA_MENSAJE: 'El mensaje debe tener entre 3 y 1000 caracteres.',
   CHAT_CERRADO: 'Esta cita ya no admite mensajes porque fue rechazada o cancelada.',
   ESTADO_INVALIDO: 'Esta cita ya no se puede cambiar.',
+  SIN_CONSULTAS: 'Ya usaste las consultas de tu plan este mes.',
+  SOLICITUD_MENSAJE: 'El mensaje no tiene un largo válido: de 3 a 1000 caracteres (al pedir nutricionista, de 10 a 1000).',
+  NUTRI_YA_ASIGNADO: 'Ya tienes una nutricionista asignada.',
+  NUTRI_SIN_CUPO: 'Esa nutricionista ya no tiene cupo. Elige otra o deja que VITGO te asigne una.',
   RED: 'No pudimos conectarnos. Revisa tu internet.',
 };
 

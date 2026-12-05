@@ -12,6 +12,7 @@ import type {
 import { AppError } from '../types';
 import { readTable, writeTable, currentUser, nowIso, wait, type StoredUser } from './store';
 import { fase2Activa } from './recetas';
+import { MENSAJES } from '../supabase/errors';
 
 const GYE_MS = 5 * 60 * 60 * 1000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,14 +26,17 @@ const T = {
   fases: 'mock_fases',
 } as const;
 
-type AppointmentRow = Appointment;
+/** Ronda 22: la cita guarda la suscripción que pagó su consulta (para devolverla). */
+type AppointmentRow = Appointment & { subscription_id?: string | null };
+/** Suscripción de paciente con sus consultas (patient_subscriptions). */
+type SubLite = { id: string; user_id: string; status: string; current_period_end: string | null; consults_left?: number };
 type MessageRow = AppointmentMessage;
 type AutoRow = { user_id: string; on: boolean; reply: string | null };
 type NoticeRow = { id: string; user_id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 
 /** Mensajes de error con los códigos de la sección 6 (los textos en español están en errors.ts). */
 const invalido = () => new AppError('DATOS_INVALIDOS', 'Revisa los datos e inténtalo de nuevo.');
-const err = (code: string) => new AppError(code, MENSAJE[code] ?? 'Algo salió mal. Inténtalo de nuevo.');
+const err = (code: string) => new AppError(code, MENSAJE[code] ?? MENSAJES[code] ?? 'Algo salió mal. Inténtalo de nuevo.');
 const MENSAJE: Record<string, string> = {
   NO_PERMITIDO: 'No tienes permiso para hacer esto.',
   SIN_SUSCRIPCION: 'Necesitas una suscripción activa.',
@@ -94,6 +98,16 @@ function addMessage(m: Omit<MessageRow, 'id' | 'created_at'>): MessageRow {
   const row: MessageRow = { ...m, id: newId('msg'), created_at: iso() };
   writeTable(T.messages, [...readTable<MessageRow>(T.messages), row]);
   return row;
+}
+
+/** Devuelve la consulta a la suscripción que la pagó, si sigue vigente (rechazar o cancelar). */
+function devolverConsulta(cita: AppointmentRow): void {
+  if (!cita.subscription_id) return;
+  const ahora = Date.now();
+  writeTable(T.subs, readTable<SubLite>(T.subs).map((s) => (s.id === cita.subscription_id
+    && s.status === 'activa' && s.current_period_end !== null && Date.parse(s.current_period_end) > ahora
+    ? { ...s, consults_left: (s.consults_left ?? 0) + 1 }
+    : s)));
 }
 
 function saveAppointment(cita: AppointmentRow): void {
@@ -172,9 +186,10 @@ async function requestAppointment(input: {
   if (me.profile.role !== 'usuario') throw err('NO_PERMITIDO');
 
   const ahora = Date.now();
-  const suscripcion = readTable<{ user_id: string; status: string; current_period_end: string | null }>(T.subs)
+  const suscripcion = readTable<SubLite>(T.subs)
     .find((s) => s.user_id === me.id && s.status === 'activa' && s.current_period_end !== null && Date.parse(s.current_period_end) > ahora);
   if (!suscripcion) throw err('SIN_SUSCRIPCION');
+  if ((suscripcion.consults_left ?? 0) < 1) throw err('SIN_CONSULTAS');
 
   const kind: CitaTipo = input.kind;
   const modo: CitaModo = input.mode;
@@ -207,8 +222,12 @@ async function requestAppointment(input: {
   const cita: AppointmentRow = {
     id: newId('cita'), patient_id: me.id, professional_id: input.professionalId, kind, preferred_date: input.date,
     slot: input.slot, mode: modo, status: 'pendiente', scheduled_at: null, cancelled_by: null,
-    created_at: ahoraIso, updated_at: ahoraIso,
+    created_at: ahoraIso, updated_at: ahoraIso, subscription_id: suscripcion.id,
   };
+  // La consulta se descuenta al pedirla (también con aprobación automática).
+  writeTable(T.subs, readTable<SubLite>(T.subs).map((s) => (s.id === suscripcion.id
+    ? { ...s, consults_left: (s.consults_left ?? 0) - 1 }
+    : s)));
   addMessage({ appointment_id: cita.id, sender_id: me.id, body: mensaje, event: 'solicitud', is_auto: false });
 
   if (kind === 'psicologia') {
@@ -286,6 +305,7 @@ async function respondAppointment(id: string, approve: boolean, message: string,
   const texto = mensajeValido(message, 3, 1000);
   const estado: CitaEstado = approve ? 'aprobada' : 'rechazada';
   saveAppointment({ ...cita, status: estado, scheduled_at: scheduled, updated_at: nowIso() });
+  if (!approve) devolverConsulta(cita);
   addMessage({ appointment_id: id, sender_id: me.id, body: texto, event: estado, is_auto: false });
   notify(cita.patient_id, 'cita', approve ? 'Tu cita fue aprobada' : 'Tu cita fue rechazada', null, `/citas/${id}`);
 }
@@ -298,6 +318,7 @@ async function cancelAppointment(id: string, message: string): Promise<void> {
   if (cita.status !== 'pendiente' && !futura) throw err('ESTADO_INVALIDO');
   const texto = mensajeValido(message, 3, 1000);
   saveAppointment({ ...cita, status: 'cancelada', cancelled_by: me.id, updated_at: nowIso() });
+  devolverConsulta(cita);
   addMessage({ appointment_id: id, sender_id: me.id, body: texto, event: 'cancelada', is_auto: false });
   const otro = cita.patient_id === me.id ? cita.professional_id : cita.patient_id;
   notify(otro, 'cita', 'Una cita fue cancelada', null, `/citas/${id}`);

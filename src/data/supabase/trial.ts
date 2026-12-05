@@ -209,6 +209,7 @@ interface PlanRow {
   sort: number | string;
   daily_record_limit?: number | string | null;
   recipe_quota?: number | string | null;
+  consult_quota?: number | string | null;
   features?: string[] | null;
 }
 
@@ -222,6 +223,7 @@ function toPlan(r: PlanRow): SubscriptionPlan {
     sort: toNum(r.sort) ?? 0,
     daily_record_limit: toNum(r.daily_record_limit),
     recipe_quota: toNum(r.recipe_quota),
+    consult_quota: toNum(r.consult_quota),
     features: r.features ?? [],
   };
 }

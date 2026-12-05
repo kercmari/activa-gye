@@ -329,6 +329,8 @@ export interface SubscriptionPlan {
   daily_record_limit: number | null;
   /** Recetas por período (solo planes de paciente); null = no aplica. */
   recipe_quota: number | null;
+  /** Consultas (citas) por mes con nutricionista o psicólogo (planes de paciente); null = no aplica. */
+  consult_quota?: number | null;
   /** Textos que se muestran en la tarjeta del plan. */
   features: string[];
 }
@@ -661,6 +663,28 @@ export interface Appointment {
   updated_at: string;
 }
 
+/* ------------------------------------------------------------------ CONSULTAS Y SOLICITUDES DE NUTRICIONISTA (ronda 22)
+ * Diseño: docs/superpowers/plans/2026-12-05-ronda22-consultas-solicitudes.md (secciones 1, 2 y 4).
+ */
+
+/** Saldo de consultas del paciente. period_end: fin del período de la suscripción vigente. */
+export interface ConsultBalance { left: number; quota: number; period_end: string }
+
+/** Nutricionista aprobada, en la vitrina «Tu nutricionista» (list_nutritionists). Sin correo. */
+export interface NutritionistCard { id: string; full_name: string; avatar_url: string | null; specialty: string | null; years_experience: number | null; bio: string | null; has_room: boolean }
+
+/** Hilo de una solicitud de nutricionista (get_care_thread). */
+export interface CareThread { id: string; status: 'abierta' | 'aceptada' | 'finalizada' | 'cancelada'; created_at: string; patient: { id: string; full_name: string; avatar_url: string | null }; nutritionist: { id: string; full_name: string; avatar_url: string | null } | null; can_respond: boolean; can_write: boolean }
+
+/** Mensaje del hilo de una solicitud (list_care_messages). `event` marca los cambios de estado. */
+export interface CareMessage { id: string; care_request_id: string; sender_id: string; sender_name: string; sender_role: 'usuario' | 'nutricionista' | 'admin'; body: string; event: 'solicitud' | 'aceptada' | 'rechazada' | 'cancelada' | null; created_at: string }
+
+/** Fila de «Solicitudes» del paciente (list_my_threads): solicitud de nutricionista o cita. */
+export interface MyThread { type: 'solicitud' | 'cita'; id: string; professional_name: string; professional_role: 'nutricionista' | 'psicologo'; status: string; last_message: string | null; last_at: string; link: string }
+
+/** Fila de /admin/solicitudes (admin_list_care_requests). */
+export interface AdminCareRequestRow { id: string; status: 'abierta' | 'aceptada'; patient_name: string; nutritionist_name: string; last_message: string | null; last_at: string }
+
 /** Fila de «Mis citas»: la cita con el otro participante. */
 export interface AppointmentSummary extends Appointment {
   other_name: string;
@@ -931,6 +955,20 @@ export interface Repo {
   respondAppointment(id: string, approve: boolean, message: string, at?: string | null): Promise<void>;
   /** Solo participantes: pendiente, o aprobada con fecha futura. Deja un mensaje de cierre. */
   cancelAppointment(id: string, message: string): Promise<void>;
+
+  // Consultas y solicitudes de nutricionista (ronda 22)
+  getMyConsultBalance(): Promise<ConsultBalance | null>;
+  /** Nutricionistas aprobadas (fase 2). Con la fase apagada, [] */
+  listNutritionists(): Promise<NutritionistCard[]>;
+  /** Pide un nutricionista con un mensaje (10–1000). Devuelve el id de la solicitud. */
+  requestNutritionist(nutritionistId: string, message: string): Promise<string>;
+  getCareThread(id: string): Promise<CareThread>;
+  listCareMessages(id: string): Promise<CareMessage[]>;
+  sendCareMessage(id: string, body: string): Promise<void>;
+  /** Solo el nutricionista dirigido, con la solicitud abierta. Aceptar o rechazar (mensaje 3–1000). */
+  respondCareRequest(id: string, accept: boolean, message: string): Promise<void>;
+  listMyThreads(): Promise<MyThread[]>;
+  adminListCareRequests(): Promise<AdminCareRequestRow[]>;
   /** Citas pendientes donde soy el profesional (para el contador del menú). */
   pendingAppointmentsCount(): Promise<number>;
   /** Mi aprobación automática (psicólogo o nutricionista). */
