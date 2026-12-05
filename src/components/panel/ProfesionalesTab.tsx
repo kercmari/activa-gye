@@ -57,11 +57,18 @@ export default function ProfesionalesTab() {
           </div>
         ) : null}
 
-        {care.status === 'ok' && fase2 && vigente && !aceptada && !abiertaSinDirigir ? (
+        {/* Tras aprobar el pago queda una solicitud de la bolsa (sin dirigir): el paciente igual puede elegir a quién enviarla. */}
+        {care.status === 'ok' && fase2 && vigente && !aceptada ? (
           <div className="mt-6">
             <VitrinaNutricionistas
               key={version}
-              nota={abiertaDirigida ? 'Puedes cambiar a quién se la envías.' : undefined}
+              nota={
+                abiertaDirigida
+                  ? 'Puedes cambiar a quién se la envías.'
+                  : abiertaSinDirigir
+                    ? 'Elige a tu nutricionista y cuéntale qué quieres lograr: tu solicitud le llega directo.'
+                    : undefined
+              }
             />
           </div>
         ) : null}

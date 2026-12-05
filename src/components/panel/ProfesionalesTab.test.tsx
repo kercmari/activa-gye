@@ -227,12 +227,13 @@ describe('ProfesionalesTab', () => {
     expect(await screen.findByRole('button', { name: 'Solicitar a Diego Ruiz' })).toBeInTheDocument();
   });
 
-  it('solicitud abierta sin dirigir (de la bolsa) conserva «Tu solicitud está esperando…» sin vitrina', async () => {
+  it('solicitud abierta sin dirigir (la que deja el pago aprobado) muestra la espera y TAMBIÉN la vitrina para elegir', async () => {
     vi.mocked(repo.getMyCareRequest).mockResolvedValue({ ...SIN_SOLICITUD_ABIERTA, nutritionist_id: null });
     renderTab();
 
     expect(await screen.findByText('Tu solicitud está esperando a un nutricionista')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Solicitar a Diego Ruiz' })).toBeInTheDocument();
+    expect(screen.getByText('Elige a tu nutricionista y cuéntale qué quieres lograr: tu solicitud le llega directo.')).toBeInTheDocument();
   });
 
   it('sin suscripción no hay vitrina ni solicitud, solo la franja', async () => {
