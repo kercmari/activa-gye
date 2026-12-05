@@ -8,6 +8,7 @@ Guía de cómo funcionan las citas con el psicólogo (fase 3) y con el nutricion
 - **Quién responde:** el profesional de la cita. Aprueba con fecha y hora, con un mensaje obligatorio (por ejemplo, el enlace o la dirección), o rechaza con un mensaje obligatorio. **Siempre hay una respuesta.**
 - **Límite:** como máximo 2 citas pendientes entre el mismo paciente y el mismo profesional.
 - **Suscripción:** pedir cita requiere una suscripción vigente (cualquier plan pagado). Sin ella, el botón es «Suscribirme» y la base también rechaza la solicitud.
+- **Consultas:** cada cita es una **consulta** del plan. Se descuenta **al pedirla**, y si la cita se **rechaza** o se **cancela**, la consulta vuelve. Sin consultas disponibles, la base rechaza la solicitud (`SIN_CONSULTAS`) aunque se llame directo, y la pantalla muestra «Ya usaste las consultas de tu plan este mes.» con el enlace «Ver planes». Las cantidades (2 en el básico, 4 en el avanzado) las cambia la administración en Admin → Planes.
 - **Con el nutricionista:** solo el nutricionista asignado (solicitud aceptada) puede recibir la cita. El botón «Agendar cita con tu nutricionista» aparece en Mi panel → Profesionales, con la fase 2 encendida.
 
 ## Estados de una cita
