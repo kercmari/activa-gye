@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
-import { repo, type CitaFranja, type CitaModo, type CitaTipo } from '../../data';
+import { Link, useNavigate } from 'react-router';
+import { AppError, repo, type CitaFranja, type CitaModo, type CitaTipo } from '../../data';
 import { addDays } from '../../lib/dates';
 import { todayGuayaquil } from '../plan/fechasPlan';
 import { Button, buttonClasses } from '../ui/Button';
 import { SelectField, TextArea, TextField } from '../ui/Field';
-import { errorMessage } from '../ui/States';
+import { ErrorState, errorMessage } from '../ui/States';
+import { useAsync } from '../profile/useAsync';
 
 interface Props {
   profesional: { id: string; full_name: string };
@@ -35,6 +36,12 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
   const [errores, setErrores] = useState<{ fecha?: string; mensaje?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  // Saldo de consultas del mes; SIN_CONSULTAS del servidor lo deja en 0 aunque el saldo cargado fuera mayor.
+  const saldo = useAsync(async () => repo.getMyConsultBalance(), []);
+  const [sinConsultas, setSinConsultas] = useState(false);
+  const consultasLeft = saldo.status === 'ok' && saldo.data ? saldo.data.left : 0;
+  const sinPlan = saldo.status === 'ok' && saldo.data === null;
+  const puedePedir = saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0;
 
   // Foco dentro del diálogo al abrir y de vuelta al botón que lo abrió al cerrar.
   useEffect(() => {
@@ -66,7 +73,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (enviando || !validar()) return;
+    if (enviando || !puedePedir || !validar()) return;
     setEnviando(true);
     setErrorEnvio(null);
     try {
@@ -81,7 +88,8 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
       onDone();
       navigate(`/citas/${cita.id}`);
     } catch (error) {
-      setErrorEnvio(errorMessage(error));
+      if (error instanceof AppError && error.code === 'SIN_CONSULTAS') setSinConsultas(true);
+      setErrorEnvio(error instanceof AppError && error.code === 'SIN_CONSULTAS' ? null : errorMessage(error));
       setEnviando(false);
     }
   }
@@ -97,6 +105,21 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
       >
         <h2 id={titleId} className="display text-2xl text-navy-900">Pedir cita con {profesional.full_name}</h2>
         <form onSubmit={enviar} noValidate className="mt-6 space-y-5">
+          {saldo.status === 'loading' ? <p role="status" className="text-sm font-bold text-slate-600">Cargando tus consultas…</p> : null}
+          {saldo.status === 'error' ? <ErrorState message={saldo.message} onRetry={saldo.reload} /> : null}
+          {saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0 ? (
+            <p className="rounded-2xl bg-brand-blue/10 px-4 py-3 text-sm font-bold text-navy-900">
+              {`Te quedan ${consultasLeft} ${consultasLeft === 1 ? 'consulta' : 'consultas'} este mes`}
+            </p>
+          ) : null}
+          {saldo.status === 'ok' && (sinPlan || sinConsultas || consultasLeft === 0) ? (
+            <div role="status" className="space-y-3 rounded-2xl bg-slate-100 px-4 py-3">
+              <p className="text-sm font-bold text-navy-900">
+                {sinPlan ? 'Necesitas un plan activo para pedir una cita.' : 'Ya usaste las consultas de tu plan este mes.'}
+              </p>
+              <Link to="/mi-panel?tab=pagos" onClick={onDone} className="text-sm font-bold text-brand-blue underline">Ver planes</Link>
+            </div>
+          ) : null}
           <TextField
             label="Día preferido"
             type="date"
@@ -133,7 +156,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
             <button type="button" onClick={onDone} disabled={enviando} className={buttonClasses({ variant: 'secondary' })}>
               Cancelar
             </button>
-            <Button type="submit" variant="primary" disabled={enviando}>
+            <Button type="submit" variant="primary" disabled={enviando || !puedePedir}>
               {enviando ? 'Enviando…' : 'Enviar solicitud'}
             </Button>
           </div>

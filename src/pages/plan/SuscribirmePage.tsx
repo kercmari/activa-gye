@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { repo, type PatientSubscription, type RecipeBalance } from '../../data';
+import { repo, type ConsultBalance, type PatientSubscription, type SubscriptionPlan } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { useSettings, usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
@@ -10,7 +10,7 @@ import { LinkButton } from '../../components/ui/Button';
 import { ErrorState, Loading } from '../../components/ui/States';
 import DatosTransferencia from '../../components/plan/DatosTransferencia';
 import PlanesYPago from '../../components/pagos/PlanesYPago';
-import { BarraProgreso } from '../../components/motion/BarraProgreso';
+import { BeneficiosPlan, SaldoConsultas } from '../../components/pagos/planActivo';
 
 /** Suscripción del paciente: estado del plan, flujo de planes y pago (mismo componente que Mi panel → Pagos). */
 export default function SuscribirmePage() {
@@ -27,7 +27,7 @@ export default function SuscribirmePage() {
   }
   return (
     <>
-      <PageHeader eyebrow="Mi plan" title="Suscripción" subtitle="Tu nutricionista te entrega recetas que llenan tu calendario." back={false} />
+      <PageHeader eyebrow="Mi plan" title="Suscripción" subtitle="Tu plan te da consultas con tu nutricionista o psicólogo." back={false} />
       <section className="mx-auto max-w-6xl space-y-6 px-4 py-10">
         <SuscripcionData />
         <div>
@@ -40,7 +40,8 @@ export default function SuscribirmePage() {
 
 interface Datos {
   sub: PatientSubscription | null;
-  saldo: RecipeBalance | null;
+  saldo: ConsultBalance | null;
+  planes: SubscriptionPlan[];
 }
 
 function SuscripcionData() {
@@ -48,8 +49,9 @@ function SuscripcionData() {
   const userId = session?.user.id ?? '';
   const state = useAsync<Datos>(async () => {
     const sub = await repo.getMyPatientSubscription();
-    const saldo = sub?.status === 'activa' ? await repo.getRecipeBalance() : null;
-    return { sub, saldo };
+    if (sub?.status !== 'activa') return { sub, saldo: null, planes: [] };
+    const [saldo, planes] = await Promise.all([repo.getMyConsultBalance(), repo.listPatientPlans()]);
+    return { sub, saldo, planes };
   }, [userId]);
 
   if (state.status === 'loading') return <Loading text="Cargando tu suscripción…" />;
@@ -58,7 +60,7 @@ function SuscripcionData() {
 }
 
 function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) {
-  const { sub, saldo } = datos;
+  const { sub, saldo, planes } = datos;
   const { settings } = useSettings();
   // Momento de la carga: fija la comparación de vigencia sin llamar a Date.now() en cada render.
   const [ahora] = useState(() => Date.now());
@@ -72,16 +74,15 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
           <p className="eyebrow text-brand-orange">Suscripción activa</p>
           <h2 className="display mt-2 text-2xl text-navy-900">{sub.plan_name}</h2>
           {saldo ? (
-            <>
-              <p className="mt-3 font-extrabold text-navy-900">
-                {`Te quedan ${saldo.left} de ${saldo.quota} recetas`}
-                {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
-              </p>
-              <BarraProgreso restantes={saldo.left} total={saldo.quota} etiqueta="Recetas disponibles" />
-            </>
+            <div className="mt-3">
+              <SaldoConsultas saldo={saldo} />
+            </div>
           ) : (
             <p className="mt-3 text-slate-600">{`Tu suscripción está activa hasta el ${formatDateTimeLong(sub.current_period_end ?? '')}.`}</p>
           )}
+          <div className="mt-4">
+            <BeneficiosPlan features={planes.find((p) => p.id === sub.plan_id)?.features ?? []} />
+          </div>
           <div className="mt-6">
             <LinkButton to="/mi-plan/agenda" variant="secondary">Ver mi agenda y mis recetas</LinkButton>
           </div>
@@ -120,7 +121,7 @@ function Suscripcion({ datos, onRetry }: { datos: Datos; onRetry: () => void }) 
               ? `Tu suscripción venció el ${formatDateTimeLong(sub.current_period_end)}.`
               : 'Tu suscripción ya no está vigente.'}
           </p>
-          <p className="mt-2 text-sm text-slate-600">Elige un plan para volver a recibir recetas de tu nutricionista.</p>
+          <p className="mt-2 text-sm text-slate-600">Elige un plan para volver a tener consultas con tu nutricionista o psicólogo.</p>
         </div>
         <PlanesYPago onDone={onRetry} />
         <SoporteCorreo adminEmail={settings.admin_email} />

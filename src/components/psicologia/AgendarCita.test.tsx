@@ -11,7 +11,7 @@ import AgendarCita from './AgendarCita';
 const FECHA = addDays(todayGuayaquil(), 5);
 
 vi.mock('../../data', () => ({
-  repo: { requestAppointment: vi.fn() },
+  repo: { requestAppointment: vi.fn(), getMyConsultBalance: vi.fn() },
   AppError: class AppError extends Error {
     code: string;
     constructor(code: string, message: string) {
@@ -35,8 +35,11 @@ function renderDialog() {
   );
 }
 
+const CON_SALDO = { left: 2, quota: 4, period_end: '2099-01-15T00:00:00Z' };
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(repo.getMyConsultBalance).mockResolvedValue(CON_SALDO);
 });
 
 describe('AgendarCita', () => {
@@ -54,6 +57,7 @@ describe('AgendarCita', () => {
   it('rechaza una fecha fuera de la ventana de 60 días', async () => {
     const user = userEvent.setup();
     renderDialog();
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Día preferido'), { target: { value: '2099-01-15' } });
     await user.type(screen.getByLabelText('Mensaje'), 'Hola, necesito ayuda');
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
@@ -64,6 +68,7 @@ describe('AgendarCita', () => {
   it('valida la fecha y el mensaje antes de enviar', async () => {
     const user = userEvent.setup();
     renderDialog();
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Mensaje'), 'ab');
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
     expect(screen.getByText('Elige un día desde mañana y hasta dentro de 60 días.')).toBeInTheDocument();
@@ -75,6 +80,7 @@ describe('AgendarCita', () => {
     const user = userEvent.setup();
     vi.mocked(repo.requestAppointment).mockResolvedValue({ id: 'c9' } as Awaited<ReturnType<typeof repo.requestAppointment>>);
     renderDialog();
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Día preferido'), { target: { value: FECHA } });
     await user.selectOptions(screen.getByLabelText('Franja'), 'tarde');
     await user.selectOptions(screen.getByLabelText('Modalidad'), 'presencial');
@@ -97,6 +103,7 @@ describe('AgendarCita', () => {
     const user = userEvent.setup();
     vi.mocked(repo.requestAppointment).mockRejectedValue(new AppError('CITA_LIMITE', 'Ya tienes una cita pendiente con este profesional.'));
     renderDialog();
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Día preferido'), { target: { value: FECHA } });
     await user.type(screen.getByLabelText('Mensaje'), 'Hola, necesito ayuda');
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
@@ -118,9 +125,54 @@ describe('AgendarCita', () => {
     const user = userEvent.setup();
     vi.mocked(repo.requestAppointment).mockReturnValue(new Promise(() => {}));
     renderDialog();
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Día preferido'), { target: { value: FECHA } });
     await user.type(screen.getByLabelText('Mensaje'), 'Hola, necesito ayuda');
     await user.dblClick(screen.getByRole('button', { name: 'Enviar solicitud' }));
     await waitFor(() => expect(repo.requestAppointment).toHaveBeenCalledTimes(1));
+  });
+
+  it('muestra «Te quedan N consultas este mes» y en singular «1 consulta»', async () => {
+    vi.mocked(repo.getMyConsultBalance).mockResolvedValueOnce({ ...CON_SALDO, left: 1 });
+    renderDialog();
+    expect(await screen.findByText('Te quedan 1 consulta este mes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeEnabled();
+  });
+
+  it('con 0 consultas muestra el texto, deja el botón deshabilitado y el enlace «Ver planes»', async () => {
+    vi.mocked(repo.getMyConsultBalance).mockResolvedValueOnce({ ...CON_SALDO, left: 0 });
+    renderDialog();
+    expect(await screen.findByText('Ya usaste las consultas de tu plan este mes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+  });
+
+  it('sin plan activo (saldo null) muestra el aviso, el enlace y no deja enviar', async () => {
+    vi.mocked(repo.getMyConsultBalance).mockResolvedValueOnce(null);
+    renderDialog();
+    expect(await screen.findByText('Necesitas un plan activo para pedir una cita.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
+  });
+
+  it('si el servidor responde SIN_CONSULTAS muestra el texto de 0 consultas', async () => {
+    const user = userEvent.setup();
+    vi.mocked(repo.requestAppointment).mockRejectedValue(new AppError('SIN_CONSULTAS', 'Ya usaste las consultas de tu plan este mes.'));
+    renderDialog();
+    fireEvent.change(screen.getByLabelText('Día preferido'), { target: { value: FECHA } });
+    await user.type(screen.getByLabelText('Mensaje'), 'Hola, necesito ayuda');
+    await screen.findByText('Te quedan 2 consultas este mes');
+    await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await screen.findByText('Ya usaste las consultas de tu plan este mes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled();
+  });
+
+  it('error al cargar el saldo muestra Reintentar y lo vuelve a pedir', async () => {
+    const user = userEvent.setup();
+    vi.mocked(repo.getMyConsultBalance).mockRejectedValueOnce(new Error('Falla de red'));
+    renderDialog();
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
+    expect(repo.getMyConsultBalance).toHaveBeenCalledTimes(2);
   });
 });

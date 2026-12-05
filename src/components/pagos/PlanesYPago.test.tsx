@@ -12,19 +12,18 @@ vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn(() => false) }));
 vi.mock('../../data', () => ({
   repo: {
     listPatientPlans: vi.fn(),
-    listAvailableNutritionists: vi.fn(),
     choosePatientPlan: vi.fn(),
   },
 }));
 
 const basico: SubscriptionPlan = {
   id: 'plan-bas', name: 'Plan básico', monthly_price: 25, patient_quota: 1, active: true, sort: 1,
-  daily_record_limit: null, recipe_quota: 5, features: ['Una nutricionista asignada'],
+  daily_record_limit: null, recipe_quota: null, consult_quota: 2, features: ['Chat con tus profesionales', 'Calendario armado por tu nutricionista'],
 };
 
 const avanzado: SubscriptionPlan = {
   id: 'plan-avz', name: 'Plan avanzado', monthly_price: 40, patient_quota: 1, active: true, sort: 2,
-  daily_record_limit: null, recipe_quota: 10, features: ['Calendario con días de tus recetas'],
+  daily_record_limit: null, recipe_quota: null, consult_quota: 4, features: ['Seguimiento semanal'],
 };
 
 function renderPlanes() {
@@ -39,7 +38,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(usePhase).mockReturnValue(false);
   vi.mocked(repo.listPatientPlans).mockResolvedValue([basico, avanzado]);
-  vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([]);
 });
 
 describe('tarjetas de planes', () => {
@@ -64,14 +62,38 @@ describe('tarjetas de planes', () => {
     expect(within(tarjeta as HTMLElement).queryByText('Plan básico')).toBeNull();
   });
 
-  it('el clic en «Suscribirme» lleva al paso 2 «Elige tu nutricionista»', async () => {
+  it('«Suscribirme» registra el plan sin nutricionista y lleva al paso 2 «Paga y envía tu comprobante»', async () => {
+    vi.mocked(repo.choosePatientPlan).mockResolvedValue({ id: 'inv-1', amount: 25, concept: 'Plan básico' } as never);
     renderPlanes();
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan básico' }));
 
-    expect(await screen.findByRole('heading', { name: 'Elige tu nutricionista' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continuar al pago' })).toBeEnabled();
+    expect(repo.choosePatientPlan).toHaveBeenCalledWith('plan-bas', null);
+    expect(await screen.findByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Pasos para suscribirte' })).toHaveTextContent('Elige tu plan');
+  });
+
+  it('si registrar el plan falla muestra el error y se queda en el paso 1', async () => {
+    vi.mocked(repo.choosePatientPlan).mockRejectedValue(new Error('Falla de red'));
+    renderPlanes();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan básico' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
+    expect(screen.getByRole('heading', { name: 'Elige tu plan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suscribirme al Plan básico' })).toBeEnabled();
+  });
+
+  it('cada plan muestra sus consultas y sus beneficios con check', async () => {
+    renderPlanes();
+    expect(await screen.findByText('2 consultas al mes')).toBeInTheDocument();
+    expect(screen.getByText('4 consultas al mes')).toBeInTheDocument();
+    expect(screen.getByText('Chat con tus profesionales')).toBeInTheDocument();
+    expect(screen.getByText('Seguimiento semanal')).toBeInTheDocument();
+    expect(screen.queryByText(/recetas/)).toBeNull();
   });
 
   it('con la fase 3 encendida, cada plan pagado dice «Psicólogos: elige y agenda citas»', async () => {

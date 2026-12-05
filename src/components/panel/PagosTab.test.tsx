@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo } from '../../data';
-import type { Invoice, PatientSubscription, RecipeBalance, Session, SubscriptionPlan } from '../../data/types';
+import type { Invoice, PatientSubscription, ConsultBalance, Session, SubscriptionPlan } from '../../data/types';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import PagosTab from './PagosTab';
@@ -15,7 +15,7 @@ vi.mock('../../data', () => ({
     listMyInvoices: vi.fn(),
     reportInvoicePaid: vi.fn(),
     getMyPatientSubscription: vi.fn(),
-    getRecipeBalance: vi.fn(),
+    getMyConsultBalance: vi.fn(),
     listPatientPlans: vi.fn(),
     listAvailableNutritionists: vi.fn(),
     choosePatientPlan: vi.fn(),
@@ -35,7 +35,7 @@ const SESSION: Session = {
 
 const PLAN: SubscriptionPlan = {
   id: 'plan-avz', name: 'Plan avanzado', audience: 'paciente', monthly_price: 40, patient_quota: 1,
-  daily_record_limit: null, recipe_quota: 10, features: [], active: true, sort: 2,
+  daily_record_limit: null, recipe_quota: null, consult_quota: 4, features: ['Seguimiento semanal'], active: true, sort: 2,
 } as unknown as SubscriptionPlan;
 
 function invoice(id: string, amount: number, status: Invoice['status'], overrides: Partial<Invoice> = {}): Invoice {
@@ -189,17 +189,21 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
   it('activa muestra el plan, el nutricionista, el saldo y «Cambiar o renovar plan»', async () => {
     const sub = {
       id: 'sub-1', plan_name: 'Plan básico', status: 'activa', current_period_end: '2099-01-15T00:00:00Z',
-      nutritionist_id: 'n1', nutritionist_name: 'Lic. Rosa Mena',
+      nutritionist_id: 'n1', nutritionist_name: 'Lic. Rosa Mena', plan_id: 'plan-avz',
     } as unknown as PatientSubscription;
-    const saldo: RecipeBalance = { left: 3, quota: 5, period_end: '2099-01-15T00:00:00Z' };
+    const saldo: ConsultBalance = { left: 3, quota: 5, period_end: '2099-01-15T00:00:00Z' };
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(sub);
-    vi.mocked(repo.getRecipeBalance).mockResolvedValue(saldo);
+    vi.mocked(repo.getMyConsultBalance).mockResolvedValue(saldo);
     vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
     renderTab();
 
     expect(await screen.findByText('Plan básico')).toBeInTheDocument();
     expect(screen.getByText('Nutricionista: Lic. Rosa Mena')).toBeInTheDocument();
-    expect(screen.getByText(/Te quedan 3 de 5 recetas/)).toBeInTheDocument();
+    expect(screen.getByText(/Te quedan 3 de 5 consultas/)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Consultas disponibles' })).toHaveAttribute('aria-valuenow', '3');
+    expect(screen.getByText('Incluye:')).toBeInTheDocument();
+    expect(screen.getByText('Seguimiento semanal')).toBeInTheDocument();
+    expect(screen.queryByText(/recetas/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cambiar o renovar plan' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Elige tu plan' })).not.toBeInTheDocument();
   });
@@ -207,10 +211,10 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
   it('activa sin nutricionista asignada muestra «Nutricionista: por asignar»', async () => {
     const sub = {
       id: 'sub-2', plan_name: 'Plan básico', status: 'activa', current_period_end: '2099-01-15T00:00:00Z',
-      nutritionist_id: null, nutritionist_name: null,
+      nutritionist_id: null, nutritionist_name: null, plan_id: 'plan-avz',
     } as unknown as PatientSubscription;
     vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(sub);
-    vi.mocked(repo.getRecipeBalance).mockResolvedValue({ left: 5, quota: 5, period_end: '2099-01-15T00:00:00Z' });
+    vi.mocked(repo.getMyConsultBalance).mockResolvedValue({ left: 5, quota: 5, period_end: '2099-01-15T00:00:00Z' });
     vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
     renderTab();
 
@@ -218,33 +222,16 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     expect(screen.queryByText(/Nutricionista: null/)).not.toBeInTheDocument();
   });
 
-  it('plan → nutricionista → continuar llama choosePatientPlan con el id del plan y del nutricionista', async () => {
-    vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
-    vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([
-      { id: 'nut-1', full_name: 'Lic. Rosa Mena', avatar_url: null, rating: { average: null, count: 0 }, free_slots: 2 },
-    ]);
-    vi.mocked(repo.choosePatientPlan).mockResolvedValue(suscripcion('pendiente', { amount: 40 }));
-    renderTab();
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
-    await user.click(await screen.findByRole('radio', { name: /Lic\. Rosa Mena/ }));
-    await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
-
-    await waitFor(() => expect(repo.choosePatientPlan).toHaveBeenCalledWith('plan-avz', 'nut-1'));
-  });
-
-  it('«Que VITGO me asigne uno» llama choosePatientPlan con null', async () => {
+  it('«Suscribirme» llama choosePatientPlan con el id del plan y sin nutricionista, y lleva al paso 2', async () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
     vi.mocked(repo.choosePatientPlan).mockResolvedValue(suscripcion('pendiente', { amount: 40 }));
     renderTab();
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Suscribirme al Plan avanzado' }));
-    await user.click(await screen.findByRole('radio', { name: /Que VITGO me asigne uno/ }));
-    await user.click(screen.getByRole('button', { name: 'Continuar al pago' }));
 
     await waitFor(() => expect(repo.choosePatientPlan).toHaveBeenCalledWith('plan-avz', null));
+    expect(await screen.findByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeInTheDocument();
   });
 
   it('archivo grande o de tipo malo muestra error y no sube nada', async () => {

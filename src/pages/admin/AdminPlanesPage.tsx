@@ -20,6 +20,13 @@ function limiteOpcional(texto: string): number | null | undefined {
   return Number.isInteger(n) && n > 0 ? n : undefined;
 }
 
+/** Consultas al mes: entero de 0 a 60; vacío = no aplica (null); undefined = inválido. */
+function consultasMes(texto: string): number | null | undefined {
+  if (texto.trim() === '') return null;
+  const n = Number(texto);
+  return Number.isInteger(n) && n >= 0 && n <= 60 ? n : undefined;
+}
+
 function textoLista(lista: string[]): string {
   return lista.join('\n');
 }
@@ -34,7 +41,7 @@ interface PlanErrors {
   price?: string;
   quota?: string;
   daily?: string;
-  recipes?: string;
+  consultas?: string;
   sort?: string;
 }
 
@@ -51,7 +58,7 @@ function PlanForm({
   const [price, setPrice] = useState(String(plan.monthly_price));
   const [quota, setQuota] = useState(String(plan.patient_quota));
   const [daily, setDaily] = useState(plan.daily_record_limit === null ? '' : String(plan.daily_record_limit));
-  const [recipes, setRecipes] = useState(plan.recipe_quota === null ? '' : String(plan.recipe_quota));
+  const [consultas, setConsultas] = useState(plan.consult_quota == null ? '' : String(plan.consult_quota));
   const [features, setFeatures] = useState(textoLista(plan.features));
   const [sort, setSort] = useState(String(plan.sort));
   const [active, setActive] = useState(plan.active);
@@ -66,15 +73,15 @@ function PlanForm({
     const quotaN = Number(quota);
     const sortN = Number(sort);
     const dailyN = limiteOpcional(daily);
-    const recipesN = limiteOpcional(recipes);
+    const consultasN = consultasMes(consultas);
     if (!name.trim()) found.name = 'Escribe el nombre del plan.';
     if (price.trim() === '' || !Number.isFinite(priceN) || priceN < 0) found.price = 'El precio no puede ser negativo. Escribe 0 o más.';
     if (quota.trim() === '' || !Number.isInteger(quotaN) || quotaN < 0) found.quota = 'Escribe un número entero de pacientes (0 o más).';
     if (dailyN === undefined) found.daily = 'Escribe un número entero mayor que 0, o déjalo vacío para sin límite.';
-    if (recipesN === undefined) found.recipes = 'Escribe un número entero mayor que 0, o déjalo vacío si el plan no tiene recetas.';
+    if (consultasN === undefined) found.consultas = 'Escribe un número entero de 0 a 60, o déjalo vacío si el plan no tiene consultas.';
     if (sort.trim() === '' || !Number.isInteger(sortN)) found.sort = 'Escribe un número entero para el orden.';
     setErrors(found);
-    if (Object.keys(found).length > 0 || dailyN === undefined || recipesN === undefined) return;
+    if (Object.keys(found).length > 0 || dailyN === undefined || consultasN === undefined) return;
 
     const input: SubscriptionPlanInput = {
       id: plan.id,
@@ -82,7 +89,8 @@ function PlanForm({
       monthly_price: priceN,
       patient_quota: quotaN,
       daily_record_limit: dailyN,
-      recipe_quota: recipesN,
+      recipe_quota: plan.recipe_quota,
+      consult_quota: consultasN,
       features: listaDesdeTexto(features),
       active,
       sort: sortN,
@@ -140,14 +148,15 @@ function PlanForm({
           hint="Vacío = sin límite."
         />
         <TextField
-          label="Recetas por período"
+          label="Consultas al mes"
           type="number"
           inputMode="numeric"
-          min={1}
+          min={0}
+          max={60}
           step={1}
-          value={recipes}
-          onChange={(e) => setRecipes(e.target.value)}
-          error={errors.recipes}
+          value={consultas}
+          onChange={(e) => setConsultas(e.target.value)}
+          error={errors.consultas}
           hint="Solo planes de paciente. Vacío = no aplica."
         />
         <TextField
@@ -302,7 +311,7 @@ export default function AdminPlanesPage() {
                     <div><dt className="inline font-bold">Precio: </dt><dd className="inline">{formatMoney(plan.monthly_price)} al mes</dd></div>
                     <div><dt className="inline font-bold">Pacientes: </dt><dd className="inline">{plan.patient_quota}</dd></div>
                     <div><dt className="inline font-bold">Registros por día: </dt><dd className="inline">{plan.daily_record_limit ?? 'Sin límite'}</dd></div>
-                    <div><dt className="inline font-bold">Recetas por período: </dt><dd className="inline">{plan.recipe_quota ?? 'No aplica'}</dd></div>
+                    <div><dt className="inline font-bold">Consultas al mes: </dt><dd className="inline">{plan.consult_quota ?? 'No aplica'}</dd></div>
                   </dl>
                   <div className="mt-4">
                     <Button variant="secondary" onClick={() => { setAviso(null); setEditando(plan.id); }}>

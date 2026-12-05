@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { repo } from '../../data';
-import type { Invoice, InvoiceStatus, PatientSubscription, RecipeBalance } from '../../data/types';
+import type { ConsultBalance, Invoice, InvoiceStatus, PatientSubscription, SubscriptionPlan } from '../../data/types';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
-import { formatDateLong, formatDateTimeLong } from '../profile/labels';
+import { formatDateLong } from '../profile/labels';
 import { useAsync } from '../profile/useAsync';
 import Badge, { type BadgeTone } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -14,7 +14,7 @@ import PlanesYPago from '../pagos/PlanesYPago';
 import ComprobanteForm from '../pagos/ComprobanteForm';
 import VerComprobante from '../pagos/VerComprobante';
 import { formatMoney } from '../pagos/formato';
-import { BarraProgreso } from '../motion/BarraProgreso';
+import { BeneficiosPlan, SaldoConsultas } from '../pagos/planActivo';
 import { Crossfade } from '../motion/Crossfade';
 
 const STATUS: Record<InvoiceStatus, { label: string; tone: BadgeTone }> = {
@@ -42,17 +42,19 @@ export default function PagosTab() {
 interface Datos {
   facturas: Invoice[];
   sub: PatientSubscription | null;
-  saldo: RecipeBalance | null;
+  saldo: ConsultBalance | null;
+  planes: SubscriptionPlan[];
 }
 
 function PagosContent({ userId }: { userId: string }) {
   const fase2 = usePhase(2);
   const state = useAsync<Datos>(async () => {
     const facturas = await repo.listMyInvoices();
-    if (!fase2) return { facturas, sub: null, saldo: null };
+    if (!fase2) return { facturas, sub: null, saldo: null, planes: [] };
     const sub = await repo.getMyPatientSubscription();
-    const saldo = sub?.status === 'activa' ? await repo.getRecipeBalance() : null;
-    return { facturas, sub, saldo };
+    if (sub?.status !== 'activa') return { facturas, sub, saldo: null, planes: [] };
+    const [saldo, planes] = await Promise.all([repo.getMyConsultBalance(), repo.listPatientPlans()]);
+    return { facturas, sub, saldo, planes };
   }, [userId, fase2]);
   // Facturas informadas en esta sesión; así la lista se actualiza sin recargar.
   const [overrides, setOverrides] = useState<Record<string, Invoice>>({});
@@ -63,7 +65,7 @@ function PagosContent({ userId }: { userId: string }) {
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={state.reload} />;
 
-  const { sub, saldo } = state.data;
+  const { sub, saldo, planes } = state.data;
   const invoices = state.data.facturas
     .filter((inv) => inv.payer_id === userId)
     .map((inv) => overrides[inv.id] ?? inv);
@@ -100,7 +102,7 @@ function PagosContent({ userId }: { userId: string }) {
             <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
           </Crossfade>
         ) : activa && sub && !cambiando ? (
-          <ActivaBlock sub={sub} saldo={saldo} onCambiar={() => setCambiando(true)} />
+          <ActivaBlock sub={sub} saldo={saldo} features={planes.find((p) => p.id === sub.plan_id)?.features ?? []} onCambiar={() => setCambiando(true)} />
         ) : (
           <div className="space-y-4">
             {cambiando ? (
@@ -139,7 +141,7 @@ function PendienteBlock({ invoice, onSent }: { invoice: Invoice; onSent: (inv: I
   return (
     <section aria-label="Suscripción pendiente" className="space-y-6 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <div>
-        <p className="eyebrow text-brand-orange">Paso 3 · Paga y envía tu comprobante</p>
+        <p className="eyebrow text-brand-orange">Paso 2 · Paga y envía tu comprobante</p>
         <p className="mt-2 text-sm text-slate-600">
           Pendiente de aprobación de la administración. Transfiere {formatMoney(invoice.amount)} a la cuenta de abajo y envía tu comprobante.
         </p>
@@ -170,19 +172,14 @@ function EnRevisionBlock({ invoice, nutricionista }: { invoice: Invoice; nutrici
   );
 }
 
-function ActivaBlock({ sub, saldo, onCambiar }: { sub: PatientSubscription; saldo: RecipeBalance | null; onCambiar: () => void }) {
+function ActivaBlock({ sub, saldo, features, onCambiar }: { sub: PatientSubscription; saldo: ConsultBalance | null; features: string[]; onCambiar: () => void }) {
   return (
     <section aria-label="Tu plan activo" className="space-y-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <p className="eyebrow text-brand-orange">Plan activo</p>
       <h2 className="display text-2xl text-navy-900">{sub.plan_name}</h2>
       <p className="text-slate-700">{`Nutricionista: ${sub.nutritionist_name ?? 'por asignar'}`}</p>
-      {saldo ? (
-        <p className="font-extrabold text-navy-900">
-          {`Te quedan ${saldo.left} de ${saldo.quota} recetas`}
-          {saldo.period_end ? ` · vence el ${formatDateTimeLong(saldo.period_end)}` : ''}
-        </p>
-      ) : null}
-      {saldo ? <BarraProgreso restantes={saldo.left} total={saldo.quota} etiqueta="Recetas disponibles" /> : null}
+      {saldo ? <SaldoConsultas saldo={saldo} /> : null}
+      <BeneficiosPlan features={features} />
       <Button variant="secondary" onClick={onCambiar}>Cambiar o renovar plan</Button>
     </section>
   );

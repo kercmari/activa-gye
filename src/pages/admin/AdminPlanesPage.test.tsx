@@ -105,11 +105,28 @@ describe('AdminPlanesPage', () => {
       patient_quota: 15,
       daily_record_limit: 80,
       recipe_quota: null,
+      consult_quota: null,
       features: ['Hasta 15 pacientes', 'Hasta 60 registros por día', 'Atención prioritaria'],
       active: true,
       sort: 1,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Plan «Starter» guardado.');
+  });
+
+  it('«Consultas al mes» acepta de 0 a 60 y rechaza 61 junto al campo', async () => {
+    const { user, form } = await abrirEdicionStarter();
+    const consultas = within(form).getByLabelText('Consultas al mes');
+    expect(within(form).queryByLabelText('Recetas por período')).toBeNull();
+
+    await user.type(consultas, '61');
+    await user.click(within(form).getByRole('button', { name: 'Guardar plan' }));
+    expect(within(form).getByText('Escribe un número entero de 0 a 60, o déjalo vacío si el plan no tiene consultas.')).toBeInTheDocument();
+    expect(h.repo.adminSavePlan).not.toHaveBeenCalled();
+
+    await user.clear(consultas);
+    await user.type(consultas, '0');
+    await user.click(within(form).getByRole('button', { name: 'Guardar plan' }));
+    await waitFor(() => expect(h.repo.adminSavePlan).toHaveBeenCalledWith(expect.objectContaining({ consult_quota: 0 })));
   });
 
   it('rechaza un precio negativo junto al campo y no guarda', async () => {
