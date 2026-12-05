@@ -254,6 +254,9 @@ test('6. con la fase 2 apagada no hay menú «Solicitudes» ni vitrina', async (
         await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
         await expect(page.getByRole('menu').getByRole('link', { name: /^Solicitudes/ })).toHaveCount(0);
       }
+      // El menú quedó abierto: salir() lo volvería a pulsar (lo cerraría) y esperaría «Salir» para siempre.
+      // Se recarga la página para dejar el menú cerrado antes de salir.
+      await page.goto('/perfil');
       await salir(page);
     } finally {
       // Se enciende la fase 2 otra vez dentro del mismo candado: ninguna otra prueba la ve apagada.

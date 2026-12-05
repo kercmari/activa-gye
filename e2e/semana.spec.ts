@@ -170,7 +170,8 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     await page.goto('/mi-panel?tab=profesionales');
     const pedirNutri = page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true });
     const enviada = page.getByText(/Solicitud enviada|esperando a un nutricionista/).first();
-    await expect(pedirNutri.or(enviada)).toBeVisible();
+    // Tras el pago pueden verse las dos cosas a la vez (la espera de la bolsa y la vitrina): basta una.
+    await expect(pedirNutri.or(enviada).first()).toBeVisible();
     if (await pedirNutri.isVisible()) {
       await pedirNutricionistaDePrueba(page, 'Quiero comenzar mi plan de semana gratis.');
     }
