@@ -1,4 +1,4 @@
-# XA7 — IMPLEMENTADOR (haiku) — arreglos de la revisión
+# XA7 — IMPLEMENTADOR (haiku) — documentación
 **Reporte:** `work/out/XA7/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
 **Commits:** empiezan con `XA7: `.
 **Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
@@ -9,13 +9,17 @@
 **Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
 **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos:** los que nombren los BLOCKING de `work/out/RA1/report.md` y `work/out/RA2/report.md` (y en la segunda vuelta `work/out/RA3-v1/report.md`). SQL solo en una migración NUEVA `supabase/migrations/20261204000030_arreglos_citas.sql` con su pgTAP `supabase/tests/26_arreglos_citas.sql` (nunca edites la 29).
-**Tienes la base local para ti en esta fase:** `npx supabase db reset` y `npx supabase test db` permitidos.
-**Lee además:** `work/out/E2E-RA.txt` (y `E2E-RA2.txt` si existe).
-Arregla CADA BLOCKING con el cambio mínimo y su prueba. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
-En el reporte, tabla hallazgo → arreglado (archivo:línea) / no reproducido (evidencia).
+**Archivos que son tuyos (solo estos):** `FASES.md`, `docs/entrega/**`. NADA más. **No hagas `db reset`** ni `supabase test db` (otros usan la base).
+
+## Qué construir
+- `FASES.md`: fase 3 con psicólogos con cuenta propia (registro «Soy psicólogo», aprobación en Aprobaciones, panel `/psico`), vitrina abierta y acciones solo con suscripción vigente (cualquier plan pagado); fase 2 con citas con el nutricionista asignado.
+- Citas: el paciente pide (día, franja, modalidad, mensaje); el profesional aprueba con hora y mensaje o rechaza con mensaje; chat por cita (no es tiempo real: se actualiza al abrir, al volver a la pestaña o con «Actualizar»); avisos; «Mis citas»; la administración NO lee los chats.
+- **Aprobación automática:** qué hace, dónde se activa, que es una regla fija (no IA, no bot, no tiempo real).
+- `docs/entrega/CUENTAS-DE-PRUEBA.md`: la cuenta `psicologo@activagye.test` de la base LOCAL (lee la contraseña de `supabase/seed.sql`).
+- Manual corto para la administración: aprobar psicólogos.
+- NUNCA pongas correos reales.
 
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y la re-revisión RA3.`
+**Última línea del reporte:** `NEXT: la cadena corre la e2e completa y las revisiones RA1 ‖ RA2.`

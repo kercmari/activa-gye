@@ -1,4 +1,4 @@
-# XA6 — IMPLEMENTADOR (haiku) — documentación
+# XA6 — IMPLEMENTADOR (haiku) — e2e: citas y chat
 **Reporte:** `work/out/XA6/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
 **Commits:** empiezan con `XA6: `.
 **Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
@@ -9,13 +9,11 @@
 **Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
 **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos (solo estos):** `FASES.md`, `docs/entrega/**`. NADA más. **No hagas `db reset`**.
+**Archivos que son tuyos (solo estos):** nuevo `e2e/citas-chat.spec.ts`; y los e2e existentes que esperen el WhatsApp de la tarjeta del psicólogo o el título «Nutricionistas por aprobar» (cambio mínimo al estado nuevo, sin debilitar). **No hagas `db reset`** ni `supabase test db` (otros usan la base). (la cadena ya aplicó la migración 29).
+**Lee:** la sección «e2e (XA6)» del plan (manda); `supabase/seed.sql` (cuentas `usuario@`, `nutri@`, `psicologo@`, `admin@activagye.test`) y `docs/entrega/CUENTAS-DE-PRUEBA.md`; `e2e/helpers.ts` (`fijarFases`, `conCandadoDeFases`, `ingresar`, `registrar`); `e2e/pagos.spec.ts` y `e2e/aprobaciones.spec.ts` (cómo un paciente queda suscrito y con nutricionista asignado).
 
 ## Qué construir
-- Fase 3: psicólogos con vitrina abierta y acciones solo con suscripción vigente (cualquier plan pagado); citas: el paciente pide (día, franja, modalidad), la administración confirma la hora o cancela con nota; avisos; «Mis citas».
-- Manual corto para la administración: dónde ver y confirmar citas (Aprobaciones).
-- Los psicólogos siguen siendo perfiles de demostración (por eso confirma la administración, no el psicólogo).
-- NUNCA pongas correos reales.
+Los pasos 1–7 de la sección «e2e (XA6)», incluido el **3b de aprobación automática** (actívala, pide la cita, «Aprobada» al instante con «Respuesta automática», y desactívala al final). Usa el candado de fases y deja las fases como estaban. Nada de `waitForTimeout` largos: espera por texto o rol. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
 
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.

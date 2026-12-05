@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# VITGO — Ronda 21 (04/12/2026): psicólogos solo con suscripción y citas que confirma la administración.
+# VITGO — Ronda 21 (04/12/2026): psicólogos con cuenta, citas que aprueba el profesional, chat por cita y aprobación automática.
 # Plan: docs/superpowers/plans/2026-12-04-ronda21-psicologos-citas.md. Implementa haiku, revisa opus. 20 min por fase. Nunca push, deploy ni nube.
-#   R1: XA1 SQL ‖ XA2 datos TS → R2: XA3 paciente ‖ XA4 admin → R3: XA5 e2e ‖ XA6 docs (cada una: unión + gates + db reset)
+#   R1: XA1 SQL ‖ XA2 datos TS → R2: XA3 paciente ‖ XA4 chat/paneles ‖ XA5 registro/aprobaciones → R3: XA6 e2e ‖ XA7 docs (cada una: unión + gates + db reset)
 #   R4: e2e completa sobre main
-#   R5: RA1 base/seguridad ‖ RA2 pantallas (opus) → si alguna DO NOT SHIP: XA7 → e2e → RA3 (hasta 2 vueltas)
+#   R5: RA1 base/seguridad ‖ RA2 pantallas (opus) → si alguna DO NOT SHIP: XA8 → e2e → RA3 (hasta 2 vueltas)
 main() {
   set -uo pipefail
   MAIN=/home/kerly/Desktop/proyects/activa-gye
@@ -13,14 +13,14 @@ main() {
   cd "$MAIN" || exit 2
   exec 9>"$MAIN/work/out/.ronda21.lock"; flock -n 9 || { echo "ya está corriendo"; exit 4; }
   INICIO=$(git -C "$MAIN" rev-parse HEAD)
-  say 'INICIO ronda 21 (psicólogos y citas)'
+  say 'INICIO ronda 21 (psicólogos con cuenta, citas con chat y aprobación automática)'
   plan_en_main || exit 3
   base_main
   ronda "R1: XA1 (SQL) ‖ XA2 (datos TS)" XA1:haiku:4 XA2:haiku:4
   base_main
-  ronda "R2: XA3 (paciente) ‖ XA4 (admin)" XA3:haiku:4 XA4:haiku:4
+  ronda "R2: XA3 (paciente) ‖ XA4 (chat y paneles) ‖ XA5 (registro y aprobaciones)" XA3:haiku:4 XA4:haiku:4 XA5:haiku:4
   base_main
-  ronda "R3: XA5 (e2e) ‖ XA6 (docs)" XA5:haiku:4 XA6:haiku:4
+  ronda "R3: XA6 (e2e) ‖ XA7 (docs)" XA6:haiku:4 XA7:haiku:4
   base_main
   e2e_main E2E-RA
   ronda "R5: RA1 (base y seguridad) ‖ RA2 (pantallas) — opus" RA1:opus:5 RA2:opus:5
@@ -29,12 +29,12 @@ main() {
   else
     local vuelta
     for vuelta in 1 2; do
-      say "DO NOT SHIP → arreglo XA7 y re-revisión RA3 (vuelta $vuelta)"
+      say "DO NOT SHIP → arreglo XA8 y re-revisión RA3 (vuelta $vuelta)"
       if [ "$vuelta" = 2 ]; then
-        mv "$MAIN/work/out/XA7" "$MAIN/work/out/XA7-v1" 2>/dev/null; mv "$MAIN/work/out/RA3" "$MAIN/work/out/RA3-v1" 2>/dev/null
-        local w; for w in XA7 RA3; do git -C "$MAIN" worktree remove --force "$WT/$w" >> "$LOG" 2>&1; git -C "$MAIN" branch -D "t/$w" >> "$LOG" 2>&1; done
+        mv "$MAIN/work/out/XA8" "$MAIN/work/out/XA8-v1" 2>/dev/null; mv "$MAIN/work/out/RA3" "$MAIN/work/out/RA3-v1" 2>/dev/null
+        local w; for w in XA8 RA3; do git -C "$MAIN" worktree remove --force "$WT/$w" >> "$LOG" 2>&1; git -C "$MAIN" branch -D "t/$w" >> "$LOG" 2>&1; done
       fi
-      ronda "ARREGLO: XA7" XA7:haiku:4
+      ronda "ARREGLO: XA8" XA8:haiku:4
       base_main
       e2e_main E2E-RA2
       ronda "RE-REVISIÓN: RA3 (opus)" RA3:opus:5
@@ -50,9 +50,9 @@ say() { printf '%s %s\n' "$(date '+%F %T')" "$1" | tee -a "$LOG"; }
 
 # El diseño, el generador y los briefs entran en main para que cada worktree los tenga.
 plan_en_main() {
-  local files="docs/superpowers/plans/2026-12-04-ronda21-psicologos-citas.md work/gen/briefs_ronda21.py work/ronda21.sh $(for i in XA1 XA2 XA3 XA4 XA5 XA6 XA7 RA1 RA2 RA3; do printf "work/briefs/%s.md " $i; done)"
+  local files="docs/superpowers/plans/2026-12-04-ronda21-psicologos-citas.md work/gen/briefs_ronda21.py work/ronda21.sh $(for i in XA1 XA2 XA3 XA4 XA5 XA6 XA7 XA8 RA1 RA2 RA3; do printf "work/briefs/%s.md " $i; done)"
   git -C "$MAIN" add $files >> "$LOG" 2>&1 || { say 'no pude preparar el plan en main'; return 1; }
-  git -C "$MAIN" diff --cached --quiet || git -C "$MAIN" commit -qm "Plan ronda 21: psicólogos con suscripción y citas" >> "$LOG" 2>&1
+  git -C "$MAIN" diff --cached --quiet || git -C "$MAIN" commit -qm "Plan ronda 21 (nuevo diseño): psicólogos con cuenta, citas con chat y aprobación automática" >> "$LOG" 2>&1
   return 0
 }
 
@@ -70,7 +70,7 @@ preparar() {
   return 0
 }
 
-puerto() { case $1 in XA1) echo 4471;; XA2) echo 4472;; XA3) echo 4473;; XA4) echo 4474;; XA5) echo 4475;; XA6) echo 4476;; XA7) echo 4477;; RA1) echo 4478;; RA2) echo 4479;; RA3) echo 4480;; *) echo 4379;; esac; }
+puerto() { case $1 in XA1) echo 4471;; XA2) echo 4472;; XA3) echo 4473;; XA4) echo 4474;; XA5) echo 4475;; XA6) echo 4476;; XA7) echo 4477;; XA8) echo 4481;; RA1) echo 4478;; RA2) echo 4479;; RA3) echo 4480;; *) echo 4379;; esac; }
 
 correr() {
   local id=$1 model=$2 budget=$3 dir="$WT/$1" cap=1200

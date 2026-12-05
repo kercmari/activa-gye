@@ -1,4 +1,4 @@
-# XA4 — IMPLEMENTADOR (haiku) — admin: Citas por confirmar
+# XA4 — IMPLEMENTADOR (haiku) — chat de la cita, paneles del profesional, aprobación automática, rutas y menú
 **Reporte:** `work/out/XA4/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
 **Commits:** empiezan con `XA4: `.
 **Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
@@ -9,14 +9,17 @@
 **Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
 **Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
 
-**Archivos que son tuyos (solo estos):** `src/pages/admin/AdminAprobacionesPage.tsx` y su test, `src/components/admin/usePendingCount.ts` y su test, nuevos componentes en `src/components/admin/` (p. ej. `FilaCitaPendiente.tsx`, `ConfirmarCita.tsx`) y sus tests. NADA de `src/components/psicologia/**`, `src/components/panel/**`, `src/pages/PsicologiaPage.tsx` (XA3), `src/data/**`, `supabase/**`. **No hagas `db reset`**.
-**Lee:** el plan (sección «Administración → Aprobaciones»); `src/components/admin/FilaSuscripcionPendiente.tsx` (estilo de fila y acciones).
+**Archivos que son tuyos (solo estos):** nuevos `src/pages/citas/CitaPage.tsx`, `src/pages/psico/PsicoPage.tsx`, `src/pages/nutri/CitasPage.tsx`, `src/components/citas/**` (p. ej. `ChatCita.tsx`, `PanelResponder.tsx`, `ListasCitas.tsx`, `AprobacionAutomatica.tsx`, `useCitasPendientes.ts`) y sus tests; `src/App.tsx` (SOLO las rutas `/citas/:id`, `/psico`, `/nutri/citas`); `src/components/layout/Header.tsx` (SOLO el menú del psicólogo «Mis citas» y «Mi perfil», el enlace «Citas» del nutricionista y el contador) y su test; `src/pages/nutri/TableroPage.tsx` (SOLO el enlace «Citas») y su test. NADA de `src/components/psicologia/**`, `src/components/panel/**`, `src/pages/PsicologiaPage.tsx` (XA3), `src/pages/RegistroPage.tsx`, `src/pages/PerfilEditarPage.tsx`, `src/pages/admin/**` (XA5), `src/data/**`, `src/auth/**`, `supabase/**`. **No hagas `db reset`** ni `supabase test db` (otros usan la base).
+**Lee:** el plan, secciones **4, 5 y 5b (mandan, con sus textos EXACTOS)** y 7 (repo); `src/App.tsx` (guardas por rol, `PhaseGate`); `src/components/layout/Header.tsx`; `src/pages/nutri/SolicitudesPage.tsx` (estilo de listas del nutricionista); `src/components/profile/ConfirmDialog.tsx`.
 
 ## Qué construir
-La tercera sección «Citas por confirmar» con sus textos EXACTOS: fila con paciente, psicólogo, día preferido y franja, modalidad, nota; «Confirmar» (fecha y hora final con el valor por defecto del plan, nota opcional) y «Cancelar» (nota obligatoria 3..300); vacío «No hay nada por aprobar»; error con «Reintentar». `usePendingCount` suma las citas pendientes. Si la fase 3 está apagada, la sección no aparece y el contador no las cuenta.
-Vitest: la sección, confirmar, cancelar, validación de nota, vacío, error, contador.
+- `/citas/:id` (sección 4): solo participantes (otro → «No tienes acceso» con salida); encabezado; panel del profesional con «Aprobar» (fecha y hora por defecto día preferido 9:00/15:00 + mensaje) y «Rechazar» (mensaje); «Cancelar» con `ConfirmDialog` y mensaje; burbujas propias a la derecha y ajenas a la izquierda con hora; etiqueta de evento; **etiqueta «Respuesta automática»** en los mensajes con `is_auto`; campo 1..1000 + «Enviar»; «Esta conversación está cerrada»; actualiza al abrir, en `visibilitychange` (limpia el listener) y con «Actualizar»; baja al último mensaje; bien a 360 px.
+- `/psico` (rol psicólogo, fase 3) y `/nutri/citas` (rol nutricionista, fase 2): «Solicitudes», «Próximas citas», «Historial» con «Abrir chat» y sus vacíos, y la sección **«Aprobación automática»** de la 5b (interruptor, «Respuesta automática» 3..500 con el texto por defecto EXACTO, «Guardar», ayuda) con `repo.getMyAutoApproval` / `repo.setMyAutoApproval`, estado guardado y error.
+- Menú y contador de `pendingAppointmentsCount`; enlace «Citas» en el Tablero del nutricionista.
+- Rutas con su guarda por rol y fase (fase apagada → `PhaseGate` con salida).
+- Vitest: acceso negado, aprobar (valores por defecto), rechazar, cancelar, enviar, chat cerrado, «Respuesta automática» visible, `visibilitychange`, listas y vacíos, aprobación automática (cargar, validar, guardar, error), menú y contador, rutas por rol. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
 
 **Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
 **Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
 
-**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XA5 ‖ XA6).`
+**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XA6 ‖ XA7).`
