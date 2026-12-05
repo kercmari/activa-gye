@@ -15,8 +15,8 @@ import {
 } from './helpers';
 
 // Ronda 22d: desde la Agenda, pedir al nutricionista para el día elegido.
-// 1. paciente suscrito sin nutricionista: «Elegir nutricionista» → «Solicitar» → el mensaje empieza con «Para el » → llega al hilo y aparece en «Solicitudes»;
-// 2. paciente con nutricionista aceptada: «Mensaje para tu nutricionista» → el hilo muestra «Para el …»; la nutricionista responde y el paciente lo ve;
+// 1. paciente suscrito sin nutricionista: elige la nutricionista en «Profesional» → «Solicitar» → el hilo muestra «Para el …» y aparece en «Solicitudes»;
+// 2. paciente con nutricionista aceptada: «Profesional» ya trae a su nutricionista → «Solicitar» → el hilo muestra «Para el …»; la nutricionista responde y el paciente lo ve;
 // 3. mensaje corto: «Escribe entre 10 y 1000 caracteres.» y no navega;
 // 4. sin suscripción activa o día pasado: el bloque no aparece;
 // 5. con la fase 2 apagada: el bloque no aparece.
@@ -25,7 +25,7 @@ import {
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(300_000);
 
-const TITULO_BLOQUE = 'Pedir a tu nutricionista para este día';
+const TITULO_BLOQUE = 'Pedir a un profesional para este día';
 const DIAS_ADELANTE = 20;
 const DIAS_ATRAS = -3;
 const MENSAJE_VITRINA = 'Quiero preparar la cena de este día con porciones pequeñas.';
@@ -127,20 +127,12 @@ test('1. paciente suscrito sin nutricionista pide desde el día de la Agenda y l
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await abrirDiaAgenda(page, DIAS_ADELANTE);
     await expect(page.getByRole('heading', { name: TITULO_BLOQUE, exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Elegir nutricionista', exact: true }).click();
-
-    const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
-    await expect(tarjeta).toBeVisible();
-    await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true }).click();
-
-    const dialogo = page.getByRole('dialog', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}` });
-    await expect(dialogo).toBeVisible();
-    const mensaje = dialogo.getByLabel('Tu mensaje', { exact: true });
-    // El mensaje llega con el día elegido al inicio; el paciente escribe lo demás.
-    await expect(mensaje).toHaveValue(/^Para el .+: $/);
-    const inicial = await mensaje.inputValue();
-    await mensaje.fill(`${inicial}${MENSAJE_VITRINA}`);
-    await dialogo.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
+    // Elige a la nutricionista de prueba en «Profesional», escribe y pulsa «Solicitar».
+    const profesional = page.getByLabel('Profesional', { exact: true });
+    const valor = await profesional.locator('option', { hasText: `${NOMBRE_NUTRI_PRUEBA} · Nutricionista` }).getAttribute('value');
+    await profesional.selectOption(valor!);
+    await page.getByLabel('Mensaje', { exact: true }).fill(MENSAJE_VITRINA);
+    await page.getByRole('button', { name: 'Solicitar', exact: true }).click();
 
     await expect.poll(() => ruta(page)).toMatch(/^\/solicitudes\/.+/);
     const rutaSolicitud = await ruta(page);
@@ -185,9 +177,10 @@ test('2. paciente con nutricionista: su mensaje del día llega al hilo y la nutr
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await abrirDiaAgenda(page, DIAS_ADELANTE);
     await expect(page.getByRole('heading', { name: TITULO_BLOQUE, exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: 'Elegir nutricionista', exact: true })).toHaveCount(0);
-    await page.getByLabel('Mensaje para tu nutricionista', { exact: true }).fill(MENSAJE_DIA);
-    await page.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
+    // Su nutricionista ya viene elegida (es la única opción) como «tu nutricionista».
+    await expect(page.getByLabel('Profesional', { exact: true })).toHaveValue(/^hilo:/);
+    await page.getByLabel('Mensaje', { exact: true }).fill(MENSAJE_DIA);
+    await page.getByRole('button', { name: 'Solicitar', exact: true }).click();
 
     await expect.poll(() => ruta(page)).toBe(rutaSolicitud);
     const chat = page.getByLabel('Mensajes de la solicitud');
@@ -223,8 +216,8 @@ test('3. mensaje corto: muestra «Escribe entre 10 y 1000 caracteres.» y no nav
     await abrirDiaAgenda(page, DIAS_ADELANTE);
     await expect(page.getByRole('heading', { name: TITULO_BLOQUE, exact: true })).toBeVisible({ timeout: 15_000 });
 
-    await page.getByLabel('Mensaje para tu nutricionista', { exact: true }).fill(MENSAJE_CORTO);
-    await page.getByRole('button', { name: 'Enviar solicitud', exact: true }).click();
+    await page.getByLabel('Mensaje', { exact: true }).fill(MENSAJE_CORTO);
+    await page.getByRole('button', { name: 'Solicitar', exact: true }).click();
     await expect(page.getByText('Escribe entre 10 y 1000 caracteres.', { exact: true })).toBeVisible();
     expect(await ruta(page)).toBe('/mi-plan/agenda');
     await salir(page);
@@ -265,8 +258,7 @@ test('5. con la fase 2 apagada no aparece el bloque', async ({ page }) => {
       await expect.poll(() => ruta(page)).toBe('/perfil');
       await abrirDiaAgenda(page, DIAS_ADELANTE);
       await expect(page.getByRole('heading', { name: TITULO_BLOQUE, exact: true })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Elegir nutricionista', exact: true })).toHaveCount(0);
-      await expect(page.getByLabel('Mensaje para tu nutricionista', { exact: true })).toHaveCount(0);
+      await expect(page.getByLabel('Profesional', { exact: true })).toHaveCount(0);
       await salir(page);
     } finally {
       // Se enciende la fase 2 otra vez dentro del mismo candado: ninguna otra prueba la ve apagada.

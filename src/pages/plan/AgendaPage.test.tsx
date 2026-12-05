@@ -230,7 +230,7 @@ describe('AgendaPage con recetas (sin semana gratis ni suscripción)', () => {
 
 describe('AgendaPage · pedir a tu nutricionista para el día', () => {
   const ACTIVA = { id: 's1', plan_id: 'p', plan_name: 'Seguimiento mensual', monthly_price: 15, status: 'activa', current_period_end: null, created_at: '2026-11-21' };
-  const TITULO = 'Pedir a tu nutricionista para este día';
+  const TITULO = 'Pedir a un profesional para este día';
 
   it('aparece con suscripción activa en un día libre de hoy en adelante', async () => {
     mocks.getMyPatientSubscription.mockResolvedValue(ACTIVA);
