@@ -38,6 +38,9 @@ import SuscripcionPage from './pages/nutri/SuscripcionPage';
 import CitasNutriPage from './pages/nutri/CitasPage';
 import CitaPage from './pages/citas/CitaPage';
 import PsicoPage from './pages/psico/PsicoPage';
+import MisSolicitudesPage from './pages/solicitudes/SolicitudesPage';
+import SolicitudPage from './pages/solicitudes/SolicitudPage';
+import AdminSolicitudesPage from './pages/admin/AdminSolicitudesPage';
 import AdminHomePage from './pages/admin/AdminHomePage';
 import AdminLugaresPage from './pages/admin/AdminLugaresPage';
 import AdminLugarPage from './pages/admin/AdminLugarPage';
@@ -90,6 +93,8 @@ export function AppRoutes() {
           <Route path="mi-panel/reporte" element={<ReportePage />} />
           <Route path="notificaciones" element={<NotificacionesPage />} />
           <Route path="citas/:id" element={<CitaPage />} />
+          <Route path="solicitudes" element={<MisSolicitudesPage />} />
+          <Route path="solicitudes/:id" element={<SolicitudPage />} />
           <Route element={<RequireRole roles={['psicologo']} />}>
             <Route path="psico" element={<PsicoPage />} />
           </Route>
@@ -120,6 +125,7 @@ export function AppRoutes() {
           <Route path="admin/pagos" element={<AdminPagosPage />} />
           <Route path="admin/suscripciones" element={<AdminSuscripcionesPage />} />
           <Route path="admin/aprobaciones" element={<AdminAprobacionesPage />} />
+          <Route path="admin/solicitudes" element={<AdminSolicitudesPage />} />
           <Route path="admin/planes" element={<AdminPlanesPage />} />
           <Route path="admin/lugares" element={<AdminLugaresPage />} />
           <Route path="admin/lugares/nuevo" element={<AdminLugarPage />} />

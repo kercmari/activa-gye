@@ -1,0 +1,25 @@
+# XM5 — IMPLEMENTADOR (haiku) — bandeja /solicitudes, chat /solicitudes/:id y menú «Solicitudes»
+**Reporte:** `work/out/XM5/report.md` (qué hiciste, archivos, gates con números, «Pedidos al orquestador», pendientes).
+**Commits:** empiezan con `XM5: `.
+**Proyecto:** VITGO (antes «Activa GYE»), React 19 + TypeScript + Vite + Tailwind v4 + `react-router` (importa SIEMPRE desde `'react-router'`), Supabase (Postgres con RLS y funciones `security definer`). Íconos `lucide-react` (sin logos de marca). Tests: Vitest + Testing Library con `vi.mock` del repo; pgTAP en `supabase/tests/`; e2e Playwright en `e2e/`.
+**Lee primero:** `work/TOKEN-PROTOCOL.md` (reglas y gates, obligatorio); `docs/superpowers/plans/2026-12-05-ronda22-consultas-solicitudes.md` (DISEÑO + plan con INTERFACES EXACTAS: manda; úsalas tal cual, otros agentes dependen de ellas); `docs/superpowers/specs/2026-12-01-profesionales-aprobaciones-fases-design.md`; `docs/superpowers/specs/2026-12-01-pagos-planes-nutricionista-design.md`; `docs/superpowers/specs/2026-11-29-transferencia-y-semana-siempre.md`. Regla de fases: con una fase apagada sus vistas NO se ven (ni enlaces, ni tarjetas, ni «Próximamente»); la URL abierta a mano muestra `PhaseGate` con salida. `git log --oneline -12`.
+**Convenciones:** datos SOLO con `import { repo } from '<ruta>/data'`; fases con `usePhase(n)` y `PhaseGate`; UI de `src/components/ui/`; estilo de las páginas existentes; bien a 360 y 1280 px; cada carga con cargando / vacío / error + «Reintentar»; ningún botón sin acción ni pantalla sin salida; textos en español de Ecuador.
+**Reglas SQL:** nunca edites migraciones anteriores; SQL nuevo solo en tu migración nueva con su pgTAP (`begin; select plan(n); … select * from finish(); rollback;`, patrón de `supabase/tests/0*.sql`). NUNCA `supabase start/stop`, `db push`, `link`.
+**Otros agentes trabajan a la vez en otros worktrees:** toca SOLO tus archivos. Nunca push, deploy ni nube (`supabase link`, `db push`, `db query --remote`, `wrangler`). No leas ni imprimas `.env*`. No instales dependencias.
+**Animaciones (rondas 19–20):** si animas algo, importa GSAP SOLO desde `src/lib/motion.ts`, respeta reducir movimiento y no cambies portadas ni escenas existentes.
+**Commits sin la línea `Co-Authored-By`** (regla de la dueña). No cambies el autor.
+
+**Archivos que son tuyos (solo estos):** `src/pages/solicitudes/SolicitudesPage.tsx` y `src/pages/solicitudes/SolicitudPage.tsx` (reemplaza los esqueletos) y sus tests; nuevos `src/components/solicitudes/**` y sus tests; `src/components/layout/Header.tsx` (SOLO el enlace «Solicitudes» del paciente con su número) y su test. NADA de `supabase/**`, `src/data/**`, `src/auth/**` (R1) ni de los archivos de los otros agentes de tu fase (lista en el plan, tabla «Fases»). No edites `src/components/citas/**` (ronda 21): puedes importarlos si sus props sirven; si no, haz los tuyos en `src/components/solicitudes/`. **No hagas `db reset`** ni `supabase test db` (otros usan la base).
+**Rutas ya en main:** `/solicitudes` → `src/pages/solicitudes/SolicitudesPage.tsx`, `/solicitudes/:id` → `src/pages/solicitudes/SolicitudPage.tsx`, `/admin/solicitudes` → `src/pages/admin/AdminSolicitudesPage.tsx` (esqueletos `return null`). Reemplaza SOLO los que te tocan; no toques `src/App.tsx`.
+**Lee:** el plan, sección **3 («Menú de arriba», «/solicitudes», «/solicitudes/:id»; textos EXACTOS)** y 4; `src/pages/citas/CitaPage.tsx` y `src/components/citas/*` (chat de la ronda 21: mismo aspecto).
+
+## Qué construir
+- `/solicitudes`: bandeja con `listMyThreads` (tipo, estado, último mensaje, fecha, enlace), vacío con «Ver profesionales», cargando/error con «Reintentar».
+- `/solicitudes/:id`: hilo con `getCareThread` + `listCareMessages` (burbujas, nombre y rol del otro, admin = «Administración VITGO», etiqueta de evento), envío 1..1000, «Aceptar»/«Rechazar» con mensaje para el nutricionista dirigido (`can_respond`), «Esta conversación está cerrada», «No tienes acceso» con salida, actualizar al abrir, en `visibilitychange` (limpia el listener) y con «Actualizar»; bien a 360 px. Sirve a paciente, nutricionista y admin.
+- Menú «Solicitudes» del paciente con la fase 2 y número de avisos `solicitud`/`cita` sin leer (usa lo que ya exista para avisos).
+- Vitest de todo lo anterior. Si corres e2e: con TU preview (`npm run -s build && (npx vite preview --port $E2E_PORT --strictPort --host 127.0.0.1 > /dev/null 2>&1 &)`) y `E2E_PORT=$E2E_PORT npx playwright test <archivo> --reporter=line`; mata tu preview por PID (nunca `pkill -f`). Deja las fases como estaban; los specs que cambian fases usan el candado de `e2e/helpers.ts`.
+
+**Tiempo:** máximo 20 minutos. Commit apenas algo funcione con gates verdes; luego sigue. Lo commiteado vale.
+**Gates antes de cada commit:** `npm run -s lint` (0 errores), `npm run -s build` (exit 0), `npx vitest run` (verde); con SQL además `npx supabase test db` (verde). Reporta los números.
+
+**Última línea del reporte:** `NEXT: la cadena une y lanza R3 (XM7 ‖ XM8 ‖ XM9).`
