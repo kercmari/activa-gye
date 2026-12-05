@@ -198,11 +198,19 @@ export const accountPart: Partial<Repo> = {
   async signUp(input: SignUpInput) {
     const email = input.email.trim().toLowerCase();
     const esPaciente = input.account_type === 'paciente';
+    const esPsicologo = input.account_type === 'psicologo';
     // El cupo solo frena a pacientes: una nutricionista entra en revisión aunque el cupo esté lleno.
     const cupoLleno = (s: AppSettings) => esPaciente && !s.phase3 && s.patients_count >= s.patient_limit;
 
-    if (input.account_type !== 'paciente' && input.account_type !== 'nutricionista') {
+    if (input.account_type !== 'paciente' && input.account_type !== 'nutricionista' && input.account_type !== 'psicologo') {
       throw new AppError('DATOS_INVALIDOS', DATOS_INVALIDOS);
+    }
+    // Psicólogo: especialidad (3–80) y años (0–60). Los revisa la administración antes de activarlo.
+    if (esPsicologo && (!input.specialty || input.specialty.trim().length < 3 || input.specialty.trim().length > 80)) {
+      throw new AppError('DATOS_INVALIDOS', 'La especialidad debe tener entre 3 y 80 caracteres.');
+    }
+    if (esPsicologo && (input.years_experience === null || input.years_experience === undefined || input.years_experience < 0 || input.years_experience > 60)) {
+      throw new AppError('DATOS_INVALIDOS', 'Los años de experiencia deben estar entre 0 y 60.');
     }
     // La foto se valida antes de crear nada: si falla, no hay cuenta a medio crear.
     if (!input.photo) throw new AppError('FOTO_REQUERIDA', 'Agrega una foto tuya.');
@@ -220,6 +228,9 @@ export const accountPart: Partial<Repo> = {
           full_name: input.full_name.trim(),
           birth_date: input.birth_date,
           account_type: input.account_type,
+          ...(esPsicologo
+            ? { specialty: input.specialty?.trim() ?? null, years_experience: input.years_experience ?? null }
+            : {}),
         },
       },
     });

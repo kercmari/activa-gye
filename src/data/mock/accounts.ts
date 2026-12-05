@@ -12,6 +12,7 @@ import { downscaleToDataUrl } from '../../lib/image';
 import { catalogPart } from './catalog';
 import { ensureSeedUsers } from './seed-users';
 import { recetasPart } from './recetas';
+import { citasPart } from './citas';
 import {
   readTable, writeTable, currentUser, setSessionUserId, hashPassword, wait, nowIso, type StoredUser,
 } from './store';
@@ -22,7 +23,7 @@ type PhotoRow = { path: string; user_id: string; data_url: string };
 const SEX: Sex[] = ['femenino', 'masculino', 'otro', 'prefiero_no_decir'];
 const GOALS: Goal[] = ['bajar_peso', 'ganar_musculo', 'mantener', 'resistencia', 'bienestar'];
 const ACTIVITY: ActivityLevel[] = ['sedentario', 'ligero', 'moderado', 'intenso'];
-const ROLES: Role[] = ['usuario', 'nutricionista', 'admin'];
+const ROLES: Role[] = ['usuario', 'nutricionista', 'psicologo', 'admin'];
 /** Correos que pueden ser administradores en el simulador (como admin_allowlist en la base). */
 const ADMINS_PERMITIDOS = ['admin@activagye.test', 'admin2@activagye.test'];
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -111,7 +112,7 @@ function onAuthChange(cb: (session: Session | null) => void): () => void {
 
 /** Tipo de cuenta válido o DATOS_INVALIDOS. */
 function validateAccountType(tipo: SignUpInput['account_type']): void {
-  if (tipo !== 'paciente' && tipo !== 'nutricionista') throw invalid();
+  if (tipo !== 'paciente' && tipo !== 'nutricionista' && tipo !== 'psicologo') throw invalid();
 }
 
 /** Guarda la foto (data URL) de `userId` en la tabla de fotos, reemplazando la anterior. */
@@ -132,6 +133,15 @@ async function signUp(input: SignUpInput): Promise<Session> {
   if (!isRealDate(input.birth_date)) throw invalid('Escribe una fecha de nacimiento válida.');
   validateBirth(input.birth_date);
   validateAccountType(input.account_type);
+  const esPsicologo = input.account_type === 'psicologo';
+  const specialty = esPsicologo ? (input.specialty ?? '').trim() : null;
+  if (esPsicologo && (!specialty || specialty.length < 3 || specialty.length > 80)) {
+    throw invalid('La especialidad debe tener entre 3 y 80 caracteres.');
+  }
+  const years = esPsicologo ? input.years_experience : null;
+  if (esPsicologo && (years === null || years === undefined || !Number.isInteger(years) || years < 0 || years > 60)) {
+    throw invalid('Los años de experiencia deben estar entre 0 y 60.');
+  }
   // La foto se valida antes de crear la cuenta: si falla, no queda nada a medias.
   if (!input.photo) throw new AppError('FOTO_REQUERIDA', 'Agrega una foto tuya.');
   const foto = await downscaleToDataUrl(input.photo, 512);
@@ -152,8 +162,11 @@ async function signUp(input: SignUpInput): Promise<Session> {
       id, full_name, birth_date: input.birth_date, sex: null, phone: null, sector_id: null,
       goal: null, activity_level: null, role: 'usuario', created_at: now, updated_at: now,
       avatar_path: guardarFoto(id, foto),
-      requested_role: esNutri ? 'nutricionista' : null,
-      nutri_status: esNutri ? 'pendiente' : null,
+      requested_role: esNutri ? 'nutricionista' : esPsicologo ? 'psicologo' : null,
+      nutri_status: esNutri || esPsicologo ? 'pendiente' : null,
+      specialty,
+      years_experience: years ?? null,
+      bio: null,
     },
   };
   writeTable('users', [...readTable<StoredUser>('users'), user]);
@@ -220,6 +233,21 @@ async function updateProfile(patch: ProfilePatch): Promise<Profile> {
   if (patch.activity_level !== undefined) {
     if (patch.activity_level !== null && !ACTIVITY.includes(patch.activity_level)) throw invalid();
     next.activity_level = patch.activity_level;
+  }
+  if (patch.specialty !== undefined) {
+    const specialty = patch.specialty?.trim() || null;
+    if (specialty && (specialty.length < 3 || specialty.length > 80)) throw invalid('La especialidad debe tener entre 3 y 80 caracteres.');
+    next.specialty = specialty;
+  }
+  if (patch.years_experience !== undefined) {
+    const years = patch.years_experience;
+    if (years !== null && (!Number.isInteger(years) || years < 0 || years > 60)) throw invalid('Los años de experiencia deben estar entre 0 y 60.');
+    next.years_experience = years;
+  }
+  if (patch.bio !== undefined) {
+    const bio = patch.bio?.trim() || null;
+    if (bio && bio.length > 300) throw invalid('La bio puede tener hasta 300 caracteres.');
+    next.bio = bio;
   }
 
   const users = readTable<StoredUser>('users');
@@ -405,7 +433,7 @@ async function adminReviewNutri(userId: string, approve: boolean): Promise<void>
     ...users[idx],
     profile: {
       ...actual,
-      role: approve ? 'nutricionista' : actual.role,
+      role: approve ? (actual.requested_role ?? 'nutricionista') : actual.role,
       nutri_status: estado,
       updated_at: nowIso(),
     },
@@ -433,12 +461,16 @@ async function adminPendingNutritionists(): Promise<PendingNutritionist[]> {
   requireAdmin();
   return readTable<StoredUser>('users')
     .filter((u) => u.profile.nutri_status === 'pendiente')
-    .map((u) => ({ id: u.id, full_name: u.profile.full_name, email: u.email, created_at: u.profile.created_at }))
+    .map((u) => ({
+      id: u.id, full_name: u.profile.full_name, email: u.email, created_at: u.profile.created_at,
+      requested_role: u.profile.requested_role ?? null, specialty: u.profile.specialty ?? null,
+    }))
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
 export const accountsPart: Partial<Repo> = {
   ...recetasPart,
+  ...citasPart,
   getSession,
   onAuthChange,
   signUp,

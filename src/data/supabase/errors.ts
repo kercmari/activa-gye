@@ -51,6 +51,12 @@ export const MENSAJES: Record<string, string> = {
   COMPROBANTE_GRANDE: 'El comprobante no puede pesar más de 5 MB.',
   COMPROBANTE_RUTA: 'El archivo del comprobante no corresponde a tu cuenta. Vuelve a subirlo.',
   COMPROBANTE_NUMERO: 'El número de comprobante debe tener entre 4 y 100 caracteres.',
+  PROFESIONAL_NO_VALIDO: 'Ese profesional no puede atender esta cita. Elige otro.',
+  CITA_FECHA: 'Elige un día desde mañana y hasta dentro de 60 días.',
+  CITA_LIMITE: 'Ya tienes 2 solicitudes pendientes con este profesional. Espera su respuesta antes de pedir otra.',
+  CITA_MENSAJE: 'El mensaje debe tener entre 3 y 1000 caracteres.',
+  CHAT_CERRADO: 'Esta cita ya no admite mensajes porque fue rechazada o cancelada.',
+  ESTADO_INVALIDO: 'Esta cita ya no se puede cambiar.',
   RED: 'No pudimos conectarnos. Revisa tu internet.',
 };
 

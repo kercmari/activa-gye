@@ -26,6 +26,7 @@ export const SEX_LABELS: Record<Sex, string> = {
 export const ROLE_LABELS: Record<Role, string> = {
   usuario: 'Usuario',
   nutricionista: 'Nutricionista',
+  psicologo: 'Psicólogo',
   admin: 'Administración',
 };
 

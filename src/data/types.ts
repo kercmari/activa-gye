@@ -6,7 +6,7 @@
  * Diseño de fases: docs/superpowers/specs/2026-11-21-activa-gye-fases-backend-design.md
  */
 
-export type Role = 'usuario' | 'nutricionista' | 'admin';
+export type Role = 'usuario' | 'nutricionista' | 'psicologo' | 'admin';
 export type Goal = 'bajar_peso' | 'ganar_musculo' | 'mantener' | 'resistencia' | 'bienestar';
 export type ActivityLevel = 'sedentario' | 'ligero' | 'moderado' | 'intenso';
 export type Sex = 'femenino' | 'masculino' | 'otro' | 'prefiero_no_decir';
@@ -81,17 +81,23 @@ export interface Profile {
   updated_at: string;
   /** Ruta en el bucket privado `avatars` ('<user_id>/avatar.jpg'). */
   avatar_path?: string | null;
-  /** Solicitud de rol pendiente: solo 'nutricionista' (lo pone el registro, no la página). */
-  requested_role?: 'nutricionista' | null;
+  /** Solicitud de rol pendiente: 'nutricionista' o 'psicologo' (lo pone el registro, no la página). */
+  requested_role?: 'nutricionista' | 'psicologo' | null;
   nutri_status?: NutriStatus | null;
   /** Solo la dueña puede cambiar las fases (XK1: columna `profiles.manages_phases`). Sin columna, false. */
   manages_phases?: boolean;
+  /** Psicólogo: especialidad (3–80), años de experiencia (0–60) y bio (≤300). */
+  specialty?: string | null;
+  years_experience?: number | null;
+  bio?: string | null;
+  /** Paciente: psicólogo elegido (congelado para el update directo: lo cambia la RPC de la suscripción). */
+  preferred_psychologist?: string | null;
 }
 /** Estado de la solicitud de nutricionista (la aprueba el admin). */
 export type NutriStatus = 'pendiente' | 'aprobado' | 'rechazado';
 /** Tipo de cuenta que elige quien se registra. */
-export type AccountType = 'paciente' | 'nutricionista';
-export type ProfilePatch = Partial<Pick<Profile, 'full_name' | 'birth_date' | 'sex' | 'phone' | 'sector_id' | 'goal' | 'activity_level'>>;
+export type AccountType = 'paciente' | 'nutricionista' | 'psicologo';
+export type ProfilePatch = Partial<Pick<Profile, 'full_name' | 'birth_date' | 'sex' | 'phone' | 'sector_id' | 'goal' | 'activity_level' | 'specialty' | 'years_experience' | 'bio'>>;
 
 export interface Session { user: { id: string; email: string }; profile: Profile }
 
@@ -101,6 +107,9 @@ export interface SignUpInput {
   full_name: string;
   birth_date: string;
   account_type: AccountType;
+  /** Solo psicólogo: especialidad (3–80) y años de experiencia (0–60). */
+  specialty?: string | null;
+  years_experience?: number | null;
   /** Foto obligatoria: sin ella responde FOTO_REQUERIDA y no crea la cuenta. */
   photo?: File;
 }
@@ -378,7 +387,15 @@ export interface RatingSummary { average: number | null; count: number }
 export interface NutritionistPublic { id: string; full_name: string; rating: RatingSummary }
 /** Nutricionista con cupo libre, para que el paciente la elija. */
 /** Solicitud de nutricionista pendiente (lista del admin). */
-export interface PendingNutritionist { id: string; full_name: string; email: string; created_at: string }
+export interface PendingNutritionist {
+  id: string;
+  full_name: string;
+  email: string;
+  created_at: string;
+  /** Rol pedido: 'nutricionista' o 'psicologo' (la RPC admin lo devuelve). */
+  requested_role?: 'nutricionista' | 'psicologo' | null;
+  specialty?: string | null;
+}
 
 export interface NutritionistOption { id: string; full_name: string; avatar_url: string | null; rating: RatingSummary; free_slots: number }
 
@@ -603,7 +620,7 @@ export interface AdminUser {
   full_name: string;
   role: Role;
   created_at: string;
-  requested_role?: 'nutricionista' | null;
+  requested_role?: 'nutricionista' | 'psicologo' | null;
   nutri_status?: NutriStatus | null;
   avatar_path?: string | null;
   /** Su correo está en la lista de administradores permitidos. */
@@ -611,6 +628,63 @@ export interface AdminUser {
 }
 
 /** Error con código fijo y mensaje en español listo para mostrar. */
+/* ------------------------------------------------------------------ PSICÓLOGOS Y CITAS (ronda 21) */
+
+export type CitaTipo = 'psicologia' | 'nutricion';
+export type CitaFranja = 'manana' | 'tarde';
+export type CitaModo = 'online' | 'presencial';
+export type CitaEstado = 'pendiente' | 'aprobada' | 'rechazada' | 'cancelada';
+
+/** Psicólogo aprobado, visible en la vitrina (list_psychologists). */
+export interface Psychologist {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  specialty: string | null;
+  years_experience: number | null;
+  bio: string | null;
+  appointments_done: number;
+}
+
+export interface Appointment {
+  id: string;
+  patient_id: string;
+  professional_id: string;
+  kind: CitaTipo;
+  preferred_date: string; // 'AAAA-MM-DD'
+  slot: CitaFranja;
+  mode: CitaModo;
+  status: CitaEstado;
+  scheduled_at: string | null;
+  cancelled_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Fila de «Mis citas»: la cita con el otro participante. */
+export interface AppointmentSummary extends Appointment {
+  other_name: string;
+  other_avatar_url: string | null;
+  my_role: 'paciente' | 'profesional';
+  last_message_at: string | null;
+  /** Mensajes sin leer para mí (si la base no lo calcula, 0). */
+  unread: number;
+}
+
+export interface AppointmentMessage {
+  id: string;
+  appointment_id: string;
+  sender_id: string;
+  body: string;
+  event: 'solicitud' | 'aprobada' | 'rechazada' | 'cancelada' | null;
+  /** true en la respuesta de la aprobación automática («Respuesta automática»). */
+  is_auto: boolean;
+  created_at: string;
+}
+
+/** Aprobación automática del profesional: `reply` es su respuesta predefinida (3–500). */
+export interface AutoApproval { on: boolean; reply: string | null }
+
 export class AppError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
@@ -839,4 +913,28 @@ export interface Repo {
   adminSaveContactSettings(input: ContactSettingsInput): Promise<AppSettings>;
   /** Copia los días libres de la semana de fromMonday a la de toMonday, dentro de la receta borrador prescriptionId. Devuelve cuántos creó. */
   copyPlanWeek(patientId: string, fromMonday: string, toMonday: string, prescriptionId: string): Promise<number>;
+
+  // ---------------------------------------------------------------- Psicólogos y citas (ronda 21)
+  /** Vitrina de psicólogos aprobados (pública, con sesión o sin ella). */
+  listPsychologists(): Promise<Psychologist[]>;
+  /** Paciente con suscripción activa. Errores: SIN_SUSCRIPCION, FASE_NO_ACTIVA, PROFESIONAL_NO_VALIDO, CITA_FECHA, CITA_LIMITE, CITA_MENSAJE. */
+  requestAppointment(input: { professionalId: string; kind: CitaTipo; date: string; slot: CitaFranja; mode: CitaModo; message: string }): Promise<Appointment>;
+  /** Mis citas: pendientes primero, luego próximas aprobadas y el resto. */
+  listMyAppointments(): Promise<AppointmentSummary[]>;
+  /** Solo participantes (NO_PERMITIDO si no). */
+  getAppointment(id: string): Promise<AppointmentSummary>;
+  /** Hilo de la cita, por fecha de creación. Solo participantes. */
+  listAppointmentMessages(id: string): Promise<AppointmentMessage[]>;
+  /** Solo participantes y con la cita pendiente o aprobada (CHAT_CERRADO si no). */
+  sendAppointmentMessage(id: string, body: string): Promise<AppointmentMessage>;
+  /** Solo el profesional, con la cita pendiente. Aprobar exige `at` futuro (CITA_FECHA). Ambos casos llevan mensaje. */
+  respondAppointment(id: string, approve: boolean, message: string, at?: string | null): Promise<void>;
+  /** Solo participantes: pendiente, o aprobada con fecha futura. Deja un mensaje de cierre. */
+  cancelAppointment(id: string, message: string): Promise<void>;
+  /** Citas pendientes donde soy el profesional (para el contador del menú). */
+  pendingAppointmentsCount(): Promise<number>;
+  /** Mi aprobación automática (psicólogo o nutricionista). */
+  getMyAutoApproval(): Promise<AutoApproval>;
+  /** Activa o desactiva la aprobación automática. Con `on`, `reply` debe tener 3–500 caracteres (CITA_MENSAJE). */
+  setMyAutoApproval(on: boolean, reply: string | null): Promise<void>;
 }
