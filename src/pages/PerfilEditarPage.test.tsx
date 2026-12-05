@@ -86,3 +86,71 @@ describe('PerfilEditarPage', () => {
     expect(await screen.findByText('PANTALLA INICIO')).toBeInTheDocument();
   });
 });
+
+describe('PerfilEditarPage por rol', () => {
+  beforeEach(() => {
+    vi.mocked(repo.updateProfile).mockReset();
+    vi.mocked(repo.updateProfile).mockResolvedValue(SESSION.profile);
+  });
+  const conRol = (role: Session['profile']['role'], extra: Partial<Session['profile']> = {}) => {
+    vi.mocked(useAuth).mockReturnValue({
+      session: { ...SESSION, profile: { ...SESSION.profile, role, ...extra } },
+      loading: false,
+      refresh: vi.fn(async () => {}),
+    });
+  };
+  const abrir = () => render(
+    <MemoryRouter initialEntries={['/perfil/editar']}>
+      <Routes>
+        <Route path="/perfil/editar" element={<PerfilEditarPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  it('un psicólogo ve especialidad, años y sobre mí, y los guarda', async () => {
+    conRol('psicologo', { specialty: 'Psicología clínica', years_experience: 6, bio: 'Acompaño adultos.' });
+    const user = userEvent.setup();
+    abrir();
+    await screen.findByRole('button', { name: 'Guardar cambios' });
+
+    expect(screen.getByLabelText('Especialidad')).toHaveValue('Psicología clínica');
+    expect(screen.getByLabelText('Años de experiencia')).toHaveValue(6);
+    expect(screen.getByLabelText('Sobre mí')).toHaveValue('Acompaño adultos.');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(repo.updateProfile).toHaveBeenCalledWith(expect.objectContaining({
+      specialty: 'Psicología clínica', years_experience: 6, bio: 'Acompaño adultos.',
+    }));
+  });
+
+  it('un nutricionista ve «Sobre mí» pero no especialidad ni años', async () => {
+    conRol('nutricionista');
+    abrir();
+    await screen.findByRole('button', { name: 'Guardar cambios' });
+    expect(screen.getByLabelText('Sobre mí')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Especialidad')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Años de experiencia')).not.toBeInTheDocument();
+  });
+
+  it('un paciente no ve los campos profesionales y su guardado no los envía', async () => {
+    const user = userEvent.setup();
+    abrir();
+    await screen.findByRole('button', { name: 'Guardar cambios' });
+    expect(screen.queryByLabelText('Sobre mí')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Especialidad')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    const parche = vi.mocked(repo.updateProfile).mock.calls[0][0];
+    expect(parche).not.toHaveProperty('specialty');
+    expect(parche).not.toHaveProperty('bio');
+  });
+
+  it('un psicólogo con años fuera de rango no guarda', async () => {
+    conRol('psicologo', { specialty: 'Psicología clínica' });
+    const user = userEvent.setup();
+    abrir();
+    await screen.findByRole('button', { name: 'Guardar cambios' });
+    await user.type(screen.getByLabelText('Años de experiencia'), '75');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(screen.getByText('Escribe tus años de experiencia (de 0 a 60).')).toBeInTheDocument();
+    expect(repo.updateProfile).not.toHaveBeenCalled();
+  });
+});

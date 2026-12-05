@@ -178,4 +178,51 @@ describe('RegistroPage', () => {
     expect(within(alerta).getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/ingresar');
     expect(within(alerta).getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute('href', '/recuperar');
   });
+
+  it('sin la fase 3 no hay opción de psicólogo, ni siquiera con ?tipo=psicologo', () => {
+    renderPage('/registro?tipo=psicologo');
+    expect(screen.queryByRole('radio', { name: /Soy psicólogo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Soy paciente/ })).toBeChecked();
+    expect(screen.queryByLabelText('Especialidad')).not.toBeInTheDocument();
+  });
+
+  it('con la fase 3 aparece «Soy psicólogo» y ?tipo=psicologo la preselecciona', () => {
+    ajustes.settings = { phase1: true, phase2: false, phase3: true, patient_limit: 5, patients_count: 0 };
+    renderPage('/registro?tipo=psicologo');
+    expect(screen.getByRole('radio', { name: /Soy psicólogo/ })).toBeChecked();
+    expect(screen.getByLabelText('Especialidad')).toBeInTheDocument();
+    expect(screen.getByLabelText('Años de experiencia')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Tu cuenta de psicólogo queda en revisión.');
+  });
+
+  it('psicólogo valida especialidad y años antes de llamar a signUp', async () => {
+    ajustes.settings = { phase1: true, phase2: false, phase3: true, patient_limit: 5, patients_count: 0 };
+    const user = userEvent.setup();
+    renderPage('/registro?tipo=psicologo');
+    await fillBase(user, 'Clave-segura-1');
+    await subirFoto(user);
+    await user.type(screen.getByLabelText('Especialidad'), 'ab');
+    await user.type(screen.getByLabelText('Años de experiencia'), '61');
+    await user.click(screen.getByLabelText('Acepto los términos y la política de privacidad'));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(screen.getByText('Escribe tu especialidad (de 3 a 80 letras).')).toBeInTheDocument();
+    expect(screen.getByText('Escribe tus años de experiencia (de 0 a 60).')).toBeInTheDocument();
+    expect(repo.signUp).not.toHaveBeenCalled();
+  });
+
+  it('registro de psicólogo llama a signUp con account_type psicologo y sus campos', async () => {
+    ajustes.settings = { phase1: true, phase2: false, phase3: true, patient_limit: 5, patients_count: 0 };
+    const user = userEvent.setup();
+    renderPage('/registro?tipo=psicologo');
+    await fillBase(user, 'Clave-segura-1');
+    await subirFoto(user);
+    await user.type(screen.getByLabelText('Especialidad'), 'Psicología clínica');
+    await user.type(screen.getByLabelText('Años de experiencia'), '6');
+    await user.click(screen.getByLabelText('Acepto los términos y la política de privacidad'));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(await screen.findByText('PANEL:/perfil')).toBeInTheDocument();
+    expect(repo.signUp).toHaveBeenCalledWith(expect.objectContaining({
+      account_type: 'psicologo', specialty: 'Psicología clínica', years_experience: 6, photo: expect.any(File),
+    }));
+  });
 });

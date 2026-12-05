@@ -9,7 +9,7 @@ import ConfirmDialog from '../components/profile/ConfirmDialog';
 import { ACTIVITY_LABELS, GOAL_LABELS, SEX_LABELS, ageFrom, todayISO } from '../components/profile/labels';
 import { useAsync } from '../components/profile/useAsync';
 import { Button, buttonClasses } from '../components/ui/Button';
-import { SelectField, TextField } from '../components/ui/Field';
+import { SelectField, TextArea, TextField } from '../components/ui/Field';
 import PageHeader from '../components/ui/PageHeader';
 import { ErrorState, Loading, errorMessage } from '../components/ui/States';
 
@@ -21,12 +21,18 @@ interface EditValues {
   sector_id: string;
   goal: string;
   activity_level: string;
+  /** Psicólogo: especialidad y años. */
+  specialty: string;
+  years: string;
+  /** Psicólogo y nutricionista. */
+  bio: string;
 }
 type EditErrors = Partial<Record<keyof EditValues, string>>;
 
 const PHONE_RE = /^[0-9+\s-]{7,15}$/;
+const BIO_MAX = 300;
 
-function validateEdit(v: EditValues): EditErrors {
+function validateEdit(v: EditValues, rol: Profile['role']): EditErrors {
   const errors: EditErrors = {};
   if (v.full_name.trim().length < 2) errors.full_name = 'Escribe tu nombre completo (mínimo 2 letras).';
   if (v.birth_date) {
@@ -34,6 +40,17 @@ function validateEdit(v: EditValues): EditErrors {
     else if (ageFrom(v.birth_date) < 16) errors.birth_date = 'Debes tener al menos 16 años.';
   }
   if (v.phone.trim() && !PHONE_RE.test(v.phone.trim())) errors.phone = 'Escribe un teléfono válido, por ejemplo 0991234567.';
+  if (rol === 'psicologo') {
+    const esp = v.specialty.trim();
+    if (esp.length < 3 || esp.length > 80) errors.specialty = 'Escribe tu especialidad (de 3 a 80 letras).';
+    const anos = Number(v.years);
+    if (v.years.trim() === '' || !Number.isInteger(anos) || anos < 0 || anos > 60) {
+      errors.years = 'Escribe tus años de experiencia (de 0 a 60).';
+    }
+  }
+  if ((rol === 'psicologo' || rol === 'nutricionista') && v.bio.length > BIO_MAX) {
+    errors.bio = `La descripción no puede tener más de ${BIO_MAX} caracteres.`;
+  }
   return errors;
 }
 
@@ -74,7 +91,12 @@ function EditForm({ profile, sectors }: { profile: Profile; sectors: Sector[] })
     sector_id: profile.sector_id ?? '',
     goal: profile.goal ?? '',
     activity_level: profile.activity_level ?? '',
+    specialty: profile.specialty ?? '',
+    years: profile.years_experience == null ? '' : String(profile.years_experience),
+    bio: profile.bio ?? '',
   });
+  const esPsicologo = profile.role === 'psicologo';
+  const tieneBio = esPsicologo || profile.role === 'nutricionista';
   const [errors, setErrors] = useState<EditErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -108,7 +130,7 @@ function EditForm({ profile, sectors }: { profile: Profile; sectors: Sector[] })
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateEdit(values);
+    const found = validateEdit(values, profile.role);
     setErrors(found);
     setServerError(null);
     if (Object.keys(found).length > 0) return;
@@ -122,6 +144,8 @@ function EditForm({ profile, sectors }: { profile: Profile; sectors: Sector[] })
         sector_id: values.sector_id || null,
         goal: (values.goal || null) as Goal | null,
         activity_level: (values.activity_level || null) as ActivityLevel | null,
+        ...(esPsicologo ? { specialty: values.specialty.trim(), years_experience: Number(values.years) } : {}),
+        ...(tieneBio ? { bio: values.bio.trim() || null } : {}),
       });
       await refresh();
       navigate('/perfil', { state: { saved: true } });
@@ -193,6 +217,25 @@ function EditForm({ profile, sectors }: { profile: Profile; sectors: Sector[] })
             {optional.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map((a) => <option key={a} value={a}>{ACTIVITY_LABELS[a]}</option>)}
           </SelectField>
+          {esPsicologo ? (
+            <>
+              <TextField label="Especialidad" value={values.specialty} onChange={(e) => set('specialty')(e.target.value)} error={errors.specialty} />
+              <TextField label="Años de experiencia" type="number" inputMode="numeric" min={0} max={60} value={values.years} onChange={(e) => set('years')(e.target.value)} error={errors.years} />
+            </>
+          ) : null}
+          {tieneBio ? (
+            <div className="md:col-span-2">
+              <TextArea
+                label="Sobre mí"
+                rows={4}
+                maxLength={BIO_MAX}
+                value={values.bio}
+                onChange={(e) => set('bio')(e.target.value)}
+                error={errors.bio}
+                hint={`Cuenta brevemente tu enfoque. ${values.bio.length}/${BIO_MAX}`}
+              />
+            </div>
+          ) : null}
         </div>
 
         {serverError ? (
