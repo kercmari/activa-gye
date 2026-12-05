@@ -2,10 +2,7 @@ import { expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
 import {
   ADMIN,
-  NUTRI,
   conCandadoDeFases,
-  expectVolver,
-  finalizarAtencion,
   fijarFases,
   ingresar,
   registrar,
@@ -13,8 +10,8 @@ import {
   salir,
 } from './helpers';
 
-// Pagos con planes (fase 2): paciente nuevo elige plan Básico y nutricionista, sube comprobante,
-// el admin aprueba y el paciente ve su plan activo con el nutricionista elegido.
+// Pagos con planes (fase 2): paciente nuevo elige plan Básico, sube comprobante,
+// el admin aprueba y el paciente ve su plan activo con sus consultas.
 // Al final deja las fases como estaban.
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(300_000);
@@ -35,7 +32,7 @@ test.afterAll(async ({ browser }, testInfo) => {
   await page.close();
 });
 
-test('pagos con planes: plan → nutricionista → comprobante → aprobación → plan activo', async ({ page }) => {
+test('pagos con planes: plan → comprobante → aprobación → plan activo con consultas', async ({ page }) => {
   await conCandadoDeFases(async () => {
     const stamp = Date.now();
     const nombrePaciente = `Paciente Pagos ${stamp}`;
@@ -52,15 +49,9 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     await expect(page.getByText('Plan básico', { exact: true })).toBeVisible();
     await expect(page.getByText('Plan avanzado', { exact: true })).toBeVisible();
 
-    // 2. Elige Plan básico y luego «Nutricionista de prueba».
+    // 2. Elige Plan básico. Ya no se elige nutricionista al suscribirse: el flujo son 2 pasos.
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
-    await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toBeVisible();
-    // El radio está oculto (sr-only): se pulsa la tarjeta que lo envuelve.
-    const tarjetaNutri = page.locator('label').filter({ hasText: 'Nutricionista de prueba' });
-    await tarjetaNutri.scrollIntoViewIfNeeded();
-    await tarjetaNutri.click();
-    await expect(page.getByRole('radio', { name: /Nutricionista de prueba/ })).toBeChecked();
-    await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toHaveCount(0);
 
     // 3. Ve los datos de transferencia (cuenta de demostración) y sube el comprobante.
     await expect(page.getByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeVisible();
@@ -79,13 +70,13 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
     await salir(page);
 
-    // 4. Admin ve la solicitud con el nutricionista elegido y el comprobante, y la aprueba.
+    // 4. Admin ve la solicitud con el comprobante y la aprueba.
     await ingresar(page, ADMIN.correo, ADMIN.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/admin/suscripciones');
     const fila = page.getByRole('listitem').filter({ hasText: paciente.correo }).first();
     await expect(fila).toBeVisible({ timeout: 15_000 });
-    await expect(fila.getByText('Nutricionista elegido: Nutricionista de prueba', { exact: false })).toBeVisible();
+    await expect(fila.getByText('Nutricionista elegido', { exact: false })).toHaveCount(0);
     await expect(fila.getByText('Sin archivo', { exact: true })).toHaveCount(0);
 
     // «Ver comprobante» abre una pestaña nueva con el archivo (respuesta 200).
@@ -101,27 +92,15 @@ test('pagos con planes: plan → nutricionista → comprobante → aprobación �
     await expect(fila.getByRole('button', { name: 'Aprobar', exact: true })).toHaveCount(0);
     await salir(page);
 
-    // 5. Paciente ve su plan activo con el nutricionista, y la pestaña «Profesionales» lo muestra.
+    // 5. Paciente ve su plan activo con sus consultas y sus beneficios. Sin nutricionista asignado:
+    // ese se pide después, con mensaje (solicitudes), así que no hay atención que finalizar.
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/mi-panel?tab=pagos');
     const activo = page.getByRole('region', { name: 'Tu plan activo' });
     await expect(activo.getByRole('heading', { name: 'Plan básico' })).toBeVisible();
-    await expect(activo.getByText('Nutricionista: Nutricionista de prueba', { exact: true })).toBeVisible();
-
-    await page.goto('/mi-panel?tab=nutricionista');
-    await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
+    await expect(activo.getByText('Te quedan 2 de 2 consultas', { exact: false })).toBeVisible();
+    await expect(activo.getByText('Nutricionista: Nutricionista de prueba', { exact: true })).toHaveCount(0);
     await salir(page);
-
-    // 6. Libera el cupo del nutricionista para las pruebas que siguen.
-    await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/nutri/pacientes');
-    await expectVolver(page);
-    await page.getByRole('listitem').filter({ hasText: nombrePaciente }).getByRole('link', { name: 'Ver ficha' }).click();
-    await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);
-    const rutaPaciente = await ruta(page);
-    await salir(page);
-    await finalizarAtencion(page, rutaPaciente);
   });
 });

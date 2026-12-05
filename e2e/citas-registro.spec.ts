@@ -76,11 +76,7 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
     const paciente = await registrar(page, nombrePaciente);
     await page.goto('/mi-panel?tab=pagos');
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
-    await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toBeVisible();
-    const tarjetaNutri = page.locator('label').filter({ hasText: 'Nutricionista de prueba' });
-    await tarjetaNutri.scrollIntoViewIfNeeded();
-    await tarjetaNutri.click();
-    await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toHaveCount(0);
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();

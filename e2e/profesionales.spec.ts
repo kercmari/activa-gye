@@ -41,15 +41,10 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     // 0. Admin enciende la fase 2 (y guarda cómo estaba para restaurarla).
     fasesAntes = await fijarFases(page, { phase1: true, phase2: true, phase3: false });
 
-    // 1. Paciente nuevo se suscribe al Plan básico con «Nutricionista de prueba» y envía el comprobante.
+    // 1. Paciente nuevo se suscribe al Plan básico y envía el comprobante (sin elegir nutricionista).
     const paciente = await registrar(page, nombrePaciente);
     await page.goto('/mi-panel?tab=pagos');
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
-    const tarjetaNutri = page.locator('label').filter({ hasText: 'Nutricionista de prueba' });
-    await expect(tarjetaNutri).toBeVisible();
-    await tarjetaNutri.scrollIntoViewIfNeeded();
-    await tarjetaNutri.click();
-    await page.getByRole('button', { name: 'Continuar al pago', exact: true }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Comprobante enviado' })).toBeVisible();
