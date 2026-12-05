@@ -1,10 +1,7 @@
-import { ExternalLink, Plus } from 'lucide-react';
-import type { Psicologo } from '../../data/psicologos';
-import { whatsappLink } from '../../lib/whatsapp';
-
-interface Props {
-  psicologo: Psicologo;
-}
+import { Lock } from 'lucide-react';
+import { Button, LinkButton } from '../ui/Button';
+import type { Acceso } from './acceso';
+import type { VistaPsicologo } from './vistas';
 
 /** Iniciales: primera letra de las dos primeras palabras. */
 function initials(nombre: string): string {
@@ -16,42 +13,27 @@ function initials(nombre: string): string {
     .join('');
 }
 
-/** Calificación con coma decimal, p. ej. «4,9». */
-function formatRating(value: number): string {
-  return value.toFixed(1).replace('.', ',');
+interface Props {
+  vista: VistaPsicologo;
+  /** null mientras carga: no muestra botón todavía. */
+  acceso: Acceso | null;
+  /** «Tu psicólogo»: el de la última cita pedida. */
+  preferido?: boolean;
+  onAgendar?: () => void;
 }
 
-/** Tarjeta de un psicólogo (perfil de demostración). */
-export default function PsicologoCard({ psicologo }: Props) {
-  const { nombre, especialidad, pacientes, anios, calificacion } = psicologo;
-
-  const stats = [
-    { value: String(pacientes), label: 'Pacientes' },
-    { value: String(anios), label: 'Años de exp.' },
-    { value: formatRating(calificacion), label: 'Calificación' },
-  ];
-
-  const redes = psicologo.redes ?? {};
-  const socials = [
-    { label: 'Instagram', url: redes.instagram },
-    { label: 'Facebook', url: redes.facebook },
-    { label: 'TikTok', url: redes.tiktok },
-    { label: 'Sitio web', url: redes.web },
-  ].filter((red): red is { label: string; url: string } => Boolean(red.url));
+/** Tarjeta de un psicólogo. Sin WhatsApp: la cita se pide dentro de la app. */
+export default function PsicologoCard({ vista, acceso, preferido = false, onAgendar }: Props) {
+  const { nombre, especialidad, bio, stats } = vista;
 
   return (
     <article aria-label={nombre} className="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-navy-900/5">
       <div className="relative h-28 bg-gradient-to-br from-sky-100 via-sky-50 to-white">
-        <a
-          href={whatsappLink(`Hola, quiero agendar una cita con ${nombre} (psicólogo/a de VITGO).`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Contactar a ${nombre} por WhatsApp`}
-          className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-white/90 px-4 py-2 text-sm font-bold text-navy-900 shadow transition-colors hover:bg-white"
-        >
-          Contactar
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </a>
+        {preferido && !vista.demo ? (
+          <span className="absolute left-4 top-4 rounded-full bg-brand-orange px-3 py-1 text-xs font-extrabold text-white shadow">
+            Tu psicólogo
+          </span>
+        ) : null}
       </div>
 
       <div className="relative z-10 -mt-12 flex flex-col items-center px-6 pb-6 text-center">
@@ -67,10 +49,11 @@ export default function PsicologoCard({ psicologo }: Props) {
         </div>
 
         <h3 className="mt-4 text-xl font-extrabold text-navy-900">{nombre}</h3>
-        <p className="mt-1 text-slate-500">{especialidad}</p>
+        {especialidad ? <p className="mt-1 text-slate-500">{especialidad}</p> : null}
+        {bio ? <p className="mt-3 line-clamp-3 text-sm text-slate-600">{bio}</p> : null}
 
         <div className="mt-5 w-full rounded-2xl bg-slate-50 py-4">
-          <dl className="grid grid-cols-3 divide-x divide-slate-200">
+          <dl className="grid grid-cols-2 divide-x divide-slate-200">
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse px-2">
                 <dt className="text-xs text-slate-500">{stat.label}</dt>
@@ -80,23 +63,45 @@ export default function PsicologoCard({ psicologo }: Props) {
           </dl>
         </div>
 
-        {socials.length > 0 ? (
-          <div className="mt-5 flex items-center justify-center gap-3 text-slate-500">
-            {socials.map(({ label, url }) => (
-              <a
-                key={label}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${label} de ${nombre}`}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 transition-colors hover:bg-sky-100 hover:text-navy-900"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        ) : null}
+        <div className="mt-5 w-full">
+          <Accion vista={vista} acceso={acceso} onAgendar={onAgendar} />
+        </div>
       </div>
     </article>
   );
+}
+
+function Accion({ vista, acceso, onAgendar }: { vista: VistaPsicologo; acceso: Acceso | null; onAgendar?: () => void }) {
+  if (vista.demo) {
+    return (
+      <button type="button" disabled className="w-full cursor-not-allowed rounded-full bg-slate-200 px-5 py-3 font-bold text-slate-500">
+        Pronto disponible
+      </button>
+    );
+  }
+  if (acceso === null) return null;
+  if (acceso === 'visitante') {
+    return (
+      <LinkButton to="/registro?tipo=paciente" variant="primary" className="w-full">
+        <Lock className="mr-2 inline h-4 w-4" aria-hidden="true" />
+        Suscríbete para agendar
+      </LinkButton>
+    );
+  }
+  if (acceso === 'sin-suscripcion') {
+    return (
+      <LinkButton to="/mi-panel?tab=pagos" variant="primary" className="w-full">
+        <Lock className="mr-2 inline h-4 w-4" aria-hidden="true" />
+        Suscribirme
+      </LinkButton>
+    );
+  }
+  if (acceso === 'suscrito') {
+    return (
+      <Button variant="primary" className="w-full" onClick={onAgendar}>
+        Agendar cita
+      </Button>
+    );
+  }
+  return <p className="text-sm font-semibold text-slate-500">Disponible para pacientes suscritos</p>;
 }

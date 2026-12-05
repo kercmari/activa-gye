@@ -4,7 +4,10 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo } from '../../data';
 import type { SubscriptionPlan } from '../../data/types';
+import { usePhase } from '../../auth/SettingsContext';
 import PlanesYPago from './PlanesYPago';
+
+vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn(() => false) }));
 
 vi.mock('../../data', () => ({
   repo: {
@@ -34,6 +37,7 @@ function renderPlanes() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(usePhase).mockReturnValue(false);
   vi.mocked(repo.listPatientPlans).mockResolvedValue([basico, avanzado]);
   vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([]);
 });
@@ -68,5 +72,17 @@ describe('tarjetas de planes', () => {
 
     expect(await screen.findByRole('heading', { name: 'Elige tu nutricionista' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar al pago' })).toBeEnabled();
+  });
+
+  it('con la fase 3 encendida, cada plan pagado dice «Psicólogos: elige y agenda citas»', async () => {
+    vi.mocked(usePhase).mockImplementation((n) => n === 3);
+    renderPlanes();
+    expect(await screen.findAllByText('Psicólogos: elige y agenda citas')).toHaveLength(2);
+  });
+
+  it('con la fase 3 apagada no aparece la línea de psicólogos', async () => {
+    renderPlanes();
+    await screen.findByRole('button', { name: 'Suscribirme al Plan básico' });
+    expect(screen.queryByText('Psicólogos: elige y agenda citas')).not.toBeInTheDocument();
   });
 });

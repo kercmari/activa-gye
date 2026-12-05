@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { repo } from '../../data';
+import { usePhase } from '../../auth/SettingsContext';
 import type { Invoice, SubscriptionPlan } from '../../data/types';
 import { useAsync } from '../profile/useAsync';
 import { Button, LinkButton } from '../ui/Button';
@@ -153,6 +154,7 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
 
 function PlanCard({ plan, recomendado, onElegir }: { plan: SubscriptionPlan; recomendado: boolean; onElegir: () => void }) {
   const recetas = plan.recipe_quota ?? 0;
+  const psicologia = usePhase(3);
   return (
     <li
       className={`relative flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
@@ -165,6 +167,7 @@ function PlanCard({ plan, recomendado, onElegir }: { plan: SubscriptionPlan; rec
       <p className="font-extrabold text-navy-900">{plan.name}</p>
       <p className="display mt-2 text-3xl text-navy-900">{`${formatPrecio(plan.monthly_price)} al mes`}</p>
       <p className="mt-2 font-semibold text-slate-700">{`${recetas} recetas de tu nutricionista`}</p>
+      {psicologia ? <p className="mt-2 text-sm font-semibold text-slate-700">Psicólogos: elige y agenda citas</p> : null}
       {plan.features.length > 0 ? (
         <ul className="mt-5 space-y-2 text-sm text-slate-600">
           {plan.features.map((texto) => (

@@ -7,9 +7,9 @@ import { useAuth } from '../../auth/AuthContext';
 import ProfesionalesTab from './ProfesionalesTab';
 
 vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn() }));
-const fases = vi.hoisted(() => ({ fase3: false }));
+const fases = vi.hoisted(() => ({ fase2: true, fase3: false }));
 vi.mock('../../auth/SettingsContext', () => ({
-  usePhase: (n: number) => (n === 3 ? fases.fase3 : true),
+  usePhase: (n: number) => (n === 3 ? fases.fase3 : n === 2 ? fases.fase2 : true),
   useSettings: () => ({ settings: { phase1: true, phase2: true, phase3: fases.fase3 }, loading: false, reload: async () => {} }),
 }));
 vi.mock('../../data', () => ({
@@ -24,6 +24,9 @@ vi.mock('../../data', () => ({
     listFollowups: vi.fn(),
     getRating: vi.fn(async () => ({ average: null, count: 0 })),
     listReviews: vi.fn(async () => []),
+    listPsychologists: vi.fn(),
+    listMyAppointments: vi.fn(),
+    requestAppointment: vi.fn(),
   },
   AppError: class AppError extends Error {
     code: string;
@@ -67,6 +70,7 @@ function suscripcion(over: Partial<PatientSubscription> = {}): PatientSubscripti
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fases.fase2 = true;
   fases.fase3 = false;
   vi.mocked(useAuth).mockReturnValue({ session: SESSION, loading: false, refresh: vi.fn(async () => {}) });
   vi.mocked(repo.getMyCareRequest).mockResolvedValue(ACEPTADA);
@@ -75,6 +79,8 @@ beforeEach(() => {
   vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(suscripcion());
   vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([NUTRI_ACTUAL, NUTRI_OTRA]);
   vi.mocked(repo.changeMyNutritionist).mockResolvedValue(undefined);
+  vi.mocked(repo.listPsychologists).mockResolvedValue([]);
+  vi.mocked(repo.listMyAppointments).mockResolvedValue([]);
 });
 
 function renderTab() {
@@ -136,8 +142,10 @@ describe('ProfesionalesTab', () => {
     renderTab();
 
     expect(await screen.findByRole('heading', { name: 'Elige tu psicólogo' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Valeria Mendoza' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Valeria Mendoza' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Javier Loor' })).toBeInTheDocument();
+    expect(screen.getByText('Perfiles de demostración')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Pronto disponible' })).toHaveLength(6);
   });
 
   it('con la fase 3 encendida y sin suscripción: franja de psicólogos con «Suscribirme»', async () => {
@@ -189,5 +197,39 @@ describe('ProfesionalesTab', () => {
     renderTab();
 
     expect(await screen.findByRole('button', { name: 'Solicitar nutricionista' })).toBeInTheDocument();
+  });
+
+  it('con suscripción y nutricionista aceptado: «Agendar cita con tu nutricionista» abre el diálogo', async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByRole('button', { name: 'Agendar cita con tu nutricionista' }));
+    expect(await screen.findByRole('dialog', { name: 'Pedir cita con Carla Vélez' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('sin nutricionista aceptado no aparece el botón de cita', async () => {
+    vi.mocked(repo.getMyCareRequest).mockResolvedValue(null);
+    renderTab();
+
+    await screen.findByRole('button', { name: 'Cambiar de nutricionista' });
+    expect(screen.queryByRole('button', { name: 'Agendar cita con tu nutricionista' })).not.toBeInTheDocument();
+  });
+
+  it('con la fase 2 apagada no hay cita con el nutricionista ni «Mis citas»', async () => {
+    fases.fase2 = false;
+    renderTab();
+
+    await screen.findByRole('heading', { name: 'Tu nutricionista' });
+    expect(screen.queryByRole('button', { name: 'Agendar cita con tu nutricionista' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mis citas' })).not.toBeInTheDocument();
+  });
+
+  it('«Mis citas» sin citas muestra el aviso', async () => {
+    renderTab();
+
+    expect(await screen.findByRole('heading', { name: 'Mis citas' })).toBeInTheDocument();
+    expect(await screen.findByText('Aún no tienes citas.')).toBeInTheDocument();
   });
 });

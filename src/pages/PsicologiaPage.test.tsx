@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePhase } from '../auth/SettingsContext';
+import { useAuth } from '../auth/AuthContext';
 import PsicologiaPage from './PsicologiaPage';
+
+vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
 
 vi.mock('../auth/SettingsContext', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../auth/SettingsContext')>()),
@@ -12,6 +15,7 @@ vi.mock('../auth/SettingsContext', async (importOriginal) => ({
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(usePhase).mockReturnValue(true);
+  vi.mocked(useAuth).mockReturnValue({ session: null, loading: false, refresh: vi.fn(async () => {}) });
 });
 
 function renderPage() {
@@ -47,11 +51,19 @@ describe('PsicologiaPage (/psicologia)', () => {
     expect(screen.queryByRole('heading', { name: 'Empieza hoy' })).not.toBeInTheDocument();
   });
 
-  it('el listado siempre está visible con 6 tarjetas', () => {
+  it('el listado siempre está visible con 6 tarjetas de demostración que no agendan', async () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Psicólogos disponibles' })).toBeInTheDocument();
-    expect(screen.getByText('Perfiles de demostración')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(6);
+    expect(await screen.findByText('Perfiles de demostración')).toBeInTheDocument();
+    expect(await screen.findAllByRole('article')).toHaveLength(6);
+    expect(screen.getAllByRole('button', { name: 'Pronto disponible' })).toHaveLength(6);
+    expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
+  });
+
+  it('sin sesión, la franja invita a suscribirse para agendar', async () => {
+    renderPage();
+    expect(await screen.findByText('Elige tu psicólogo y agenda citas con tu suscripción')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Suscríbete para agendar' })).toHaveAttribute('href', '/registro?tipo=paciente');
   });
 
   it('Empezar baja al listado y le da foco', () => {

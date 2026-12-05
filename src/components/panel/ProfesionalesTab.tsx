@@ -1,26 +1,24 @@
 import { useState } from 'react';
-import { repo, type PatientSubscription } from '../../data';
+import { repo } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
-import { PSICOLOGOS_DEMO } from '../../data/psicologos';
-import PsicologoCard from '../psicologia/PsicologoCard';
+import ListaPsicologos from '../psicologia/ListaPsicologos';
+import AgendarCita from '../psicologia/AgendarCita';
+import MisCitas from '../psicologia/MisCitas';
+import { suscripcionVigente } from '../psicologia/acceso';
 import { useAsync } from '../profile/useAsync';
-import { LinkButton } from '../ui/Button';
+import { Button, LinkButton } from '../ui/Button';
 import { ErrorState, Loading } from '../ui/States';
 import CambiarNutricionista from './CambiarNutricionista';
 import MiNutricionistaTab from './MiNutricionistaTab';
 
-/** Suscripción activa y vigente (current_period_end en el futuro). */
-export function suscripcionVigente(sub: PatientSubscription | null, ahora: number = Date.now()): boolean {
-  if (sub?.status !== 'activa' || !sub.current_period_end) return false;
-  return Date.parse(sub.current_period_end) > ahora;
-}
-
-/** Pestaña «Profesionales» (Mi panel, fase 2): nutricionista y, con la fase 3, psicólogos. */
+/** Pestaña «Profesionales» (Mi panel, fase 2): nutricionista, con la fase 3 psicólogos y, abajo, «Mis citas». */
 export default function ProfesionalesTab() {
+  const fase2 = usePhase(2);
   const fase3 = usePhase(3);
   // Sube al cambiar de nutricionista: recarga la suscripción y la pestaña «Tu nutricionista».
   const [version, setVersion] = useState(0);
   const sub = useAsync(() => repo.getMyPatientSubscription(), [version]);
+  const vigente = sub.status === 'ok' && suscripcionVigente(sub.data);
 
   return (
     <div className="space-y-8">
@@ -29,39 +27,68 @@ export default function ProfesionalesTab() {
 
         {sub.status === 'loading' ? <Loading text="Cargando tu suscripción…" /> : null}
         {sub.status === 'error' ? <ErrorState message={sub.message} onRetry={sub.reload} /> : null}
-        {sub.status === 'ok' && suscripcionVigente(sub.data) ? (
+        {sub.status === 'ok' && vigente ? (
           <CambiarNutricionista actual={sub.data?.nutritionist_id ?? null} onCambiado={() => setVersion((v) => v + 1)} />
         ) : null}
-        {sub.status === 'ok' && !suscripcionVigente(sub.data) ? (
+        {sub.status === 'ok' && !vigente ? (
           <Franja texto="Suscríbete para elegir tu nutricionista" />
         ) : null}
 
         <div className="mt-6">
           <MiNutricionistaTab key={version} />
         </div>
+
+        {fase2 && vigente ? <CitaConNutricionista key={version} /> : null}
       </section>
 
       {fase3 ? (
         <section aria-labelledby="psicologos-titulo">
           {sub.status === 'loading' ? <Loading text="Cargando psicólogos…" /> : null}
           {sub.status === 'error' ? <ErrorState message={sub.message} onRetry={sub.reload} /> : null}
-          {sub.status === 'ok' && suscripcionVigente(sub.data) ? (
+          {sub.status === 'ok' && vigente ? (
             <>
               <h2 id="psicologos-titulo" className="display mb-6 text-2xl text-navy-900">Elige tu psicólogo</h2>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {PSICOLOGOS_DEMO.map((psicologo) => (
-                  <PsicologoCard key={psicologo.id} psicologo={psicologo} />
-                ))}
-              </div>
+              <ListaPsicologos acceso="suscrito" />
             </>
           ) : null}
-          {sub.status === 'ok' && !suscripcionVigente(sub.data) ? (
+          {sub.status === 'ok' && !vigente ? (
             <>
               <h2 id="psicologos-titulo" className="sr-only">Psicólogos</h2>
               <Franja texto="Suscríbete para elegir tu psicólogo" />
             </>
           ) : null}
         </section>
+      ) : null}
+
+      {fase2 ? (
+        <section aria-labelledby="mis-citas-titulo">
+          <h2 id="mis-citas-titulo" className="display mb-6 text-2xl text-navy-900">Mis citas</h2>
+          <MisCitas />
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+/** Botón «Agendar cita con tu nutricionista»: solo con un nutricionista asignado (solicitud aceptada). */
+function CitaConNutricionista() {
+  const asignado = useAsync(async () => {
+    const care = await repo.getMyCareRequest();
+    if (!care || care.status !== 'aceptada' || !care.nutritionist_id) return null;
+    const nutri = await repo.getMyNutritionist();
+    return { id: care.nutritionist_id, full_name: nutri?.full_name ?? 'tu nutricionista' };
+  }, []);
+  const [agendar, setAgendar] = useState(false);
+
+  if (asignado.status === 'loading') return <Loading text="Cargando tu nutricionista…" />;
+  if (asignado.status === 'error') return <ErrorState message={asignado.message} onRetry={asignado.reload} />;
+  if (!asignado.data) return null;
+
+  return (
+    <div className="mt-6">
+      <Button variant="primary" onClick={() => setAgendar(true)}>Agendar cita con tu nutricionista</Button>
+      {agendar ? (
+        <AgendarCita profesional={asignado.data} tipo="nutricion" onDone={() => setAgendar(false)} />
       ) : null}
     </div>
   );

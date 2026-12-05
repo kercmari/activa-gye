@@ -1,78 +1,95 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
-import type { Psicologo } from '../../data/psicologos';
+import { describe, expect, it, vi } from 'vitest';
+import type { Psychologist } from '../../data';
+import { PSICOLOGOS_DEMO } from '../../data/psicologos';
 import PsicologoCard from './PsicologoCard';
+import { vistaDemo, vistaReal } from './vistas';
 
-const psicologo: Psicologo = {
-  id: 'test-1',
-  nombre: 'Valeria Mendoza',
-  especialidad: 'Ansiedad y estrés',
-  pacientes: 212,
-  anios: 9,
-  calificacion: 4.9,
+const real: Psychologist = {
+  id: 'psi-1',
+  full_name: 'Valeria Mendoza',
+  avatar_url: null,
+  specialty: 'Ansiedad y estrés',
+  years_experience: 9,
+  bio: 'Acompaño procesos de ansiedad.',
+  appointments_done: 12,
 };
 
-describe('PsicologoCard', () => {
-  it('muestra nombre, especialidad y calificación con coma decimal', () => {
-    render(
-      <MemoryRouter>
-        <PsicologoCard psicologo={psicologo} />
-      </MemoryRouter>,
-    );
+function renderCard(props: Partial<Parameters<typeof PsicologoCard>[0]> & { vista: Parameters<typeof PsicologoCard>[0]['vista'] }) {
+  return render(
+    <MemoryRouter>
+      <PsicologoCard acceso="suscrito" {...props} />
+    </MemoryRouter>,
+  );
+}
+
+describe('PsicologoCard (psicólogo real)', () => {
+  it('muestra nombre, especialidad, biografía y cifras, sin WhatsApp', () => {
+    const { container } = renderCard({ vista: vistaReal(real), acceso: 'suscrito' });
     expect(screen.getByRole('article', { name: 'Valeria Mendoza' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Valeria Mendoza' })).toBeInTheDocument();
     expect(screen.getByText('Ansiedad y estrés')).toBeInTheDocument();
-    expect(screen.getByText('4,9')).toBeInTheDocument();
-    expect(screen.getByText('Calificación')).toBeInTheDocument();
+    expect(screen.getByText('Acompaño procesos de ansiedad.')).toBeInTheDocument();
+    expect(screen.getByText('Años de exp.')).toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(container.querySelector('a[href*="wa.me"]')).toBeNull();
   });
 
-  it('Contactar abre WhatsApp (wa.me) en una pestaña nueva con el nombre en el mensaje', () => {
-    render(
-      <MemoryRouter>
-        <PsicologoCard psicologo={psicologo} />
-      </MemoryRouter>,
-    );
-    const link = screen.getByRole('link', { name: 'Contactar a Valeria Mendoza por WhatsApp' });
-    const href = link.getAttribute('href') ?? '';
-    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
-    expect(href).toContain(encodeURIComponent('Valeria Mendoza'));
-    expect(href).not.toMatch(/wa\.me\/\d/);
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  it('sin suscripción vigente: enlace «Suscribirme» a Mis pagos', () => {
+    renderCard({ vista: vistaReal(real), acceso: 'sin-suscripcion' });
+    expect(screen.getByRole('link', { name: /Suscribirme/ })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(screen.queryByRole('button', { name: 'Agendar cita' })).not.toBeInTheDocument();
   });
 
-  it('muestra las iniciales del avatar', () => {
-    render(
-      <MemoryRouter>
-        <PsicologoCard psicologo={{ ...psicologo, nombre: 'Andrés Cedeño Loor' }} />
-      </MemoryRouter>,
-    );
-    const article = screen.getByRole('article', { name: 'Andrés Cedeño Loor' });
-    expect(within(article).getByText('AC')).toBeInTheDocument();
+  it('visitante: enlace «Suscríbete para agendar» al registro de paciente', () => {
+    renderCard({ vista: vistaReal(real), acceso: 'visitante' });
+    expect(screen.getByRole('link', { name: /Suscríbete para agendar/ })).toHaveAttribute('href', '/registro?tipo=paciente');
   });
 
-  it('sin redes no muestra fila de redes ni enlaces sociales', () => {
-    render(
-      <MemoryRouter>
-        <PsicologoCard psicologo={psicologo} />
-      </MemoryRouter>,
-    );
-    const article = screen.getByRole('article', { name: 'Valeria Mendoza' });
-    expect(within(article).queryAllByRole('link', { name: /^(Instagram|Facebook|TikTok|Sitio web) de / })).toHaveLength(0);
-    expect(article.querySelector('svg.lucide-external-link')).toBeNull();
+  it('paciente con suscripción vigente: «Agendar cita» llama onAgendar', async () => {
+    const onAgendar = vi.fn();
+    const user = userEvent.setup();
+    renderCard({ vista: vistaReal(real), acceso: 'suscrito', onAgendar });
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }));
+    expect(onAgendar).toHaveBeenCalledTimes(1);
   });
 
-  it('con redes muestra solo las que tiene, como enlace nuevo en pestaña', () => {
-    render(
-      <MemoryRouter>
-        <PsicologoCard psicologo={{ ...psicologo, redes: { instagram: 'https://www.instagram.com/valeria.demo' } }} />
-      </MemoryRouter>,
-    );
-    const link = screen.getByRole('link', { name: 'Instagram de Valeria Mendoza' });
-    expect(link).toHaveAttribute('href', 'https://www.instagram.com/valeria.demo');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.queryByRole('link', { name: 'Facebook de Valeria Mendoza' })).not.toBeInTheDocument();
+  it('nutricionista, psicólogo o admin: texto sin botón', () => {
+    renderCard({ vista: vistaReal(real), acceso: 'sin-acceso' });
+    expect(screen.getByText('Disponible para pacientes suscritos')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Suscr/ })).not.toBeInTheDocument();
+  });
+
+  it('mientras carga la sesión no muestra botón de acción', () => {
+    renderCard({ vista: vistaReal(real), acceso: null });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('«Tu psicólogo» aparece solo en el preferido', () => {
+    const { unmount } = renderCard({ vista: vistaReal(real), acceso: 'suscrito', preferido: true });
+    expect(screen.getByText('Tu psicólogo')).toBeInTheDocument();
+    unmount();
+    renderCard({ vista: vistaReal(real), acceso: 'suscrito', preferido: false });
+    expect(screen.queryByText('Tu psicólogo')).not.toBeInTheDocument();
+  });
+});
+
+describe('PsicologoCard (perfil de demostración)', () => {
+  const demo = vistaDemo(PSICOLOGOS_DEMO[0]);
+
+  it('nunca agenda: «Pronto disponible» deshabilitado, aunque haya sesión suscrita', () => {
+    renderCard({ vista: demo, acceso: 'suscrito' });
+    const boton = screen.getByRole('button', { name: 'Pronto disponible' });
+    expect(boton).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Agendar cita' })).not.toBeInTheDocument();
+  });
+
+  it('no muestra «Tu psicólogo» ni WhatsApp', () => {
+    const { container } = renderCard({ vista: demo, acceso: 'visitante', preferido: true });
+    expect(screen.queryByText('Tu psicólogo')).not.toBeInTheDocument();
+    expect(container.querySelector('a[href*="wa.me"]')).toBeNull();
   });
 });

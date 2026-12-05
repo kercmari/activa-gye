@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { Link } from 'react-router';
 import PhaseGate from '../components/PhaseGate';
-import PsicologoCard from '../components/psicologia/PsicologoCard';
-import { Button } from '../components/ui/Button';
-import { PSICOLOGOS_DEMO } from '../data/psicologos';
+import ListaPsicologos from '../components/psicologia/ListaPsicologos';
+import { useAcceso } from '../components/psicologia/acceso';
+import { Button, LinkButton } from '../components/ui/Button';
+import { ErrorState } from '../components/ui/States';
 import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 
@@ -19,6 +20,7 @@ export default function PsicologiaPage() {
 
 function PsicologiaContenido() {
   const listaRef = useRef<HTMLElement | null>(null);
+  const { acceso, status, message, reload } = useAcceso();
 
   function empezar() {
     const lista = listaRef.current;
@@ -57,16 +59,28 @@ function PsicologiaContenido() {
         aria-labelledby="psicologos-titulo"
         className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 outline-none"
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="psicologos-titulo" className="display text-3xl text-navy-900">
-            Psicólogos disponibles
-          </h2>
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Perfiles de demostración</span>
-        </div>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {PSICOLOGOS_DEMO.map((psicologo) => (
-            <PsicologoCard key={psicologo.id} psicologo={psicologo} />
-          ))}
+        <h2 id="psicologos-titulo" className="display text-3xl text-navy-900">
+          Psicólogos disponibles
+        </h2>
+
+        {acceso === 'visitante' || acceso === 'sin-suscripcion' ? (
+          <Franja texto="Elige tu psicólogo y agenda citas con tu suscripción">
+            {acceso === 'visitante' ? (
+              <LinkButton to="/registro?tipo=paciente" variant="primary">Suscríbete para agendar</LinkButton>
+            ) : (
+              <LinkButton to="/mi-panel?tab=pagos" variant="primary">Suscribirme</LinkButton>
+            )}
+          </Franja>
+        ) : null}
+        {acceso === 'suscrito' ? (
+          <Franja texto="Tu suscripción está activa: agenda una cita con el psicólogo que elijas">
+            <LinkButton to="/mi-panel?tab=profesionales" variant="primary">Ver mis citas</LinkButton>
+          </Franja>
+        ) : null}
+        {status === 'error' ? <div className="mt-6"><ErrorState message={message ?? ''} onRetry={reload} /></div> : null}
+
+        <div className="mt-8">
+          <ListaPsicologos acceso={acceso} />
         </div>
       </section>
 
@@ -76,5 +90,15 @@ function PsicologiaContenido() {
         </Link>
       </div>
     </>
+  );
+}
+
+/** Franja con un texto y un botón que lleva a la acción (suscribirse, ver mis citas). */
+function Franja({ texto, children }: { texto: string; children: ReactNode }) {
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+      <p className="font-extrabold text-navy-900">{texto}</p>
+      {children}
+    </div>
   );
 }

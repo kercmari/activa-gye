@@ -1,0 +1,144 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { repo, type CitaFranja, type CitaModo, type CitaTipo } from '../../data';
+import { addDays } from '../../lib/dates';
+import { todayGuayaquil } from '../plan/fechasPlan';
+import { Button, buttonClasses } from '../ui/Button';
+import { SelectField, TextArea, TextField } from '../ui/Field';
+import { errorMessage } from '../ui/States';
+
+interface Props {
+  profesional: { id: string; full_name: string };
+  tipo: CitaTipo;
+  /** Cierra el diálogo (Escape, Cancelar o tras enviar). */
+  onDone: () => void;
+}
+
+const MIN_MENSAJE = 3;
+const MAX_MENSAJE = 1000;
+const DIAS_MAX = 60;
+
+/** Diálogo para pedir una cita. Al enviar, va al chat de la cita (`/citas/:id`). */
+export default function AgendarCita({ profesional, tipo, onDone }: Props) {
+  const navigate = useNavigate();
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Hoy en Guayaquil; la cita se pide desde mañana y hasta dentro de 60 días.
+  const hoy = todayGuayaquil();
+  const minFecha = addDays(hoy, 1);
+  const maxFecha = addDays(hoy, DIAS_MAX);
+
+  const [fecha, setFecha] = useState('');
+  const [franja, setFranja] = useState<CitaFranja>('manana');
+  const [modo, setModo] = useState<CitaModo>('online');
+  const [mensaje, setMensaje] = useState('');
+  const [errores, setErrores] = useState<{ fecha?: string; mensaje?: string }>({});
+  const [enviando, setEnviando] = useState(false);
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+
+  // Foco dentro del diálogo al abrir y de vuelta al botón que lo abrió al cerrar.
+  useEffect(() => {
+    const previo = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>('input')?.focus();
+    return () => previo?.focus?.();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !enviando) onDone();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [enviando, onDone]);
+
+  function validar(): boolean {
+    const nuevos: { fecha?: string; mensaje?: string } = {};
+    if (!fecha || fecha < minFecha || fecha > maxFecha) {
+      nuevos.fecha = 'Elige un día desde mañana y hasta dentro de 60 días.';
+    }
+    const largo = mensaje.trim().length;
+    if (largo < MIN_MENSAJE || largo > MAX_MENSAJE) {
+      nuevos.mensaje = `Escribe entre ${MIN_MENSAJE} y ${MAX_MENSAJE} caracteres.`;
+    }
+    setErrores(nuevos);
+    return !nuevos.fecha && !nuevos.mensaje;
+  }
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (enviando || !validar()) return;
+    setEnviando(true);
+    setErrorEnvio(null);
+    try {
+      const cita = await repo.requestAppointment({
+        professionalId: profesional.id,
+        kind: tipo,
+        date: fecha,
+        slot: franja,
+        mode: modo,
+        message: mensaje.trim(),
+      });
+      onDone();
+      navigate(`/citas/${cita.id}`);
+    } catch (error) {
+      setErrorEnvio(errorMessage(error));
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy-950/60 p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-md rounded-[1.75rem] bg-white p-6 shadow-2xl sm:p-8"
+      >
+        <h2 id={titleId} className="display text-2xl text-navy-900">Pedir cita con {profesional.full_name}</h2>
+        <form onSubmit={enviar} noValidate className="mt-6 space-y-5">
+          <TextField
+            label="Día preferido"
+            type="date"
+            min={minFecha}
+            max={maxFecha}
+            value={fecha}
+            onChange={(e) => setFecha(e.target.value)}
+            error={errores.fecha}
+            disabled={enviando}
+          />
+          <SelectField label="Franja" value={franja} onChange={(e) => setFranja(e.target.value as CitaFranja)} disabled={enviando}>
+            <option value="manana">Mañana (8:00–12:00)</option>
+            <option value="tarde">Tarde (14:00–18:00)</option>
+          </SelectField>
+          <SelectField label="Modalidad" value={modo} onChange={(e) => setModo(e.target.value as CitaModo)} disabled={enviando}>
+            <option value="online">En línea</option>
+            <option value="presencial">Presencial</option>
+          </SelectField>
+          <TextArea
+            label="Mensaje"
+            rows={4}
+            value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)}
+            error={errores.mensaje}
+            hint="Cuéntale brevemente el motivo"
+            disabled={enviando}
+          />
+
+          {errorEnvio ? (
+            <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{errorEnvio}</p>
+          ) : null}
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={onDone} disabled={enviando} className={buttonClasses({ variant: 'secondary' })}>
+              Cancelar
+            </button>
+            <Button type="submit" variant="primary" disabled={enviando}>
+              {enviando ? 'Enviando…' : 'Enviar solicitud'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
