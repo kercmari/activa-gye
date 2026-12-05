@@ -54,6 +54,16 @@ function AccountLinks({ session, phase2, phase3, pendientes, solicitudes, onSign
           <Contador n={solicitudes} etiqueta="avisos sin leer" />
         </Link>
       ) : null}
+      {/* Nutricionista y administración: sus solicitudes de pacientes, a un clic (antes solo dentro de su panel). */}
+      {phase2 && (session.profile.role === 'nutricionista' || session.profile.role === 'admin') ? (
+        <Link
+          to={session.profile.role === 'admin' ? '/admin/solicitudes' : '/nutri/solicitudes'}
+          className={itemClass}
+          onClick={onNavigate}
+        >
+          Solicitudes
+        </Link>
+      ) : null}
       {phase2 ? (
         <>
           <Link to="/mi-panel" className={itemClass} onClick={onNavigate}>Mi panel</Link>

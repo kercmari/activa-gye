@@ -233,7 +233,22 @@ describe('Header: menú Solicitudes del paciente', () => {
     expect(repo.listNotifications).not.toHaveBeenCalled();
   });
 
-  it('el nutricionista no ve el menú Solicitudes del paciente', () => {
+  it('el nutricionista ve «Solicitudes» hacia su bandeja, no la del paciente', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(document.querySelector('a[href="/nutri/solicitudes"]')).toHaveTextContent('Solicitudes');
+    expect(document.querySelector('a[href="/solicitudes"]')).not.toBeInTheDocument();
+  });
+
+  it('la administración ve «Solicitudes» hacia /admin/solicitudes', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('admin') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(document.querySelector('a[href="/admin/solicitudes"]')).toHaveTextContent('Solicitudes');
+    expect(document.querySelector('a[href="/solicitudes"]')).not.toBeInTheDocument();
+  });
+
+  it('con la fase 2 apagada el nutricionista no ve «Solicitudes»', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     renderHeader();
     expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument();
