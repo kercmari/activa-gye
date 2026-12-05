@@ -20,6 +20,7 @@ vi.mock('../../data', () => ({
     avatarUrl: vi.fn(async () => 'https://fotos.test/lucia.jpg'),
     signOut: vi.fn(),
     pendingAppointmentsCount: vi.fn(async () => 0),
+    listNotifications: vi.fn(async () => []),
   },
 }));
 
@@ -194,5 +195,47 @@ describe('Header: citas por rol', () => {
     renderHeader();
     expect(screen.queryByRole('link', { name: /Citas|Mis citas/, hidden: true })).not.toBeInTheDocument();
     expect(repo.pendingAppointmentsCount).not.toHaveBeenCalled();
+  });
+});
+
+describe('Header: menú Solicitudes del paciente', () => {
+  beforeEach(() => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(repo.listNotifications).mockResolvedValue([]);
+  });
+
+  it('el paciente con fase 2 ve Solicitudes hacia /solicitudes con los avisos sin leer de solicitud y cita', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    vi.mocked(repo.listNotifications).mockResolvedValue([
+      { id: 'a1', user_id: '1', kind: 'solicitud', title: 'x', body: null, link: null, read_at: null, created_at: '' },
+      { id: 'a2', user_id: '1', kind: 'cita', title: 'x', body: null, link: null, read_at: null, created_at: '' },
+      { id: 'a3', user_id: '1', kind: 'cita', title: 'x', body: null, link: null, read_at: '2026-12-05', created_at: '' },
+      { id: 'a4', user_id: '1', kind: 'dia_nuevo', title: 'x', body: null, link: null, read_at: null, created_at: '' },
+    ] as never);
+    renderHeader();
+    const enlace = document.querySelector('a[href="/solicitudes"]') as HTMLElement;
+    expect(enlace).toBeInTheDocument();
+    expect(await within(enlace).findByLabelText('2 avisos sin leer')).toHaveTextContent('2');
+  });
+
+  it('sin avisos no muestra número', async () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    await waitFor(() => expect(repo.listNotifications).toHaveBeenCalled());
+    expect(screen.queryByLabelText(/avisos sin leer/)).not.toBeInTheDocument();
+  });
+
+  it('con la fase 2 apagada no hay menú Solicitudes ni se consultan avisos', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument();
+    expect(repo.listNotifications).not.toHaveBeenCalled();
+  });
+
+  it('el nutricionista no ve el menú Solicitudes del paciente', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument();
   });
 });
