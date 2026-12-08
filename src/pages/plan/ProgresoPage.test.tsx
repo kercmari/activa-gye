@@ -68,12 +68,13 @@ beforeEach(() => {
 });
 
 describe('ProgresoPage', () => {
-  it('con chequeos dibuja 3 gráficos y la tabla del historial', async () => {
+  it('con chequeos dibuja 2 gráficos (ánimo y peso) y la tabla del historial', async () => {
     const { container } = renderPage();
-    await waitFor(() => expect(container.querySelectorAll('svg[data-chart]')).toHaveLength(3));
+    await waitFor(() => expect(container.querySelectorAll('svg[data-chart]')).toHaveLength(2));
     expect(container.querySelector('svg[data-chart="Ánimo"]')).not.toBeNull();
     expect(container.querySelector('svg[data-chart="Peso"]')).not.toBeNull();
-    expect(container.querySelector('svg[data-chart="Agua"]')).not.toBeNull();
+    // Ya no se registran vasos de agua: no hay gráfico ni columna de agua.
+    expect(container.querySelector('svg[data-chart="Agua"]')).toBeNull();
     expect(screen.getByRole('table', { name: 'Registro de chequeos' })).toBeInTheDocument();
     expect(screen.getByText('Buen día')).toBeInTheDocument();
   });

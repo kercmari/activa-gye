@@ -91,13 +91,12 @@ function Historial({ checkins }: { checkins: DailyCheckin[] }) {
     <section aria-labelledby="historial" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <h2 id="historial" className="eyebrow mb-5 text-brand-orange">Registro de chequeos</h2>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[32rem] text-left text-sm" aria-label="Registro de chequeos">
+        <table className="w-full min-w-[26rem] text-left text-sm" aria-label="Registro de chequeos">
           <thead className="text-xs uppercase tracking-[0.15em] text-slate-500">
             <tr>
               <th scope="col" className="py-2 pr-4">Fecha</th>
               <th scope="col" className="py-2 pr-4">Ánimo</th>
               <th scope="col" className="py-2 pr-4">Peso</th>
-              <th scope="col" className="py-2 pr-4">Agua</th>
               <th scope="col" className="py-2">Nota</th>
             </tr>
           </thead>
@@ -109,7 +108,6 @@ function Historial({ checkins }: { checkins: DailyCheckin[] }) {
                   <span aria-hidden="true">{EMOJI_ANIMO[c.mood] ?? ''}</span> <span>{c.mood}/5</span>
                 </td>
                 <td className="py-3 pr-4">{c.weight_kg === null ? '—' : `${c.weight_kg.toFixed(1).replace('.', ',')} kg`}</td>
-                <td className="py-3 pr-4">{c.water_glasses === null ? '—' : `${c.water_glasses} vasos`}</td>
                 <td className="py-3 text-slate-600">{c.note ?? '—'}</td>
               </tr>
             ))}
@@ -126,14 +124,11 @@ function Graficos({ checkins }: { checkins: DailyCheckin[] }) {
   const pesos = checkins.map((c) => c.weight_kg).filter((v): v is number => v !== null);
   const pesoMin = pesos.length ? Math.floor(Math.min(...pesos)) - 1 : 40;
   const pesoMax = pesos.length ? Math.ceil(Math.max(...pesos)) + 1 : 120;
-  const aguas = checkins.map((c) => c.water_glasses).filter((v): v is number => v !== null);
-  const aguaMax = aguas.length ? Math.max(8, Math.ceil(Math.max(...aguas))) : 8;
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
+    <div className="grid gap-6 md:grid-cols-2">
       <MiniLineChart title="Ánimo" unit="de 5" points={puntos((c) => c.mood)} min={1} max={5} />
       <MiniLineChart title="Peso" unit="kg" points={puntos((c) => c.weight_kg)} min={pesoMin} max={pesoMax} decimals={1} />
-      <MiniLineChart title="Agua" unit="vasos" points={puntos((c) => c.water_glasses)} min={0} max={aguaMax} />
     </div>
   );
 }

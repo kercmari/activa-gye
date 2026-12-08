@@ -196,11 +196,13 @@ describe('HoyPage con semana', () => {
     expect(mock.setTrialItemDone).toHaveBeenCalledWith('i1', true);
   });
 
-  it('muestra Día N de 7, la plantilla y las porciones', async () => {
+  it('muestra Día N de 7 y la plantilla, sin kcal ni porciones', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     renderPagina();
     expect(await screen.findByRole('heading', { name: 'Día 1 de 7' })).toBeInTheDocument();
-    expect(screen.getByText(/≈ 1850 kcal · Porciones ×1,2/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tu lista de hoy' })).toBeInTheDocument();
+    expect(screen.queryByText(/Porciones/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/kcal/)).not.toBeInTheDocument();
   });
 
   it('plantilla en borrador: lo dice con claridad', async () => {
@@ -209,54 +211,47 @@ describe('HoyPage con semana', () => {
     expect(await screen.findByText('Plan de muestra pendiente de revisión por una nutricionista.')).toBeInTheDocument();
   });
 
-  it('registro guardado: llama saveTodayCheckin con los datos', async () => {
+  it('un toque en la carita guarda el registro de hoy (sin vasos de agua)', async () => {
     const user = userEvent.setup();
     mock.getMyTrial.mockResolvedValue(semana());
     mock.saveTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
     await user.click(await screen.findByRole('button', { name: '4 de 5, Bien' }));
-    await user.click(screen.getByRole('button', { name: 'Guardar mi registro de hoy' }));
     await waitFor(() =>
-      expect(mock.saveTodayCheckin).toHaveBeenCalledWith({ mood: 4, weight_kg: null, water_glasses: 0, note: null }),
+      expect(mock.saveTodayCheckin).toHaveBeenCalledWith({ mood: 4, weight_kg: null, water_glasses: null, note: null }),
     );
+    expect(screen.queryByRole('button', { name: /Guardar/ })).not.toBeInTheDocument();
   });
 
-  it('registro de hoy ya guardado: muestra el resumen', async () => {
+  it('registro de hoy ya guardado: una línea con la carita y «Cambiar»', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
-    expect(await screen.findByRole('heading', { name: 'Registro de hoy guardado' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoy te sientes/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cambiar' })).toBeInTheDocument();
   });
 
-  it('falta para abrir el día siguiente: lo indica', async () => {
+  it('falta para abrir el día siguiente: una línea con lo que falta', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     renderPagina();
-    const aviso = await screen.findByRole('heading', { name: 'Para abrir el Día 2' });
-    const seccion = aviso.closest('section') as HTMLElement;
-    expect(within(seccion).getByText('Marca al menos 2 de tus 4 actividades (llevas 0)')).toBeInTheDocument();
-    expect(within(seccion).getByText('Guarda tu registro de hoy (ánimo, peso y agua)')).toBeInTheDocument();
-    expect(within(seccion).getByRole('button', { name: 'Ir a mi registro' })).toBeInTheDocument();
-    expect(within(seccion).getByText(/se abre al comenzar el día de mañana \(00:00, hora de Guayaquil\)/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Para abrir el Día 2 mañana te falta marcar 2 actividades y decir cómo te sientes.'),
+    ).toBeInTheDocument();
   });
 
-  it('«Ir a mi registro» baja a la tarjeta del registro y le da el foco', async () => {
-    const user = userEvent.setup();
+  it('con registro guardado: el aviso solo pide las actividades', async () => {
+    mock.getMyTrial.mockResolvedValue(semana());
+    mock.getTodayCheckin.mockResolvedValue(checkinHoy);
+    renderPagina();
+    expect(await screen.findByText('Para abrir el Día 2 mañana te falta marcar 2 actividades.')).toBeInTheDocument();
+  });
+
+  it('el aviso va después del registro de hoy', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     renderPagina();
-    await user.click(await screen.findByRole('button', { name: 'Ir a mi registro' }));
+    const aviso = await screen.findByTestId('aviso-falta');
     const tarjeta = document.getElementById('registro-de-hoy') as HTMLElement;
-    expect(tarjeta).toHaveFocus();
-    expect(tarjeta.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-  });
-
-  it('con registro guardado: la fila del registro dice que está guardado y sin botón', async () => {
-    mock.getMyTrial.mockResolvedValue(semana());
-    mock.getTodayCheckin.mockResolvedValue(checkinHoy);
-    renderPagina();
-    const aviso = (await screen.findByRole('heading', { name: 'Para abrir el Día 2' })).closest('section') as HTMLElement;
-    expect(within(aviso).getByText('Registro de hoy guardado')).toBeInTheDocument();
-    expect(within(aviso).queryByRole('button', { name: 'Ir a mi registro' })).not.toBeInTheDocument();
+    expect(tarjeta.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('no muestra la palabra «chequeo» al paciente en Hoy', async () => {
@@ -299,7 +294,7 @@ describe('HoyPage con semana', () => {
     mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
-    expect(await screen.findByText('¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).')).toBeInTheDocument();
+    expect(await screen.findByText('¡Día 1 completado! El Día 2 se abre mañana.')).toBeInTheDocument();
     expect(screen.queryByText(/Vuelve mañana/)).not.toBeInTheDocument();
   });
 
@@ -331,7 +326,7 @@ describe('HoyPage con semana', () => {
     mock.getMyTrial.mockResolvedValue(semana({ current_day: null }, dias));
     mock.getTodayCheckin.mockResolvedValue(checkinHoy);
     renderPagina();
-    expect(await screen.findByText(/^¡Día 1 completado! El Día 2 se abre el .*noviembre al comenzar el día\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^¡Día 1 completado! El Día 2 se abre el .*noviembre\.$/)).toBeInTheDocument();
   });
 
   it('sin día completado antes del siguiente: deja el mensaje de vuelve mañana', async () => {
