@@ -48,6 +48,12 @@ function PsicologiaContenido() {
             <AccionPrincipal acceso={acceso} onVer={empezar} />
           </div>
       </Portada>
+      <p className="mx-auto max-w-6xl px-4 pt-2 text-right text-xs text-slate-500">
+        Foto de portada:{' '}
+        <a href="https://www.flickr.com/photos/82955120@N05/10325152716" target="_blank" rel="noopener noreferrer" className="underline">Bold Frontiers</a>
+        ,{' '}
+        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 2.0</a>
+      </p>
 
       {/* b. Lista de psicólogos (siempre visible) */}
       <section
