@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { usePhase } from '../auth/SettingsContext';
+import { usePhase, useSettings } from '../auth/SettingsContext';
 import PhaseGate from '../components/PhaseGate';
 import { useAsync } from '../components/profile/useAsync';
 import PageHeader from '../components/ui/PageHeader';
@@ -22,6 +22,9 @@ function tiempoRelativo(iso: string, ahora: number = Date.now()): string {
 export default function NotificacionesPage() {
   // Con la fase 2 apagada la página no se muestra: se lleva a «Mi perfil» en vez de mostrar «Próximamente».
   const phase2 = usePhase(2);
+  // Al abrir el enlace directo las fases aún no cargan (phase2 = false): se espera antes de redirigir.
+  const { loading } = useSettings();
+  if (!phase2 && loading) return <Loading text="Cargando…" />;
   if (!phase2) return <Navigate to="/perfil" replace />;
   return (
     <>
@@ -29,7 +32,6 @@ export default function NotificacionesPage() {
         eyebrow="Avisos"
         title="Notificaciones"
         subtitle="Cambios en tus solicitudes, calendario y facturas."
-        back="/"
       />
       <section className="mx-auto max-w-6xl px-4 py-10">
         <PhaseGate phase={2} title="Notificaciones" back={{ to: '/', label: 'Volver al inicio' }}>

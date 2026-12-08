@@ -11,7 +11,6 @@ import SolicitudDelDia from '../../components/plan/SolicitudDelDia';
 import Paywall from '../../components/plan/Paywall';
 import { PlanDayCard } from '../../components/plan/RecetasPaciente';
 import { fechaLarga, todayGuayaquil } from '../../components/plan/fechasPlan';
-import PageHeader from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 import { useAsync } from '../../components/profile/useAsync';
@@ -174,13 +173,7 @@ export default function AgendaPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Mi plan" title="Agenda" back={false}>
-        <div className="mt-6">
-          <Button variant="secondary" onDark onClick={goToday}>Volver a hoy</Button>
-        </div>
-      </PageHeader>
-
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-6xl">
         {tr.loading ? (
           <Loading text="Cargando tu agenda…" />
         ) : tr.error ? (
@@ -189,7 +182,10 @@ export default function AgendaPage() {
           <div className="min-w-0">
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                <h2 className="display text-2xl text-navy-900">Planificación diaria</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="display text-2xl text-navy-900">Planificación diaria</h2>
+                  <Button variant="secondary" onClick={goToday}>Volver a hoy</Button>
+                </div>
                 <div className="mt-5">
                   <MonthCalendar
                     year={year}

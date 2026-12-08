@@ -13,20 +13,22 @@ const ITEMS = [
 interface Props {
   /** Título de la página actual (p. ej. «Tablero»). */
   title: string;
+  /** Solo las páginas de detalle (ficha de un paciente) muestran «Volver». */
+  back?: string;
   children: ReactNode;
 }
 
-/** Marco del panel del nutricionista: cabecera azul y pestañas (desplazables en celular). */
-export default function NutriShell({ title, children }: Props) {
+/** Marco del panel del nutricionista: cabecera azul y pestañas (pasan a 2 filas en celular, sin quedar cortadas). */
+export default function NutriShell({ title, back, children }: Props) {
   const { session } = useAuth();
   const isAdmin = session?.profile.role === 'admin';
 
   return (
     <section className="bg-surface">
-      <PageHeader eyebrow="PANEL DEL NUTRICIONISTA" title={title} back="/" />
+      <PageHeader eyebrow="PANEL DEL NUTRICIONISTA" title={title} back={back} />
       <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
         <nav aria-label="Panel del nutricionista" className="mb-8">
-          <ul className="flex gap-2 overflow-x-auto pb-1">
+          <ul className="flex flex-wrap gap-2">
             {ITEMS.map((item) => (
               <li key={item.to} className="shrink-0">
                 <NavLink

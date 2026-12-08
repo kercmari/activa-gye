@@ -12,7 +12,7 @@ export default function SolicitudesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Tu cuenta" title="Solicitudes" back="/mi-panel" />
+      <PageHeader eyebrow="Tu cuenta" title="Solicitudes" />
       <section className="mx-auto max-w-3xl px-4 py-10">
         <PhaseGate phase={2} title="Solicitudes" back={{ to: '/', label: 'Volver al inicio' }}>
           {cargandoSesion ? (

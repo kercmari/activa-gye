@@ -2,11 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePhase } from '../auth/SettingsContext';
+import { usePhase, useSettings } from '../auth/SettingsContext';
 import { repo, type AppNotification } from '../data';
 import NotificacionesPage from './NotificacionesPage';
 
-vi.mock('../auth/SettingsContext', () => ({ usePhase: vi.fn() }));
+vi.mock('../auth/SettingsContext', () => ({ usePhase: vi.fn(), useSettings: vi.fn(() => ({ loading: false })) }));
 vi.mock('../data', () => ({
   repo: {
     listNotifications: vi.fn(),
@@ -95,5 +95,14 @@ describe('NotificacionesPage', () => {
     expect(screen.getByText('Mi perfil de prueba')).toBeInTheDocument();
     expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
     expect(repo.listNotifications).not.toHaveBeenCalled();
+  });
+
+  it('al abrir el enlace directo espera a que carguen las fases antes de redirigir', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    vi.mocked(useSettings).mockReturnValueOnce({ loading: true } as ReturnType<typeof useSettings>);
+    renderPage();
+
+    expect(screen.queryByText('Mi perfil de prueba')).not.toBeInTheDocument();
+    expect(screen.getByText('Cargando…')).toBeInTheDocument();
   });
 });

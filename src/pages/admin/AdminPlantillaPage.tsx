@@ -91,7 +91,7 @@ function TemplateEditor({ template, initialItems }: { template: PlanTemplate | n
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Días" className="relative flex gap-2 overflow-x-auto pb-1">
+            <div role="tablist" aria-label="Días" className="relative flex flex-wrap gap-2 pb-1">
               {DAYS.map((d) => {
                 const count = sorted.filter((i) => i.day_number === d).length;
                 const selected = day === d;

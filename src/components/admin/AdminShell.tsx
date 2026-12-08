@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { NavLink } from 'react-router';
 import { repo } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
@@ -64,10 +64,7 @@ export default function AdminShell({ title, children }: Props) {
     <section className="bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-8 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8 md:py-12">
         <nav aria-label="Panel de administración" className="mb-6 md:mb-0">
-          <Link to="/" className="mb-4 hidden text-sm font-bold text-brand-blue hover:underline md:block">
-            ← Volver al sitio
-          </Link>
-          <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:overflow-visible">
+          <ul className="flex flex-wrap gap-2 md:flex-col">
             {items.map((item) => (
               <li key={item.to} className="shrink-0">
                 <NavLink
@@ -89,11 +86,6 @@ export default function AdminShell({ title, children }: Props) {
                 </NavLink>
               </li>
             ))}
-            <li className="shrink-0 md:hidden">
-              <Link to="/" className="block rounded-xl px-4 py-2.5 text-sm font-bold text-brand-blue">
-                ← Volver al sitio
-              </Link>
-            </li>
           </ul>
         </nav>
         <div className="min-w-0">

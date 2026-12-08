@@ -5,7 +5,6 @@ import { useSettings, usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
 import { formatDateTimeLong } from '../../components/profile/labels';
 import { useAsync } from '../../components/profile/useAsync';
-import PageHeader from '../../components/ui/PageHeader';
 import { LinkButton } from '../../components/ui/Button';
 import { ErrorState, Loading } from '../../components/ui/States';
 import DatosTransferencia from '../../components/plan/DatosTransferencia';
@@ -27,8 +26,8 @@ export default function SuscribirmePage() {
   }
   return (
     <>
-      <PageHeader eyebrow="Mi plan" title="Suscripción" subtitle="Tu plan te da consultas con tu nutricionista o psicólogo." back={false} />
-      <section className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+      <section className="mx-auto max-w-6xl space-y-6">
+        <p className="text-slate-600">Tu plan te da consultas con tu nutricionista o psicólogo.</p>
         <SuscripcionData />
         <div>
           <LinkButton to="/mi-plan/agenda" variant="secondary">Volver a la agenda</LinkButton>

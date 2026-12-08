@@ -65,6 +65,21 @@ describe('PlanShell', () => {
     expect(screen.getByText('Contenido de hoy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Hoy' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Progreso' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'Volver a Mi panel' })).toHaveAttribute('href', '/mi-panel');
+    expect(screen.queryByRole('link', { name: 'Volver a Mi panel' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Hoy' })).toBeInTheDocument();
+  });
+
+  it('el título sigue a la pestaña activa (un solo encabezado)', () => {
+    render(
+      <MemoryRouter initialEntries={['/mi-plan/agenda']}>
+        <Routes>
+          <Route path="/mi-plan" element={<PlanShell />}>
+            <Route path="agenda" element={<p>Agenda hija</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mi semana' })).not.toBeInTheDocument();
   });
 });

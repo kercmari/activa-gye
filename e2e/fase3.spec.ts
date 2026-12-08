@@ -3,6 +3,7 @@ import {
   aceptarSolicitudDe,
   finalizarAtencion,
   conCandadoDeFases,
+  expectPagina,
   expectVolver,
   fijarFases,
   ingresar,
@@ -84,7 +85,7 @@ test('fase 3: reseña a un lugar y a su nutricionista → promedio → reporte P
     await page.getByRole('link', { name: /Datos de lugares/ }).first().click();
     await expect.poll(() => ruta(page)).toBe('/admin/datos-lugares');
     await expect(page.getByRole('heading', { name: 'Datos de lugares' })).toBeVisible();
-    await expectVolver(page);
+    await expectPagina(page);
     await salir(page);
   });
 });

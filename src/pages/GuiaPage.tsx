@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { repo, type GuideCategory, type GuideEntry } from '../data';
-import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../components/ui/PageHeader';
 import { Loading, EmptyState, ErrorState } from '../components/ui/States';
 import { useAsync } from '../components/profile/useAsync';
@@ -14,7 +13,6 @@ const NO_ENTRIES: GuideEntry[] = [];
 
 /** Guía de nutrición pública: chips por categoría, buscador y tarjetas Sí / Evita. */
 export default function GuiaPage() {
-  const { session } = useAuth();
   const guide = useAsync(() => repo.listGuide());
   const [category, setCategory] = useState<Filter>('todas');
   const [query, setQuery] = useState('');
@@ -34,7 +32,6 @@ export default function GuiaPage() {
         eyebrow="Guía"
         title="Guía de nutrición VITGO"
         subtitle="Consejos prácticos para comer mejor cada día: qué sí y qué evitar, y cómo hacerlo paso a paso."
-        back={session ? '/mi-plan/hoy' : '/'}
       >
         <p className="mt-6 inline-flex rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-slate-200">
           Contenido general; no reemplaza a tu nutricionista.

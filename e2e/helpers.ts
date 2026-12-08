@@ -208,9 +208,14 @@ async function tomarCandado(): Promise<void> {
   }
 }
 
-/** Botón de regreso visible en una página nueva. */
+/** Botón de regreso visible en una página de detalle (chat, lugar, paciente, reporte…). */
 export async function expectVolver(page: Page) {
   await expect(page.getByRole('link', { name: /Volver/ }).or(page.getByRole('button', { name: /Volver/ })).first()).toBeVisible();
+}
+
+/** Página principal cargada: su título se ve. Las páginas principales ya no tienen «Volver» (revisión UX 2026-12-07). */
+export async function expectPagina(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 }
 
 /**
@@ -222,7 +227,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
   await ingresar(page, NUTRI.correo, NUTRI.clave);
   await expect.poll(() => ruta(page)).toBe('/perfil');
   await page.goto('/nutri/solicitudes');
-  await expectVolver(page);
+  await expectPagina(page);
   const fila = page.getByRole('listitem').filter({ hasText: nombre });
   await expect(fila).toBeVisible();
 
@@ -242,7 +247,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
     await ingresar(page, NUTRI.correo, NUTRI.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/nutri/solicitudes');
-    await expectVolver(page);
+    await expectPagina(page);
     await page.getByRole('listitem').filter({ hasText: nombre }).getByRole('button', { name: 'Aceptar', exact: true }).click();
   }
   await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);
