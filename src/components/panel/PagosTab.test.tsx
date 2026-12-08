@@ -166,7 +166,7 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([suscripcion('pendiente')]);
     renderTab();
 
-    expect(await screen.findByText(/Pendiente de aprobación de la administración/)).toBeInTheDocument();
+    expect(await screen.findByText(/activamos tu plan al revisarlo/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Datos para transferencia' })).toHaveTextContent('Banco Guayaquil');
     expect(screen.getByLabelText('Foto o PDF del comprobante')).toBeInTheDocument();
     expect(screen.queryByLabelText('Número de comprobante')).not.toBeInTheDocument();

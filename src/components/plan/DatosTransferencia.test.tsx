@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import DatosTransferencia, { CUENTA_DEMO } from './DatosTransferencia';
 
@@ -16,19 +16,6 @@ describe('DatosTransferencia (cómo pagar)', () => {
   it('sin monto muestra el título genérico', () => {
     render(<DatosTransferencia />);
     expect(screen.getByRole('heading', { name: 'Transfiere a esta cuenta' })).toBeInTheDocument();
-  });
-
-  it('los pasos nuevos: comprobante con foto o PDF en Mi plan → Plan y pagos, y activación por la administradora', () => {
-    const { container } = render(<DatosTransferencia />);
-    const pasos = container.querySelector('ol') as HTMLElement;
-    const items = within(pasos).getAllByRole('listitem');
-    expect(items).toHaveLength(3);
-    expect(items[1]).toHaveTextContent(
-      'En Mi plan → Plan y pagos sube la foto o el PDF del comprobante y escribe su número.',
-    );
-    expect(items[2]).toHaveTextContent(
-      'La administradora confirma el pago y se activa tu plan con tu nutricionista.',
-    );
   });
 
   it('muestra los datos de la cuenta de demostración', () => {

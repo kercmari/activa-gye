@@ -40,10 +40,10 @@ test('pagos con planes: plan → comprobante → aprobación → plan activo con
     // 0. Admin enciende la fase 2 (y guarda cómo estaba para restaurarla).
     fasesAntes = await fijarFases(page, { phase1: true, phase2: true, phase3: false });
 
-    // 1. Paciente nuevo entra a Pagos y ve los tres planes.
+    // 1. Paciente nuevo entra a Pagos y ve los dos planes y el enlace para seguir gratis.
     const paciente = await registrar(page, nombrePaciente);
     await page.goto('/mi-plan/suscripcion');
-    await expect(page.getByText('Gratis', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a mi semana' })).toBeVisible();
     await expect(page.getByText('$25 al mes')).toBeVisible();
     await expect(page.getByText('$40 al mes')).toBeVisible();
     await expect(page.getByText('Plan básico', { exact: true })).toBeVisible();

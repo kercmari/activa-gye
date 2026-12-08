@@ -1,22 +1,17 @@
-/** Flujo de suscripción del paciente en dos pasos: elegir plan y pagar con comprobante. */
+/** Suscripción del paciente: elegir plan y, en una sola tarjeta, pagar y enviar el comprobante. */
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { repo } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
 import type { Invoice, SubscriptionPlan } from '../../data/types';
 import { useAsync } from '../profile/useAsync';
-import { Button, LinkButton } from '../ui/Button';
+import { Link } from 'react-router';
+import { Button } from '../ui/Button';
 import { ErrorState, Loading, errorMessage } from '../ui/States';
-import DatosTransferencia from '../plan/DatosTransferencia';
-import ComprobanteForm from './ComprobanteForm';
+import PagarCard from './PagarCard';
 import { formatPrecio } from './formato';
 
 type Paso = 1 | 2;
-
-const PASOS: { n: Paso; label: string }[] = [
-  { n: 1, label: 'Elige tu plan' },
-  { n: 2, label: 'Paga y envía tu comprobante' },
-];
 
 /** Paso 1 «Elige tu plan» y paso 2 «Paga y envía tu comprobante». El nutricionista se pide después, con el plan activo. */
 export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
@@ -48,19 +43,6 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
 
   return (
     <section aria-label="Planes y pago" className="space-y-6">
-      <ol aria-label="Pasos para suscribirte" className="flex flex-wrap gap-2">
-        {PASOS.map((p) => (
-          <li
-            key={p.n}
-            aria-current={paso === p.n ? 'step' : undefined}
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${paso === p.n ? 'bg-brand-blue text-white' : paso > p.n ? 'bg-brand-blue/10 text-navy-900' : 'bg-slate-100 text-slate-500'}`}
-          >
-            <span aria-hidden="true">{p.n}</span>
-            <span>{p.label}</span>
-          </li>
-        ))}
-      </ol>
-
       {paso === 1 ? (
         planes.status === 'loading' ? (
           <Loading text="Cargando planes…" />
@@ -72,15 +54,7 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
             {error ? (
               <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p>
             ) : null}
-            <ul className="grid gap-6 md:grid-cols-3">
-              <li className="flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-                <p className="font-extrabold text-navy-900">Gratis</p>
-                <p className="display mt-2 text-3xl text-navy-900">$0</p>
-                <p className="mt-2 text-sm text-slate-600">Tu semana gratis, sin nutricionista.</p>
-                <div className="mt-auto pt-6">
-                  <LinkButton to="/mi-plan/hoy" variant="secondary" className="w-full">Ir a mi semana</LinkButton>
-                </div>
-              </li>
+            <ul className="grid gap-4 md:grid-cols-2">
               {planes.data.map((plan) => (
                 <PlanCard
                   key={plan.id}
@@ -91,31 +65,30 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
                 />
               ))}
             </ul>
+            <p className="text-sm text-slate-600">
+              ¿Prefieres seguir gratis?{' '}
+              <Link to="/mi-plan/hoy" className="font-bold text-brand-blue underline">Ir a mi semana</Link>
+            </p>
           </div>
         )
       ) : null}
 
       {paso === 2 && factura ? (
-        <div className="space-y-6">
-          <h2 className="display text-2xl text-navy-900">Paga y envía tu comprobante</h2>
-          <DatosTransferencia monto={formatPrecio(factura.amount)} />
-          <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-            {enviado ? (
-              <p role="status" className="rounded-2xl bg-slate-100 px-4 py-3 text-sm font-bold text-navy-900">
-                Comprobante enviado · la administradora lo revisará y activará tu plan con el nutricionista que VITGO te asigne.
-              </p>
-            ) : (
-              <ComprobanteForm
-                invoice={factura}
-                onSent={(inv) => {
-                  setFactura(inv);
-                  setEnviado(true);
-                  onDone?.();
-                }}
-              />
-            )}
-          </div>
-        </div>
+        enviado ? (
+          <p role="status" className="rounded-[1.75rem] bg-white p-5 text-sm font-bold text-navy-900 shadow-xl shadow-navy-900/5">
+            Comprobante enviado. Te avisamos cuando tu plan esté activo.
+          </p>
+        ) : (
+          <PagarCard
+            invoice={factura}
+            monto={formatPrecio(factura.amount)}
+            onSent={(inv) => {
+              setFactura(inv);
+              setEnviado(true);
+              onDone?.();
+            }}
+          />
+        )
       ) : null}
     </section>
   );
@@ -123,9 +96,11 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
 
 function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: SubscriptionPlan; recomendado: boolean; disabled: boolean; onElegir: () => void }) {
   const psicologia = usePhase(3);
+  // La línea de consultas ya va arriba: no se repite en la lista.
+  const extras = plan.features.filter((texto) => !/consultas al mes/i.test(texto));
   return (
     <li
-      className={`relative flex flex-col rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
+      className={`relative flex flex-col rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
     >
       {recomendado ? (
         <span className="absolute -top-3 left-6 rounded-full bg-brand-orange px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-brand-orange/30">
@@ -133,14 +108,14 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
         </span>
       ) : null}
       <p className="font-extrabold text-navy-900">{plan.name}</p>
-      <p className="display mt-2 text-3xl text-navy-900">{`${formatPrecio(plan.monthly_price)} al mes`}</p>
+      <p className="display mt-1 text-2xl text-navy-900">{`${formatPrecio(plan.monthly_price)} al mes`}</p>
       {plan.consult_quota !== null && plan.consult_quota !== undefined ? (
-        <p className="mt-2 font-semibold text-slate-700">{`${plan.consult_quota} consultas al mes`}</p>
+        <p className="mt-1 font-semibold text-slate-700">{`${plan.consult_quota} consultas al mes`}</p>
       ) : null}
-      {psicologia ? <p className="mt-2 text-sm font-semibold text-slate-700">Psicólogos: elige y agenda citas</p> : null}
-      {plan.features.length > 0 ? (
-        <ul className="mt-5 space-y-2 text-sm text-slate-600">
-          {plan.features.map((texto) => (
+      {psicologia ? <p className="mt-1 text-sm font-semibold text-slate-700">Psicólogos: elige y agenda citas</p> : null}
+      {extras.length > 0 ? (
+        <ul className="mt-3 space-y-1 text-sm text-slate-600">
+          {extras.map((texto) => (
             <li key={texto} className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
               {texto}
@@ -148,7 +123,7 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
           ))}
         </ul>
       ) : null}
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-4">
         <Button variant="primary" onClick={onElegir} disabled={disabled} aria-label={`Suscribirme al ${plan.name}`} className="w-full">
           {disabled ? 'Registrando…' : 'Suscribirme'}
         </Button>

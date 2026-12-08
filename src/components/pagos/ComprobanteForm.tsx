@@ -43,11 +43,11 @@ export default function ComprobanteForm({ invoice, onSent }: { invoice: Invoice;
   };
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 border-t border-slate-200 pt-5">
-      <div>
-        <label htmlFor={fileId} className="mb-2 block text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500">
-          Foto o PDF del comprobante
-        </label>
+    <form onSubmit={submit} noValidate className="space-y-2">
+      <label htmlFor={fileId} className="block text-sm font-extrabold text-navy-900">
+        Foto o PDF del comprobante
+      </label>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           id={fileId}
           type="file"
@@ -58,22 +58,21 @@ export default function ComprobanteForm({ invoice, onSent }: { invoice: Invoice;
             setArchivoError(null);
           }}
           aria-invalid={archivoError ? true : undefined}
-          aria-describedby={archivoError ? `${fileId}-error` : undefined}
-          className="block w-full max-w-full text-sm text-slate-700 file:mr-3 file:rounded-xl file:border-0 file:bg-brand-blue/10 file:px-4 file:py-2 file:font-bold file:text-navy-900"
+          aria-describedby={archivoError ? `${fileId}-error` : `${fileId}-ayuda`}
+          className="block w-full min-w-0 flex-1 text-sm text-slate-700 file:mr-3 file:rounded-xl file:border-0 file:bg-brand-blue/10 file:px-4 file:py-2 file:font-bold file:text-navy-900"
         />
-        <p className="mt-1.5 text-sm text-slate-500">JPG, PNG, WEBP o PDF, hasta 5 MB.</p>
-        {archivoError ? (
-          <p id={`${fileId}-error`} className="mt-1.5 text-sm font-semibold text-red-600">{archivoError}</p>
-        ) : null}
+        <Button type="submit" variant="primary" disabled={enviando} className="w-full sm:w-auto">
+          {enviando ? 'Enviando…' : envioError ? 'Reintentar' : 'Enviar comprobante'}
+        </Button>
       </div>
-
+      {archivoError ? (
+        <p id={`${fileId}-error`} className="text-sm font-semibold text-red-600">{archivoError}</p>
+      ) : (
+        <p id={`${fileId}-ayuda`} className="text-xs text-slate-500">Foto o PDF, hasta 5 MB.</p>
+      )}
       {envioError ? (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{envioError}</p>
       ) : null}
-
-      <Button type="submit" variant="primary" disabled={enviando} className="w-full md:w-auto">
-        {enviando ? 'Enviando…' : envioError ? 'Reintentar' : 'Enviar comprobante'}
-      </Button>
     </form>
   );
 }

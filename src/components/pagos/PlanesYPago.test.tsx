@@ -72,7 +72,7 @@ describe('tarjetas de planes', () => {
     expect(repo.choosePatientPlan).toHaveBeenCalledWith('plan-bas', null);
     expect(await screen.findByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Elige tu nutricionista' })).toBeNull();
-    expect(screen.getByRole('list', { name: 'Pasos para suscribirte' })).toHaveTextContent('Elige tu plan');
+    expect(screen.getByLabelText('Foto o PDF del comprobante')).toBeInTheDocument();
   });
 
   it('si registrar el plan falla muestra el error y se queda en el paso 1', async () => {

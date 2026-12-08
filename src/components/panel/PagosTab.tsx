@@ -9,9 +9,8 @@ import Badge, { type BadgeTone } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/Field';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../ui/States';
-import DatosTransferencia from '../plan/DatosTransferencia';
 import PlanesYPago from '../pagos/PlanesYPago';
-import ComprobanteForm from '../pagos/ComprobanteForm';
+import PagarCard from '../pagos/PagarCard';
 import VerComprobante from '../pagos/VerComprobante';
 import { formatMoney } from '../pagos/formato';
 import { BeneficiosPlan, SaldoConsultas } from '../pagos/planActivo';
@@ -117,20 +116,29 @@ function PagosContent({ userId }: { userId: string }) {
 
       {invoices.length > 0 ? (
         <>
-          <div className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-            <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
-            {invoices.some((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente') ? (
-              <p className="mt-2 text-sm text-slate-600">
-                Paga por transferencia a tu nutricionista y escribe aquí el número de comprobante. Tu nutricionista confirmará el pago.
-              </p>
-            ) : null}
-          </div>
+          {pendiente > 0 ? (
+            <div className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+              <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
+              <p className="mt-1 text-sm text-slate-600">Transfiere a tu nutricionista y escribe el número de comprobante en el cobro.</p>
+            </div>
+          ) : null}
 
-          <ul className="space-y-4">
-            {invoices.map((inv) => (
-              <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
-            ))}
-          </ul>
+          {fase2 && pendiente === 0 ? (
+            <details className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+              <summary className="cursor-pointer font-bold text-navy-900">{`Mis cobros (${invoices.length})`}</summary>
+              <ul className="mt-4 space-y-3">
+                {invoices.map((inv) => (
+                  <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <ul className="space-y-4">
+              {invoices.map((inv) => (
+                <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
+              ))}
+            </ul>
+          )}
         </>
       ) : null}
     </section>
@@ -138,18 +146,7 @@ function PagosContent({ userId }: { userId: string }) {
 }
 
 function PendienteBlock({ invoice, onSent }: { invoice: Invoice; onSent: (inv: Invoice) => void }) {
-  return (
-    <section aria-label="Suscripción pendiente" className="space-y-6 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <div>
-        <p className="eyebrow text-brand-orange">Paso 2 · Paga y envía tu comprobante</p>
-        <p className="mt-2 text-sm text-slate-600">
-          Pendiente de aprobación de la administración. Transfiere {formatMoney(invoice.amount)} a la cuenta de abajo y envía tu comprobante.
-        </p>
-      </div>
-      <DatosTransferencia monto={formatMoney(invoice.amount)} />
-      <ComprobanteForm invoice={invoice} onSent={onSent} />
-    </section>
-  );
+  return <PagarCard invoice={invoice} monto={formatMoney(invoice.amount)} onSent={onSent} />;
 }
 
 function EnRevisionBlock({ invoice, nutricionista }: { invoice: Invoice; nutricionista: string | null }) {

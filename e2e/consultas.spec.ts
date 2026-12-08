@@ -78,7 +78,6 @@ test('1 · los planes muestran sus beneficios; el flujo tiene 2 pasos sin «Elig
 
     await basico.getByRole('button', { name: /^Suscribirme al / }).click();
     await expect(page.getByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Pasos para suscribirte' })).toContainText('Elige tu plan');
     await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toHaveCount(0);
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
