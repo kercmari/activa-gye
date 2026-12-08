@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import Pestanas from '../ui/Pestanas';
 import { LinkButton, Button } from '../ui/Button';
 import Badge, { type BadgeTone } from '../ui/Badge';
 import { ErrorState, Loading } from '../ui/States';
@@ -57,7 +58,7 @@ function CitaCard({ c }: { c: AppointmentSummary }) {
     ? new Date(c.scheduled_at).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil' })
     : `${fechaLarga(c.preferred_date)} · ${FRANJA_LABEL[c.slot]}`;
   return (
-    <li className="flex flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-center md:justify-between">
+    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-navy-900/5 sm:p-5 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-extrabold text-navy-900">{c.other_name}</p>
@@ -76,29 +77,39 @@ function CitaCard({ c }: { c: AppointmentSummary }) {
 function Seccion({ titulo, vacio, items, id }: { titulo: string; vacio: string; items: AppointmentSummary[]; id: string }) {
   let body: ReactNode;
   if (items.length === 0) {
-    body = <p className="rounded-[1.75rem] bg-white px-6 py-8 text-center text-slate-600 shadow-xl shadow-navy-900/5">{vacio}</p>;
+    body = <p className="rounded-2xl bg-white px-6 py-8 text-center text-slate-600 shadow-xl shadow-navy-900/5">{vacio}</p>;
   } else {
-    body = <ul className="space-y-4">{items.map((c) => <CitaCard key={c.id} c={c} />)}</ul>;
+    body = <ul className="space-y-3">{items.map((c) => <CitaCard key={c.id} c={c} />)}</ul>;
   }
   return (
     <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="display text-2xl text-navy-900">
-        {titulo} <span className="text-base font-bold text-slate-500">({items.length})</span>
-      </h2>
+      <h2 id={id} className="sr-only">{titulo}</h2>
       {body}
     </section>
   );
 }
 
-/** Las tres listas de citas: solicitudes, próximas e historial. */
+type VistaCitas = 'pendientes' | 'proximas' | 'pasadas';
+
+/** Las citas en tres pestañas: Pendientes (por defecto), Próximas y Pasadas. */
 export function ListasCitas({ citas }: { citas: AppointmentSummary[] }) {
   const { solicitudes, proximas, historial } = useMemo(() => separarCitas(citas), [citas]);
+  const [vista, setVista] = useState<VistaCitas>('pendientes');
   return (
-    <div className="space-y-10">
-      <Seccion id="citas-solicitudes" titulo="Solicitudes" vacio="No tienes solicitudes pendientes por ahora." items={solicitudes} />
-      <Seccion id="citas-proximas" titulo="Próximas citas" vacio="Aún no tienes citas aprobadas para los próximos días." items={proximas} />
-      <Seccion id="citas-historial" titulo="Historial" vacio="Todavía no hay citas en el historial." items={historial} />
-    </div>
+    <Pestanas<VistaCitas>
+      label="Mis citas"
+      value={vista}
+      onChange={setVista}
+      pestanas={[
+        { id: 'pendientes', label: 'Pendientes', count: solicitudes.length },
+        { id: 'proximas', label: 'Próximas', count: proximas.length },
+        { id: 'pasadas', label: 'Pasadas', count: historial.length },
+      ]}
+    >
+      {vista === 'pendientes' ? <Seccion id="citas-solicitudes" titulo="Solicitudes pendientes" vacio="No tienes solicitudes pendientes por ahora." items={solicitudes} /> : null}
+      {vista === 'proximas' ? <Seccion id="citas-proximas" titulo="Próximas citas" vacio="Aún no tienes citas aprobadas para los próximos días." items={proximas} /> : null}
+      {vista === 'pasadas' ? <Seccion id="citas-historial" titulo="Historial" vacio="Todavía no hay citas en el historial." items={historial} /> : null}
+    </Pestanas>
   );
 }
 

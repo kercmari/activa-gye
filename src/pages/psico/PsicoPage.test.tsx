@@ -61,8 +61,9 @@ describe('/psico', () => {
     renderRuta('psicologo');
     expect(screen.getByRole('heading', { name: 'Mis citas' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Solicitudes/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Próximas citas/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Historial/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Pendientes/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^Próximas/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Pasadas/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Aprobación automática' })).toBeInTheDocument();
   });
 });

@@ -88,13 +88,18 @@ describe('SolicitudesPage', () => {
     vi.mocked(repo.listOpenCareRequests).mockResolvedValue([SOLICITUD, dirigida]);
     renderPage();
 
+    // Con una dirigida se abre «Nuevas» por defecto.
     expect(await screen.findByRole('heading', { name: 'Solicitudes para ti' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Nuevas (1)' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Bolsa (1)' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByText('“Necesito un plan para diabetes”')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/r2');
-    // La dirigida sale una sola vez (en «para ti»), y la bolsa conserva su «Aceptar».
-    expect(screen.getAllByText('Luis Mora')).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(1);
+    expect(screen.queryByText('Ana Pérez')).not.toBeInTheDocument();
+    // La bolsa conserva su «Aceptar» y no repite la dirigida.
+    await userEvent.click(screen.getByRole('tab', { name: 'Bolsa (1)' }));
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.queryByText('Luis Mora')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(1);
   });
 
   it('YA_TOMADA quita la tarjeta y avisa', async () => {
@@ -115,6 +120,7 @@ describe('SolicitudesPage', () => {
       { id: 'c9', status: 'aceptada', patient_name: 'Ana Pérez', nutritionist_name: 'Yo', last_message: 'Para el lunes: cena ligera', last_at: new Date().toISOString() },
     ]);
     renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Conversaciones (1)' }));
     const seccion = await screen.findByRole('region', { name: 'Conversaciones con tus pacientes' });
     expect(await within(seccion).findByText('Ana Pérez')).toBeInTheDocument();
     expect(within(seccion).getByText('Solicitud aceptada')).toBeInTheDocument();
@@ -122,8 +128,19 @@ describe('SolicitudesPage', () => {
     expect(within(seccion).getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/c9');
   });
 
+  it('sin dirigidas abre la bolsa; con las flechas se cambia de pestaña', async () => {
+    renderPage();
+    const bolsa = await screen.findByRole('tab', { name: 'Bolsa (1)' });
+    expect(bolsa).toHaveAttribute('aria-selected', 'true');
+    bolsa.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Conversaciones (0)' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Conversaciones (0)' })).toHaveFocus();
+  });
+
   it('sin conversaciones explica dónde aparecerán', async () => {
     renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Conversaciones/ }));
     expect(await screen.findByText('Cuando aceptes a un paciente, su conversación aparece aquí.')).toBeInTheDocument();
   });
 });

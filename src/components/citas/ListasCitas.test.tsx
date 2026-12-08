@@ -70,8 +70,12 @@ describe('CitasPanel', () => {
     render(<MemoryRouter><CitasPanel /></MemoryRouter>);
     expect(screen.getByText('Cargando tus citas…')).toBeInTheDocument();
     expect(await screen.findByText('No tienes solicitudes pendientes por ahora.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pendientes (0)' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Próximas (0)' }));
     expect(screen.getByText('Aún no tienes citas aprobadas para los próximos días.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Pasadas (0)' }));
     expect(screen.getByText('Todavía no hay citas en el historial.')).toBeInTheDocument();
+    expect(screen.queryByText('No tienes solicitudes pendientes por ahora.')).not.toBeInTheDocument();
   });
 
   it('muestra una cita pendiente con su enlace al chat', async () => {

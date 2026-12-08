@@ -218,11 +218,27 @@ export async function expectVolver(page: Page) {
  * Si el cupo del plan está lleno, pide un plan, el admin lo aprueba y vuelve a aceptar. Deja la página en /nutri/pacientes/:id
  * y devuelve esa ruta.
  */
+/**
+ * Nutricionista en /nutri/solicitudes: recorre las pestañas Nuevas, Bolsa y Conversaciones
+ * hasta ver una fila de `nombre` (una solicitud puede estar en cualquiera según su estado).
+ */
+export async function verSolicitudEnPestanas(page: Page, nombre: string) {
+  await expect(page.getByRole('tab', { name: /^Nuevas/ })).toBeVisible();
+  await expect.poll(async () => {
+    for (const pestana of [/^Nuevas/, /^Bolsa/, /^Conversaciones/]) {
+      await page.getByRole('tab', { name: pestana }).click();
+      if (await page.getByRole('listitem').filter({ hasText: nombre }).first().isVisible()) return true;
+    }
+    return false;
+  }, { timeout: 15_000 }).toBe(true);
+}
+
 export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: number): Promise<string> {
   await ingresar(page, NUTRI.correo, NUTRI.clave);
   await expect.poll(() => ruta(page)).toBe('/perfil');
   await page.goto('/nutri/solicitudes');
   await expectVolver(page);
+  await page.getByRole('tab', { name: /^Bolsa/ }).click();
   const fila = page.getByRole('listitem').filter({ hasText: nombre });
   await expect(fila).toBeVisible();
 
@@ -243,6 +259,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/nutri/solicitudes');
     await expectVolver(page);
+    await page.getByRole('tab', { name: /^Bolsa/ }).click();
     await page.getByRole('listitem').filter({ hasText: nombre }).getByRole('button', { name: 'Aceptar', exact: true }).click();
   }
   await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);
