@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   ADMIN,
   conCandadoDeFases,
-  expectVolver,
+  expectPagina,
   fijarFases,
   ingresar,
   llenarFicha,
@@ -26,7 +26,7 @@ test('registro → Mi ficha con foto → guardar → recargar la conserva; con f
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
 
     await registrar(page, 'Paciente Fase Uno');
-    await expectVolver(page);
+    await expectPagina(page);
 
     // Ficha con foto de cuerpo entero (la paciente es mayor de 18 años).
     await llenarFicha(page, { foto: true });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectVolver, fijarFases, ingresar, registrar, ruta, salir, elegirDiaCita } from './helpers';
+import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectPagina, fijarFases, ingresar, registrar, ruta, salir, elegirDiaCita } from './helpers';
 
 // Planes por consultas (fases 2 y 3), en la base local:
 // 1. los planes muestran sus beneficios y el flujo tiene 2 pasos, sin «Elige tu nutricionista»;
@@ -118,7 +118,7 @@ test('3 · con la fase 3 la cita descuenta una consulta; el rechazo la devuelve;
     await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/psico');
-    await expectVolver(page);
+    await expectPagina(page);
     const fila = page.getByRole('listitem').filter({ hasText: datos.nombre }).first();
     await expect(fila).toBeVisible({ timeout: 15_000 });
     await fila.getByRole('link', { name: 'Abrir chat', exact: true }).click();

@@ -4,6 +4,7 @@ import {
   aceptarSolicitudDe,
   COMPROBANTE,
   conCandadoDeFases,
+  expectPagina,
   expectVolver,
   finalizarAtencion,
   fijarFases,
@@ -126,7 +127,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/mi-panel?tab=pagos');
-    await expectVolver(page);
+    await expectPagina(page);
     await expect(page.getByText(concepto, { exact: true })).toBeVisible();
     await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-PAC-${stamp}`);
     await page.getByRole('button', { name: 'Informar pago', exact: true }).click();

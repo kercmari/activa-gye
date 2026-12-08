@@ -1,12 +1,9 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
-import { repo, type PatientSubscription } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
-import { useAsync } from '../../components/profile/useAsync';
-import { Button } from '../../components/ui/Button';
 import PageHeader from '../../components/ui/PageHeader';
 import FichaTab from '../../components/panel/FichaTab';
 import CalendarioTab from '../../components/panel/CalendarioTab';
@@ -31,38 +28,12 @@ function tabDe(value: string | null): string | null {
   return value === 'nutricionista' ? 'profesionales' : value;
 }
 
-/** Qué botón de suscripción ofrecer: null = no pintar nada (cargando, error o suscripción vigente). */
-type CtaSuscripcion = 'suscribirme' | 'ver-solicitud' | null;
-
-function ctaDe(sub: PatientSubscription | null, ahora: number): CtaSuscripcion {
-  if (sub?.status === 'pendiente') return 'ver-solicitud';
-  const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
-  if (sub?.status === 'activa' && finMs > ahora) return null;
-  return 'suscribirme';
-}
-
-/**
- * Solo con la fase 2 encendida; sin fase no hace ninguna llamada.
- * El resultado va envuelto en `{ s }`: el `null` de «fase apagada» (estado ok sin dato) no se confunde
- * con «sin suscripción» al encender la fase, así que no hay botón hasta que responde la suscripción.
- */
-function useCtaSuscripcion(fase2: boolean): CtaSuscripcion {
-  const [ahora] = useState(() => Date.now());
-  const sub = useAsync<{ s: PatientSubscription | null } | null>(
-    () => (fase2 ? repo.getMyPatientSubscription().then((s) => ({ s })) : Promise.resolve(null)),
-    [fase2],
-  );
-  if (!fase2 || sub.status !== 'ok' || sub.data === null) return null;
-  return ctaDe(sub.data.s, ahora);
-}
-
 /** Mi panel (paciente): ficha inicial y, cuando estén activas, las pestañas de la fase 2. */
 export default function MiPanelPage() {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const phase2 = usePhase(2);
-  const cta = useCtaSuscripcion(phase2);
 
   if (!session) return null;
   // «Mi panel» es del paciente: el psicólogo y el nutricionista van a su propio panel.
@@ -79,11 +50,6 @@ export default function MiPanelPage() {
     const next = new URLSearchParams(params);
     next.set('tab', id);
     setParams(next, { replace: true });
-  };
-
-  const abrirPagos = () => {
-    selectTab('pagos');
-    document.getElementById('mi-panel-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -105,7 +71,6 @@ export default function MiPanelPage() {
         eyebrow="Mi panel"
         title={firstName ? `Hola, ${firstName}` : 'Hola'}
         subtitle="Completa tu ficha inicial y sigue tu atención en un solo lugar."
-        back="/perfil"
       />
 
       <section className="mx-auto max-w-6xl px-4 py-10">
@@ -121,20 +86,9 @@ export default function MiPanelPage() {
           <ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" />
         </Link>
 
-        {cta ? (
-          <section aria-label="Suscripción" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-6 shadow">
-            <p className="text-sm font-bold text-navy-900">
-              {cta === 'suscribirme'
-                ? '¿Quieres seguir con un nutricionista? Elige tu plan y suscríbete.'
-                : 'Tienes una solicitud en revisión.'}
-            </p>
-            <Button variant="primary" onClick={abrirPagos}>
-              {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
-            </Button>
-          </section>
-        ) : null}
+        {/* El aviso «Suscribirme» vive solo en Mi plan → Hoy (revisión UX 2026-12-07). */}
 
-        <div id="mi-panel-tabs" role="tablist" aria-label="Secciones de mi panel" className="relative mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
+        <div id="mi-panel-tabs" role="tablist" aria-label="Secciones de mi panel" className="relative mb-8 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
           {visibleTabs.map((t, i) => {
             const active = t.id === tab;
             return (

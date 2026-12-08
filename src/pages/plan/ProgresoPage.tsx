@@ -1,6 +1,5 @@
 /** /mi-plan/progreso: resumen de la semana gratis, gráficos de chequeos e historial. */
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
-import PageHeader from '../../components/ui/PageHeader';
 import { useAuth } from '../../auth/AuthContext';
 import { repo, type DailyCheckin, type Trial } from '../../data';
 import { useAsync } from '../../components/profile/useAsync';
@@ -153,13 +152,8 @@ export default function ProgresoPage() {
 
   return (
     <div className="pb-28">
-      <section className="bg-navy-900">
-        <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
-          <PageHeader eyebrow="Mi plan" title="Progreso" subtitle="Cómo vas con tu semana gratis, día a día." />
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
+      <div className="mx-auto max-w-6xl space-y-8">
+        <p className="text-slate-600">Cómo vas con tu semana gratis, día a día.</p>
         {cargando ? <Loading text="Cargando tu progreso…" /> : null}
 
         {!cargando && semana.error ? (

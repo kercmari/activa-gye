@@ -7,7 +7,7 @@ export default function PsicoPage() {
   return (
     <PhaseGate phase={3} title="Panel del psicólogo" back={{ to: '/', label: 'Ir al inicio' }}>
       <section className="bg-surface">
-        <PageHeader eyebrow="PANEL DEL PSICÓLOGO" title="Mis citas" back="/" />
+        <PageHeader eyebrow="PANEL DEL PSICÓLOGO" title="Mis citas" />
         <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
           <CitasPanel />
         </div>

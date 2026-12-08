@@ -5,7 +5,7 @@ import {
   aceptarSolicitudDe,
   aprobarSuscripcionDe,
   conCandadoDeFases,
-  expectVolver,
+  expectPagina,
   finalizarAtencion,
   fijarFases,
   ingresar,
@@ -106,7 +106,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await ingresar(page, NUTRI.correo, NUTRI.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/nutri/pacientes');
-    await expectVolver(page);
+    await expectPagina(page);
     await page.getByRole('listitem').filter({ hasText: nombrePaciente }).getByRole('link', { name: 'Ver ficha' }).click();
     await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);
     const rutaPaciente = await ruta(page);

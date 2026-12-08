@@ -161,7 +161,7 @@ export default function LugaresPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Busca y compara" title="Lugares" subtitle="Ajusta los filtros y mira los resultados en lista o en mapa." back="/" />
+      <PageHeader eyebrow="Busca y compara" title="Lugares" subtitle="Ajusta los filtros y mira los resultados en lista o en mapa." />
 
       <section className={`mx-auto max-w-6xl px-4 py-10 ${compareIds.length >= 2 ? 'pb-32' : ''}`}>
         {/* Filtros: misma información que el buscador de la portada, editable aquí. */}

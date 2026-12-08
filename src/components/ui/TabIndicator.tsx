@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 /**
  * Subrayado que se desliza bajo la pestaña activa. Va como último hijo de un contenedor con role="tablist"
  * (que debe tener `relative`). Se mide con getBoundingClientRect y se recalcula con ResizeObserver.
- * Solo anima transform (translateX + scaleX sobre una barra de 1 px): nada de left/width.
+ * Solo anima transform (translateX/translate + scaleX sobre una barra de 1 px): nada de left/width.
  * aria-hidden: las pestañas siguen siendo los únicos elementos role="tab".
  */
 const TRANSICION = 'transform 250ms var(--ease-move)';
@@ -24,9 +24,12 @@ export default function TabIndicator() {
     const listRect = list.getBoundingClientRect();
     const tabRect = active.getBoundingClientRect();
     const x = tabRect.left - listRect.left - list.clientLeft + list.scrollLeft;
+    // Si las pestañas ocupan 2 filas (celular), la barra sube a la fila de la pestaña activa.
+    const ultimaFila = Math.max(...Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'), (t) => t.getBoundingClientRect().bottom));
+    const dy = Math.round(tabRect.bottom - ultimaFila);
     // La primera vez se coloca sin deslizar (no entra desde el borde izquierdo).
     if (!colocado.current) bar.style.transition = 'none';
-    bar.style.transform = `translateX(${x}px) scaleX(${tabRect.width})`;
+    bar.style.transform = dy ? `translate(${x}px, ${dy}px) scaleX(${tabRect.width})` : `translateX(${x}px) scaleX(${tabRect.width})`;
     bar.style.opacity = '1';
     if (!colocado.current) {
       colocado.current = true;

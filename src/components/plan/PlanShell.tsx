@@ -1,5 +1,4 @@
-import { Outlet, Link, useLocation } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
+import { Outlet, useLocation } from 'react-router';
 import { BottomNav, type PlanTab } from './BottomNav';
 
 /** Qué pestaña queda marcada según la ruta. */
@@ -10,6 +9,14 @@ function tabFromPath(pathname: string): PlanTab | null {
   return null;
 }
 
+/** Título de la cabecera según la pestaña (un solo encabezado por pantalla). */
+function tituloDe(pathname: string): string {
+  if (pathname.startsWith('/mi-plan/agenda')) return 'Agenda';
+  if (pathname.startsWith('/mi-plan/progreso')) return 'Progreso';
+  if (pathname.startsWith('/mi-plan/suscripcion')) return 'Suscripción';
+  return 'Hoy';
+}
+
 /** Marco de «Mi plan» (Hoy · Progreso · Agenda), con la barra inferior estilo Base Vital. */
 export default function PlanShell() {
   const { pathname } = useLocation();
@@ -18,16 +25,9 @@ export default function PlanShell() {
   return (
     <div className="min-h-screen bg-surface">
       <header className="bg-navy-900 text-white">
-        <div className="mx-auto max-w-6xl px-4 pb-6 pt-5">
-          <Link
-            to="/mi-panel"
-            className="inline-flex items-center gap-2 rounded-xl px-2 py-1 text-sm font-bold text-white/80 hover:bg-white/10 hover:text-white"
-          >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            Volver a Mi panel
-          </Link>
-          <p className="eyebrow mt-4 !text-brand-blue">Mi plan</p>
-          <h1 className="display mt-1 text-3xl text-white md:text-4xl">Mi semana</h1>
+        <div className="mx-auto max-w-6xl px-4 pb-6 pt-6">
+          <p className="eyebrow !text-brand-blue">Mi plan</p>
+          <h1 className="display mt-1 text-3xl text-white md:text-4xl">{tituloDe(pathname)}</h1>
         </div>
       </header>
       <BottomNav active={active} />

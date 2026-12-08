@@ -123,7 +123,9 @@ test('Volver regresa a la página anterior desde deportes y contacto', async ({ 
 
   await irPorMenu(page, 'Contacto');
   await expect.poll(() => rutaActual(page)).toBe('/contacto');
-  await page.getByRole('button', { name: 'Volver' }).first().click();
+  // Contacto es página principal: ya no tiene «Volver»; el atrás del navegador sigue funcionando.
+  await expect(page.getByRole('button', { name: 'Volver' })).toHaveCount(0);
+  await page.goBack();
   await expect.poll(() => rutaActual(page)).toBe('/deportes');
 });
 

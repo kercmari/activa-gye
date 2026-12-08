@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { repo } from '../data';
 import { useAuth } from '../auth/AuthContext';
 import { usePhase } from '../auth/SettingsContext';
-import BackButton from '../components/ui/BackButton';
 import Badge from '../components/ui/Badge';
 import { Button, LinkButton } from '../components/ui/Button';
 import { errorMessage } from '../components/ui/States';
@@ -77,7 +76,6 @@ export default function PerfilPage() {
     <>
       <section className="bg-navy-900 text-white">
         <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
-          <BackButton fallback="/" className="-ml-2 mb-6 text-white hover:bg-white/10" />
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-5">
               <Avatar path={profile.avatar_path} name={profile.full_name} size="xl" />
@@ -141,7 +139,7 @@ export default function PerfilPage() {
           </div>
         ) : null}
 
-        <div role="tablist" aria-label="Secciones de mi perfil" className="relative mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm">
+        <div role="tablist" aria-label="Secciones de mi perfil" className="relative mb-8 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
           {TABS.map((t, i) => {
             const active = t.id === tab;
             return (

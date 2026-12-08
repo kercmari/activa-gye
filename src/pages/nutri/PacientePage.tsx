@@ -372,7 +372,7 @@ function PacienteDetalle({ patientId, detail }: { patientId: string; detail: Pat
 
       {finishError ? <p role="alert" className="font-semibold text-red-600">{finishError}</p> : null}
 
-      <div role="tablist" aria-label="Secciones de la ficha" className="relative flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Secciones de la ficha" className="relative flex flex-wrap gap-2 pb-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -502,7 +502,7 @@ function PacienteContent() {
 export default function Page() {
   return (
     <PhaseGate phase={2} title="Panel del nutricionista" back={{ to: '/', label: 'Ir al inicio' }}>
-      <NutriShell title="Ficha del paciente">
+      <NutriShell title="Ficha del paciente" back="/nutri/pacientes">
         <PacienteContent />
       </NutriShell>
     </PhaseGate>
