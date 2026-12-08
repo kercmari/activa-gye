@@ -89,9 +89,9 @@ function BarrasDias({ trial }: { trial: Trial }) {
 function Historial({ checkins }: { checkins: DailyCheckin[] }) {
   return (
     <section aria-labelledby="historial" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <h2 id="historial" className="eyebrow mb-5 text-brand-orange">Registro de chequeos</h2>
+      <h2 id="historial" className="eyebrow mb-5 text-brand-orange">Tus registros diarios</h2>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[26rem] text-left text-sm" aria-label="Registro de chequeos">
+        <table className="w-full min-w-[26rem] text-left text-sm" aria-label="Tus registros diarios">
           <thead className="text-xs uppercase tracking-[0.15em] text-slate-500">
             <tr>
               <th scope="col" className="py-2 pr-4">Fecha</th>

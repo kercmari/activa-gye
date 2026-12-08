@@ -75,7 +75,7 @@ describe('ProgresoPage', () => {
     expect(container.querySelector('svg[data-chart="Peso"]')).not.toBeNull();
     // Ya no se registran vasos de agua: no hay gráfico ni columna de agua.
     expect(container.querySelector('svg[data-chart="Agua"]')).toBeNull();
-    expect(screen.getByRole('table', { name: 'Registro de chequeos' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Tus registros diarios' })).toBeInTheDocument();
     expect(screen.getByText('Buen día')).toBeInTheDocument();
   });
 
@@ -92,7 +92,7 @@ describe('ProgresoPage', () => {
     renderPage();
     expect(await screen.findByText('Aún no hay chequeos: haz el primero en Hoy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a Hoy' })).toHaveAttribute('href', '/mi-plan/hoy');
-    expect(screen.queryByRole('table', { name: 'Registro de chequeos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Tus registros diarios' })).not.toBeInTheDocument();
   });
 
   it('muestra cargando mientras llegan los datos', () => {
