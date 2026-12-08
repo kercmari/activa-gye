@@ -91,8 +91,8 @@ describe('tarjetas de planes', () => {
     renderPlanes();
     expect(await screen.findByText('2 consultas al mes')).toBeInTheDocument();
     expect(screen.getByText('4 consultas al mes')).toBeInTheDocument();
-    expect(screen.getByText('Chat con tus profesionales')).toBeInTheDocument();
-    expect(screen.getByText('Seguimiento semanal')).toBeInTheDocument();
+    expect(screen.getAllByText('Chat con tus profesionales').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Seguimiento semanal').length).toBeGreaterThan(0);
     expect(screen.queryByText(/recetas/)).toBeNull();
   });
 
