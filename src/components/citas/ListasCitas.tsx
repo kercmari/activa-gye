@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { RefreshCw } from 'lucide-react';
 import Pestanas from '../ui/Pestanas';
-import { LinkButton, Button } from '../ui/Button';
+import { LinkButton } from '../ui/Button';
 import Badge, { type BadgeTone } from '../ui/Badge';
 import { ErrorState, Loading } from '../ui/States';
 import { repo, type AppointmentSummary, type CitaEstado, type CitaTipo } from '../../data';
@@ -91,7 +92,7 @@ function Seccion({ titulo, vacio, items, id }: { titulo: string; vacio: string; 
 
 type VistaCitas = 'pendientes' | 'proximas' | 'pasadas';
 
-/** Las citas en tres pestañas: Pendientes (por defecto), Próximas y Pasadas. */
+/** Las citas en tres pestañas: Por responder (por defecto), Próximas y Pasadas. */
 export function ListasCitas({ citas }: { citas: AppointmentSummary[] }) {
   const { solicitudes, proximas, historial } = useMemo(() => separarCitas(citas), [citas]);
   const [vista, setVista] = useState<VistaCitas>('pendientes');
@@ -101,14 +102,14 @@ export function ListasCitas({ citas }: { citas: AppointmentSummary[] }) {
       value={vista}
       onChange={setVista}
       pestanas={[
-        { id: 'pendientes', label: 'Pendientes', count: solicitudes.length },
+        { id: 'pendientes', label: 'Por responder', count: solicitudes.length },
         { id: 'proximas', label: 'Próximas', count: proximas.length },
         { id: 'pasadas', label: 'Pasadas', count: historial.length },
       ]}
     >
-      {vista === 'pendientes' ? <Seccion id="citas-solicitudes" titulo="Solicitudes pendientes" vacio="No tienes solicitudes pendientes por ahora." items={solicitudes} /> : null}
-      {vista === 'proximas' ? <Seccion id="citas-proximas" titulo="Próximas citas" vacio="Aún no tienes citas aprobadas para los próximos días." items={proximas} /> : null}
-      {vista === 'pasadas' ? <Seccion id="citas-historial" titulo="Historial" vacio="Todavía no hay citas en el historial." items={historial} /> : null}
+      {vista === 'pendientes' ? <Seccion id="citas-solicitudes" titulo="Por responder" vacio="Nada por responder." items={solicitudes} /> : null}
+      {vista === 'proximas' ? <Seccion id="citas-proximas" titulo="Próximas citas" vacio="No tienes citas próximas." items={proximas} /> : null}
+      {vista === 'pasadas' ? <Seccion id="citas-historial" titulo="Pasadas" vacio="Aún no tienes citas pasadas." items={historial} /> : null}
     </Pestanas>
   );
 }
@@ -126,12 +127,20 @@ export function CitasPanel() {
   else citas = <ListasCitas citas={state.data} />;
 
   return (
-    <div className="space-y-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">Responde las solicitudes, revisa tus citas y entra al chat de cada una.</p>
-        <Button variant="secondary" onClick={state.reload}>Actualizar</Button>
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={state.reload}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-brand-blue hover:bg-slate-100"
+          >
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Actualizar
+          </button>
+        </div>
+        {citas}
       </div>
-      {citas}
       <AprobacionAutomatica />
     </div>
   );

@@ -40,7 +40,7 @@ describe('/nutri/citas', () => {
   it('con la fase 2 encendida muestra las citas del nutricionista', async () => {
     vi.mocked(usePhase).mockReturnValue(true);
     render(<MemoryRouter><CitasPage /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: /Solicitudes/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Por responder' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Aprobación automática' })).toBeInTheDocument();
   });
 });

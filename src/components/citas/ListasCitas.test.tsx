@@ -69,13 +69,13 @@ describe('CitasPanel', () => {
     vi.mocked(repo.listMyAppointments).mockResolvedValue([]);
     render(<MemoryRouter><CitasPanel /></MemoryRouter>);
     expect(screen.getByText('Cargando tus citas…')).toBeInTheDocument();
-    expect(await screen.findByText('No tienes solicitudes pendientes por ahora.')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Pendientes (0)' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Nada por responder.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Por responder (0)' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('tab', { name: 'Próximas (0)' }));
-    expect(screen.getByText('Aún no tienes citas aprobadas para los próximos días.')).toBeInTheDocument();
+    expect(screen.getByText('No tienes citas próximas.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Pasadas (0)' }));
-    expect(screen.getByText('Todavía no hay citas en el historial.')).toBeInTheDocument();
-    expect(screen.queryByText('No tienes solicitudes pendientes por ahora.')).not.toBeInTheDocument();
+    expect(screen.getByText('Aún no tienes citas pasadas.')).toBeInTheDocument();
+    expect(screen.queryByText('Nada por responder.')).not.toBeInTheDocument();
   });
 
   it('muestra una cita pendiente con su enlace al chat', async () => {
@@ -93,6 +93,6 @@ describe('CitasPanel', () => {
     render(<MemoryRouter><CitasPanel /></MemoryRouter>);
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await waitFor(() => expect(screen.getByText('No tienes solicitudes pendientes por ahora.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Nada por responder.')).toBeInTheDocument());
   });
 });
