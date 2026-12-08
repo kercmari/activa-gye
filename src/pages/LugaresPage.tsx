@@ -13,7 +13,8 @@ import { repo, type Place, type PlaceFilters, type PriceRange, type ScheduleRang
 import { distanceKm } from '../lib/geo';
 import { useGeolocation } from '../lib/useGeolocation';
 
-const PAGE_SIZE = 24;
+/** Resultados por tanda: «Ver más» agrega otros 20. */
+const PAGE_SIZE = 20;
 const MAX_COMPARE = 3;
 
 const PRICE_VALUES: string[] = PRICE_OPTIONS.map((o) => o.value).filter(Boolean);
@@ -267,7 +268,7 @@ export default function LugaresPage() {
                 <PlaceMap places={shown.map((s) => s.place)} className="h-[32rem]" />
               ) : (
                 <>
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {shown.slice(0, visible).map(({ place, km }) => {
                       const checked = compareIds.includes(place.id);
                       return (
@@ -289,7 +290,9 @@ export default function LugaresPage() {
                   </div>
                   {shown.length > visible ? (
                     <div className="mt-10 flex justify-center">
-                      <Button variant="secondary" onClick={() => setVisible((n) => n + PAGE_SIZE)}>Ver más</Button>
+                      <Button variant="secondary" onClick={() => setVisible((n) => n + PAGE_SIZE)}>
+                        Ver más <span className="font-semibold text-slate-500">({Math.min(visible, shown.length)} de {shown.length})</span>
+                      </Button>
                     </div>
                   ) : null}
                 </>

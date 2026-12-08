@@ -7,7 +7,7 @@ import { repo, type AdminUser, type NutriStatus, type Role } from '../../data';
 import Avatar from '../../components/profile/Avatar';
 import ConfirmDialog from '../../components/profile/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/Field';
+import { SelectField, TextField } from '../../components/ui/Field';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
 const ROLES: Role[] = ['usuario', 'nutricionista', 'psicologo', 'admin'];
@@ -34,6 +34,7 @@ export default function AdminUsuariosPage() {
   const { state, retry } = useLoad<AdminUser[]>(() => repo.adminListUsers());
 
   const [buscar, setBuscar] = useState('');
+  const [filtroRol, setFiltroRol] = useState<Role | ''>('');
   const [roles, setRoles] = useState<Record<string, Role>>({});
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -49,9 +50,11 @@ export default function AdminUsuariosPage() {
     const term = buscar.trim().toLowerCase();
     return state.data
       .filter((u) => !term || u.email.toLowerCase().includes(term) || u.full_name.toLowerCase().includes(term))
+      // El filtro usa el rol guardado (no el que se está eligiendo), para que la fila no desaparezca al pulsar.
+      .filter((u) => !filtroRol || u.role === filtroRol)
       .sort((a, b) => a.email.localeCompare(b.email, 'es'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, buscar]);
+  }, [state, buscar, filtroRol]);
 
   const solicitudes = useMemo(() => {
     if (state.status !== 'ok') return [];
@@ -124,8 +127,8 @@ export default function AdminUsuariosPage() {
                   <div className="flex min-w-0 items-center gap-4">
                     <Avatar path={u.avatar_path} name={u.full_name || u.email} size="md" />
                     <div className="min-w-0">
-                      <p className="truncate font-extrabold text-navy-900">{u.full_name || '—'}</p>
-                      <p className="truncate text-sm text-slate-600">{u.email}</p>
+                      <p className="break-words font-extrabold text-navy-900">{u.full_name || '—'}</p>
+                      <p className="break-all text-sm text-slate-600">{u.email}</p>
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-3">
@@ -143,9 +146,18 @@ export default function AdminUsuariosPage() {
         </section>
       ) : null}
 
-      <div className="mb-6 md:w-96">
-        <TextField label="Buscar por correo o nombre" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. maria@correo.com" />
+      <div className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,24rem)_minmax(0,14rem)]">
+        <TextField label="Buscar por correo o nombre" type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. maria@correo.com" />
+        <SelectField label="Filtrar por rol" value={filtroRol} onChange={(e) => setFiltroRol(e.target.value as Role | '')}>
+          <option value="">Todos los roles</option>
+          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        </SelectField>
       </div>
+      {state.status === 'ok' && state.data.length > 0 ? (
+        <p className="mb-3 text-sm font-semibold text-slate-600" aria-live="polite">
+          {visibles.length === state.data.length ? `${state.data.length} usuarios` : `${visibles.length} de ${state.data.length} usuarios`}
+        </p>
+      ) : null}
 
       {aviso ? <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">{aviso}</p> : null}
       {error ? <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
@@ -156,7 +168,7 @@ export default function AdminUsuariosPage() {
         <EmptyState title="Todavía no hay usuarios" text="Aparecerán aquí cuando alguien cree una cuenta." />
       ) : null}
       {state.status === 'ok' && state.data.length > 0 && visibles.length === 0 ? (
-        <EmptyState title="Ningún usuario coincide" text="Prueba con otro correo o nombre." action={{ onClick: () => setBuscar(''), label: 'Ver todos' }} />
+        <EmptyState title="Ningún usuario coincide" text="Prueba con otro correo, nombre o rol." action={{ onClick: () => { setBuscar(''); setFiltroRol(''); }, label: 'Ver todos' }} />
       ) : null}
 
       {state.status === 'ok' && visibles.length > 0 ? (
@@ -178,7 +190,7 @@ export default function AdminUsuariosPage() {
                 const esYo = u.id === miId;
                 return (
                   <tr key={u.id} className="align-middle">
-                    <td className="px-4 py-3 font-bold text-navy-900">{u.email}</td>
+                    <td className="max-w-[16rem] break-all px-4 py-3 font-bold text-navy-900">{u.email}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar path={u.avatar_path} name={u.full_name || u.email} size="sm" />

@@ -66,6 +66,18 @@ describe('LugaresPage', () => {
     expect(await screen.findByText('4 lugares encontrados')).toBeInTheDocument();
   });
 
+  it('muestra 20 lugares y «Ver más» agrega otros 20 con el conteo', async () => {
+    searchPlaces.mockResolvedValue(Array.from({ length: 45 }, (_, i) => place(`q${i}`, `Lugar ${i}`)));
+    renderAt('/lugares');
+    expect(await screen.findByText('45 lugares encontrados')).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(20);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver más (20 de 45)' }));
+    expect(screen.getAllByRole('article')).toHaveLength(40);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver más (40 de 45)' }));
+    expect(screen.getAllByRole('article')).toHaveLength(45);
+    expect(screen.queryByRole('button', { name: /^Ver más/ })).not.toBeInTheDocument();
+  });
+
   it('sin resultados muestra Quitar filtros', async () => {
     searchPlaces.mockResolvedValue([]);
     renderAt('/lugares?deporte=yoga');
