@@ -62,18 +62,76 @@ describe('Header', () => {
     expect(screen.queryByText('Mi plan')).not.toBeInTheDocument();
   });
 
-  it('el usuario paciente ve Mi plan en el menú de cuenta', () => {
+  it('el paciente ve sus destinos en la barra superior: Hoy, Agenda, Mensajes, Perfil y Explorar', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
     renderHeader();
-    expect(screen.getByText('Mi plan')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    const enlaces = within(nav).getAllByRole('link');
+    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes', 'Perfil', 'Explorar']);
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/mi-plan/hoy', '/mi-plan/agenda', '/solicitudes', '/perfil', '/deportes']);
+    expect(within(nav).queryByText('Conócenos')).not.toBeInTheDocument();
   });
 
-  it('con fase 2 encendida muestra Mi panel, Notificaciones y la campana', () => {
+  it('con fase 2 encendida muestra Notificaciones y la campana, y ya no «Mi panel» ni «Mi plan» en el menú', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
     renderHeader();
-    expect(screen.getByText('Mi panel')).toBeInTheDocument();
-    expect(screen.getByText('Notificaciones')).toBeInTheDocument();
+    const menu = screen.getByRole('menu', { hidden: true });
+    expect(within(menu).getByText('Notificaciones')).toBeInTheDocument();
+    expect(within(menu).queryByText('Mi panel')).not.toBeInTheDocument();
+    expect(within(menu).queryByText('Mi plan')).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/mi-panel"]')).not.toBeInTheDocument();
     expect(screen.getByTestId('campana')).toBeInTheDocument();
+  });
+
+  it('el menú del avatar queda en Mi perfil, Notificaciones y Salir (más Panel nutricionista para la administración)', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    const { unmount } = renderHeader();
+    const menu = screen.getByRole('menu', { hidden: true });
+    expect(within(menu).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones']);
+    expect(within(menu).getByRole('button', { name: 'Salir', hidden: true })).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('admin') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    const menuAdmin = screen.getByRole('menu', { hidden: true });
+    expect(within(menuAdmin).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones', 'Panel nutricionista']);
+  });
+
+  it('barra superior por rol: nutricionista, psicólogo y administración', () => {
+    const textos = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    const a = renderHeader();
+    expect(textos()).toEqual(['Solicitudes', 'Pacientes', 'Citas', 'Perfil', 'Explorar']);
+    a.unmount();
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
+    const b = renderHeader();
+    expect(textos()).toEqual(['Citas', 'Perfil', 'Explorar']);
+    b.unmount();
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('admin') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(textos()).toEqual(['Administración', 'Solicitudes', 'Usuarios', 'Explorar']);
+  });
+
+  it('celular: barra inferior «Navegación de la cuenta» con los destinos; no aparece en Mi plan ni sin sesión', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    const a = render(<MemoryRouter initialEntries={['/perfil']}><Header /></MemoryRouter>);
+    const barra = screen.getByRole('navigation', { name: 'Navegación de la cuenta' });
+    expect(within(barra).getAllByRole('link').map((l) => l.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes', 'Perfil']);
+    expect(within(barra).getByRole('link', { name: 'Perfil' })).toHaveClass('text-brand-orange');
+    a.unmount();
+    const b = render(<MemoryRouter initialEntries={['/mi-plan/hoy']}><Header /></MemoryRouter>);
+    expect(screen.queryByRole('navigation', { name: 'Navegación de la cuenta' })).not.toBeInTheDocument();
+    b.unmount();
+    vi.mocked(useAuth).mockReturnValue({ session: null, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByRole('navigation', { name: 'Navegación de la cuenta' })).not.toBeInTheDocument();
+  });
+
+  it('el psicólogo con la fase 3 apagada no tiene barra inferior (un solo destino)', () => {
+    vi.mocked(usePhase).mockImplementation((n) => n !== 3);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByRole('navigation', { name: 'Navegación de la cuenta' })).not.toBeInTheDocument();
   });
 
   it('el logo se ve completo: el texto no se corta', () => {
@@ -86,18 +144,6 @@ describe('Header', () => {
   it('muestra Ingresar sin sesión', () => {
     renderHeader();
     expect(screen.getByRole('link', { name: /Ingresar/ })).toHaveAttribute('href', '/ingresar');
-  });
-
-  it('muestra Panel solo a nutricionista o admin', () => {
-    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
-    const { unmount } = renderHeader();
-    expect(screen.queryByText('Panel nutricionista')).not.toBeInTheDocument();
-    unmount();
-
-    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
-    const second = renderHeader();
-    expect(screen.getByText('Panel nutricionista')).toBeInTheDocument();
-    second.unmount();
   });
 
   it('menú de escritorio: Inicio, Deportes, Conócenos y Contacto, sin Nutricionista ni Buscar lugares', () => {
@@ -168,7 +214,7 @@ describe('Header: citas por rol', () => {
     vi.mocked(repo.pendingAppointmentsCount).mockResolvedValue(3);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
     renderHeader();
-    const enlace = screen.getByRole('link', { name: /Mis citas/, hidden: true });
+    const enlace = within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: /Citas/ });
     expect(enlace).toHaveAttribute('href', '/psico');
     expect(await within(enlace).findByLabelText('3 solicitudes pendientes')).toHaveTextContent('3');
   });
@@ -177,7 +223,7 @@ describe('Header: citas por rol', () => {
     vi.mocked(repo.pendingAppointmentsCount).mockResolvedValue(0);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     renderHeader();
-    expect(screen.getByRole('link', { name: 'Citas', hidden: true })).toHaveAttribute('href', '/nutri/citas');
+    expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/nutri/citas');
     await waitFor(() => expect(repo.pendingAppointmentsCount).toHaveBeenCalled());
     expect(screen.queryByLabelText(/solicitudes pendientes/)).not.toBeInTheDocument();
   });
@@ -186,7 +232,7 @@ describe('Header: citas por rol', () => {
     vi.mocked(usePhase).mockImplementation((n) => n !== 3);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
     renderHeader();
-    expect(screen.queryByRole('link', { name: /Mis citas/, hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Citas/, hidden: true })).not.toBeInTheDocument();
     expect(repo.pendingAppointmentsCount).not.toHaveBeenCalled();
   });
 

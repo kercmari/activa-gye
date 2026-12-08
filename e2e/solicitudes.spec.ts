@@ -86,15 +86,10 @@ async function finalizarAtencionEn(browser: Browser, rutaPaciente: string) {
   }
 }
 
-/** Abre «Solicitudes» desde el menú de cuenta (escritorio) o el menú móvil. */
+/** Abre «Mensajes» (las solicitudes del paciente): barra superior en escritorio, barra inferior en el celular. */
 async function irASolicitudes(page: Page) {
-  if (esMovil(page)) {
-    await page.getByRole('button', { name: 'Abrir menú' }).click();
-    await page.locator('#menu-movil').getByRole('link', { name: /^Solicitudes/ }).click();
-  } else {
-    await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
-    await page.getByRole('menu').getByRole('link', { name: /^Solicitudes/ }).click();
-  }
+  // Solo uno de los dos enlaces está visible según el ancho; getByRole ignora el oculto.
+  await page.getByRole('link', { name: /^Mensajes/ }).click();
   await expect.poll(() => ruta(page)).toBe('/solicitudes');
 }
 
@@ -247,15 +242,9 @@ test('6. con la fase 2 apagada no hay menú «Solicitudes» ni vitrina', async (
       await expect.poll(() => ruta(page)).toBe('/perfil');
       await page.goto('/mi-panel?tab=profesionales');
       await expect(page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true })).toHaveCount(0);
-      if (esMovil(page)) {
-        await page.getByRole('button', { name: 'Abrir menú' }).click();
-        await expect(page.locator('#menu-movil').getByRole('link', { name: /^Solicitudes/ })).toHaveCount(0);
-      } else {
-        await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
-        await expect(page.getByRole('menu').getByRole('link', { name: /^Solicitudes/ })).toHaveCount(0);
-      }
-      // El menú quedó abierto: salir() lo volvería a pulsar (lo cerraría) y esperaría «Salir» para siempre.
-      // Se recarga la página para dejar el menú cerrado antes de salir.
+      // Sin la fase 2 el paciente no tiene «Mensajes» en la barra superior ni en la inferior.
+      await expect(page.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Mensajes/ })).toHaveCount(0);
       await page.goto('/perfil');
       await salir(page);
     } finally {

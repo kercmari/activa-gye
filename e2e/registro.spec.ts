@@ -74,17 +74,13 @@ test('admin aprueba la solicitud → el rol cambia; al volver a ingresar ve Pane
     const antes = await fijarFases(page, {});
     await ingresar(page, correo, 'ClaveSegura2026');
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    let menu = page.getByRole('menu');
-    if (esMovil(page)) {
-      await page.getByRole('button', { name: 'Abrir menú' }).click();
-      menu = page.locator('#menu-movil');
-    } else {
-      await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
-    }
+    // Con la fase 2 la nutricionista tiene sus destinos (Solicitudes, Pacientes, Citas) en la barra; sin ella, no.
+    // Solo una barra está visible según el ancho (superior en escritorio, inferior en el celular).
     if (antes.phase2) {
-      await expect(menu.getByRole('link', { name: 'Panel nutricionista' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Pacientes', exact: true })).toBeVisible();
     } else {
-      await expect(menu.getByRole('link', { name: 'Panel nutricionista' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Perfil', exact: true })).toHaveCount(esMovil(page) ? 0 : 1);
+      await expect(page.getByRole('link', { name: 'Pacientes', exact: true })).toHaveCount(0);
     }
     // La prueba termina aquí; su contexto de navegador es propio y se cierra solo.
   });
