@@ -33,7 +33,7 @@ describe('rutas de inicio', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'Acompañamiento nutricional' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Soy paciente' })).toHaveAttribute('href', '/registro?tipo=paciente');
+    expect(screen.getByRole('link', { name: 'Empezar mi semana gratis' })).toHaveAttribute('href', '/registro?tipo=paciente');
   });
 
   it('/ muestra la portada Vitalidad con los dos servicios (fase 3 encendida)', () => {

@@ -3,7 +3,6 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/AuthContext';
 import { usePhase } from '../auth/SettingsContext';
-import { MOTION_OK, ScrollTrigger } from '../lib/motion';
 import NutricionPage from './NutricionPage';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
@@ -22,71 +21,29 @@ beforeEach(() => {
 });
 
 describe('NutricionPage (/nutricion)', () => {
-  it('sin sesión muestra «Soy paciente» y «Soy nutricionista» con sus enlaces exactos', () => {
+  it('sin sesión: un solo botón «Empezar mi semana gratis» al registro de paciente y el enlace «Soy nutricionista»', () => {
     vi.mocked(usePhase).mockReturnValue(true);
     renderPage();
-    expect(screen.getByRole('link', { name: 'Soy paciente' })).toHaveAttribute('href', '/registro?tipo=paciente');
+    expect(screen.getByRole('link', { name: 'Empezar mi semana gratis' })).toHaveAttribute('href', '/registro?tipo=paciente');
     expect(screen.getByRole('link', { name: 'Soy nutricionista' })).toHaveAttribute('href', '/registro?tipo=nutricionista');
-    expect(screen.queryByRole('link', { name: 'Ir a mi ficha' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Soy paciente' })).not.toBeInTheDocument();
   });
 
-  it('con sesión muestra «Ir a mi ficha» y no los botones de registro', () => {
+  it('con sesión: el botón lleva a Hoy y no se ofrece el registro', () => {
     vi.mocked(usePhase).mockReturnValue(true);
     vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'usuario' } } as never, loading: false, refresh: async () => {} });
     renderPage();
-    expect(screen.getByRole('link', { name: 'Ir a mi ficha' })).toHaveAttribute('href', '/mi-plan/ficha');
-    expect(screen.queryByRole('link', { name: 'Soy paciente' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Empezar mi semana gratis' })).toHaveAttribute('href', '/mi-plan/hoy');
     expect(screen.queryByRole('link', { name: 'Soy nutricionista' })).not.toBeInTheDocument();
   });
 
-  it('con fase 2 apagada no muestra «Próximamente» ni los pasos de la fase 2', () => {
-    vi.mocked(usePhase).mockReturnValue(false);
-    renderPage();
-    expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
-    expect(screen.queryByText('Un nutricionista acepta tu solicitud')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sigue tu calendario')).not.toBeInTheDocument();
-    expect(screen.getByText('Llena tu ficha')).toBeInTheDocument();
-  });
-
-  it('con fase 2 encendida muestra los tres pasos sin «Próximamente»', () => {
-    vi.mocked(usePhase).mockReturnValue(true);
-    renderPage();
-    expect(screen.getByText('Un nutricionista acepta tu solicitud')).toBeInTheDocument();
-    expect(screen.getByText('Sigue tu calendario')).toBeInTheDocument();
-    expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
-  });
-
-  it('con fase 2 apagada hay 1 paso y no hay línea', () => {
-    vi.mocked(usePhase).mockReturnValue(false);
-    const { container } = renderPage();
-    expect(container.querySelectorAll('ol > li')).toHaveLength(1);
-    expect(container.querySelector('[data-linea-pasos]')).toBeNull();
-  });
-
-  it('con fase 2 encendida hay 3 pasos y una línea decorativa oculta para lectores de pantalla', () => {
+  it('va al grano: sin pasos «Cómo funciona» ni cajas repetidas', () => {
     vi.mocked(usePhase).mockReturnValue(true);
     const { container } = renderPage();
-    expect(container.querySelectorAll('ol > li')).toHaveLength(3);
-    const linea = container.querySelector<HTMLElement>('[data-linea-pasos]');
-    expect(linea).not.toBeNull();
-    expect(linea).toHaveAttribute('aria-hidden', 'true');
-    expect(linea?.textContent).toBe('');
-  });
-
-  it('con movimiento permitido dibuja la línea con ScrollTrigger y lo limpia al salir', () => {
-    vi.mocked(usePhase).mockReturnValue(true);
-    const original = window.matchMedia;
-    window.matchMedia = (query: string) =>
-      ({ matches: query.includes(MOTION_OK) && query.includes('min-width'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }) as MediaQueryList;
-    try {
-      const { container, unmount } = renderPage();
-      const linea = container.querySelector<HTMLElement>('[data-linea-pasos]');
-      expect(linea?.style.transform).toContain('scale');
-      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
-      unmount();
-      expect(ScrollTrigger.getAll()).toHaveLength(0);
-    } finally {
-      window.matchMedia = original;
-    }
+    expect(screen.queryByRole('heading', { name: 'Cómo funciona' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Para nutricionistas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Empieza tu semana gratis' })).not.toBeInTheDocument();
+    expect(container.querySelectorAll('a[href="/registro?tipo=paciente"]')).toHaveLength(1);
+    expect(screen.getByRole('note')).toHaveTextContent('No da diagnósticos ni consejos automáticos.');
   });
 });

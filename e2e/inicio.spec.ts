@@ -48,7 +48,7 @@ test('con la fase 3 encendida: Comenzar → Psicólogo → video → Empezar (po
       await expect(video).toHaveAttribute('src', '/video/psicologia-portada.mp4');
       await expect(video).toHaveJSProperty('muted', true);
 
-      await page.getByRole('button', { name: 'Empezar', exact: true }).click();
+      await page.getByRole('button', { name: 'Bajar', exact: true }).click();
       await expect(page.locator('#psicologos')).toBeInViewport();
       // Con el psicólogo aprobado, la vitrina muestra los psicólogos reales (ya no los de demostración) y sin WhatsApp.
       await expect(page.getByRole('article', { name: 'Psicología de prueba' })).toBeVisible();

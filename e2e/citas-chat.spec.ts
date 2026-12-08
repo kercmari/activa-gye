@@ -98,7 +98,7 @@ test('1 · visitante: la vitrina muestra al psicólogo de prueba con candado y s
     try {
       await page.goto('/psicologia');
       await expect(page.getByRole('article', { name: NOMBRE_PSICOLOGO })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Suscríbete para agendar' }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Crear mi cuenta' }).first()).toBeVisible();
       await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
       await expect(page.getByText('Perfiles de demostración', { exact: true })).toHaveCount(0);
     } finally {

@@ -45,9 +45,10 @@ describe('PsicologiaPage (/psicologia)', () => {
     expect(video!.muted).toBe(true);
   });
 
-  it('muestra el botón Empezar en la portada y no la sección «Empieza hoy»', () => {
+  it('sin sesión, la portada tiene un solo botón «Crear mi cuenta» al registro de paciente', () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'Empezar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Crear mi cuenta' })).toHaveAttribute('href', '/registro?tipo=paciente');
+    expect(screen.queryByRole('button', { name: 'Empezar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Empieza hoy' })).not.toBeInTheDocument();
   });
 
@@ -60,15 +61,15 @@ describe('PsicologiaPage (/psicologia)', () => {
     expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
   });
 
-  it('sin sesión, la franja invita a suscribirse para agendar', async () => {
+  it('sin sesión no repite una franja de suscripción bajo el título', () => {
     renderPage();
-    expect(await screen.findByText('Elige tu psicólogo y agenda citas con tu suscripción')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Suscríbete para agendar' })).toHaveAttribute('href', '/registro?tipo=paciente');
+    expect(screen.queryByText('Elige tu psicólogo y agenda citas con tu suscripción')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Suscríbete para agendar' })).not.toBeInTheDocument();
   });
 
-  it('Empezar baja al listado y le da foco', () => {
+  it('la flecha «Bajar» lleva al listado y le da foco', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bajar' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     expect(document.getElementById('psicologos')).toHaveFocus();
   });

@@ -1,9 +1,9 @@
-import { useRef, type ReactNode } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { useRef } from 'react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import PhaseGate from '../components/PhaseGate';
 import ListaPsicologos from '../components/psicologia/ListaPsicologos';
-import { useAcceso } from '../components/psicologia/acceso';
+import { useAcceso, type Acceso } from '../components/psicologia/acceso';
 import { Button, LinkButton } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/States';
 import Portada from '../components/layout/Portada';
@@ -31,7 +31,7 @@ function PsicologiaContenido() {
 
   return (
     <>
-      {/* a. Portada con video y botón Empezar */}
+      {/* a. Portada con video y un solo botón */}
       <Portada
         className="flex min-h-[60svh] items-end bg-navy-900 text-white md:min-h-[75svh]"
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-16 md:pb-24"
@@ -45,9 +45,7 @@ function PsicologiaContenido() {
           </h1>
           <p data-portada="texto" className="mt-6 max-w-xl text-lg text-slate-300">Psicólogos que te acompañan paso a paso.</p>
           <div data-portada="acciones" className="mt-8">
-            <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={empezar}>
-              Empezar
-            </Button>
+            <AccionPrincipal acceso={acceso} onVer={empezar} />
           </div>
       </Portada>
 
@@ -63,25 +61,6 @@ function PsicologiaContenido() {
           Psicólogos disponibles
         </h2>
 
-        {acceso === 'visitante' || acceso === 'sin-suscripcion' ? (
-          <Franja texto="Elige tu psicólogo y agenda citas con tu suscripción">
-            {acceso === 'visitante' ? (
-              <LinkButton to="/registro?tipo=paciente" variant="primary">Suscríbete para agendar</LinkButton>
-            ) : (
-              <LinkButton to="/mi-plan/suscripcion" variant="primary">Suscribirme</LinkButton>
-            )}
-          </Franja>
-        ) : null}
-        {acceso === 'suscrito' ? (
-          <Franja texto="Tu suscripción está activa: agenda una cita con el psicólogo que elijas">
-            <LinkButton to="/solicitudes" variant="primary">Ver mis citas</LinkButton>
-          </Franja>
-        ) : null}
-        {acceso === 'admin' ? (
-          <Franja texto="Como administración puedes pedir citas a cualquier psicólogo, sin plan">
-            <LinkButton to="/solicitudes" variant="primary">Ver mis citas</LinkButton>
-          </Franja>
-        ) : null}
         {status === 'error' ? <div className="mt-6"><ErrorState message={message ?? ''} onRetry={reload} /></div> : null}
 
         <div className="mt-8">
@@ -98,12 +77,20 @@ function PsicologiaContenido() {
   );
 }
 
-/** Franja con un texto y un botón que lleva a la acción (suscribirse, ver mis citas). */
-function Franja({ texto, children }: { texto: string; children: ReactNode }) {
+/** El único botón de la portada, según quién entra: crear cuenta, suscribirse, ver sus citas o bajar a la lista. */
+function AccionPrincipal({ acceso, onVer }: { acceso: Acceso | null; onVer: () => void }) {
+  if (acceso === 'visitante') {
+    return <LinkButton to="/registro?tipo=paciente" variant="primary" size="lg" iconRight={ArrowRight}>Crear mi cuenta</LinkButton>;
+  }
+  if (acceso === 'sin-suscripcion') {
+    return <LinkButton to="/mi-plan/suscripcion" variant="primary" size="lg" iconRight={ArrowRight}>Suscribirme</LinkButton>;
+  }
+  if (acceso === 'suscrito' || acceso === 'admin') {
+    return <LinkButton to="/solicitudes" variant="primary" size="lg" iconRight={ArrowRight}>Ver mis citas</LinkButton>;
+  }
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <p className="font-extrabold text-navy-900">{texto}</p>
-      {children}
-    </div>
+    <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={onVer}>
+      Ver psicólogos
+    </Button>
   );
 }

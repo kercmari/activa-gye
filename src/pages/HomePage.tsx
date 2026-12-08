@@ -11,17 +11,13 @@ const SERVICIOS = [
     to: '/nutricion',
     icon: Apple,
     title: 'Nutricionista',
-    text: 'Plan de comidas y rutinas según tu peso, edad y objetivo. Empieza con una semana gratis.',
     destino: 'Nutrición',
-    cta: 'Ir a Nutrición →',
   },
   {
     to: '/psicologia',
     icon: Brain,
     title: 'Psicólogo',
-    text: 'Acompañamiento emocional con psicólogos para tu bienestar mental.',
     destino: 'Psicología',
-    cta: 'Ir a Psicología →',
   },
 ];
 
@@ -73,14 +69,15 @@ export default function HomePage() {
                 data-escena="tarjeta"
                 to={servicio.to}
                 aria-label={`${servicio.title}: ir a ${servicio.destino}`}
-                className="group flex flex-col rounded-[1.75rem] bg-white p-8 shadow-xl shadow-navy-900/5 transition-shadow hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue"
+                className="group flex flex-col items-center rounded-[1.75rem] bg-white p-8 text-center shadow-xl shadow-navy-900/5 transition-shadow hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue"
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-brand-blue">
-                  <Icon className="h-7 w-7" aria-hidden="true" />
+                <span className="flex h-24 w-24 items-center justify-center rounded-3xl bg-sky-50 text-brand-blue">
+                  <Icon className="h-12 w-12" aria-hidden="true" />
                 </span>
-                <h3 className="display mt-6 text-2xl text-navy-900">{servicio.title}</h3>
-                <p className="mt-3 text-slate-600">{servicio.text}</p>
-                <span className="mt-6 font-bold text-brand-orange group-hover:underline">{servicio.cta}</span>
+                <h3 className="display mt-5 text-2xl text-navy-900">{servicio.title}</h3>
+                <span aria-hidden="true" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand-orange px-8 font-bold text-white transition-colors group-hover:bg-brand-orange-dark">
+                  Ir
+                </span>
               </Link>
             );
           })}

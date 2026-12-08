@@ -21,8 +21,8 @@ interface Portada {
 
 const PORTADAS: Portada[] = [
   { ruta: '/', titulo: 'Vitalidad para tu cuerpo y tu mente', boton: 'Comenzar', video: '/video/inicio-portada.mp4' },
-  { ruta: '/nutricion', titulo: 'Acompañamiento nutricional', boton: 'Soy paciente', video: '/video/nutricion-portada.mp4' },
-  { ruta: '/psicologia', titulo: 'Tu bienestar emocional también cuenta', boton: 'Empezar', video: '/video/psicologia-portada.mp4', fase3: true },
+  { ruta: '/nutricion', titulo: 'Acompañamiento nutricional', boton: 'Empezar mi semana gratis', video: '/video/nutricion-portada.mp4' },
+  { ruta: '/psicologia', titulo: 'Tu bienestar emocional también cuenta', boton: 'Crear mi cuenta', video: '/video/psicologia-portada.mp4', fase3: true },
   { ruta: '/deportes', titulo: 'Encuentra tu espacio, activa tu pasión.', boton: 'Explorar lugares' },
 ];
 

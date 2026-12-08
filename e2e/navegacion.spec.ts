@@ -47,9 +47,9 @@ test('cada enlace del menú lleva a su página', async ({ page }) => {
   }
 });
 
-test('portada Nutrición: Soy paciente y Soy nutricionista abren el registro con su tipo', async ({ page }) => {
+test('portada Nutrición: «Empezar mi semana gratis» y «Soy nutricionista» abren el registro con su tipo', async ({ page }) => {
   await page.goto('/nutricion');
-  await page.getByRole('link', { name: 'Soy paciente', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Empezar mi semana gratis', exact: true }).first().click();
   await expect.poll(() => rutaActual(page)).toBe('/registro');
   await expect(page.getByRole('radio', { name: /Soy paciente/ })).toBeChecked();
   await revisarTextos(page);
