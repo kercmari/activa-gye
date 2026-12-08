@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectPagina, fijarFases, ingresar, registrar, ruta, salir, elegirDiaCita } from './helpers';
+import { ADMIN, COMPROBANTE, aprobarSuscripcionDe, conCandadoDeFases, expectPagina, fijarFases, ingresar, registrar, ruta, salir, elegirDiaCita, esMovil } from './helpers';
 
 // Planes por consultas (fases 2 y 3), en la base local:
 // 1. los planes muestran sus beneficios y el flujo tiene 2 pasos, sin «Elige tu nutricionista»;
@@ -69,12 +69,18 @@ test('1 · los planes muestran sus beneficios; el flujo tiene 2 pasos sin «Elig
 
     await page.goto('/mi-plan/suscripcion');
     const basico = page.locator('li').filter({ hasText: 'Plan básico' });
-    await expect(basico.getByText('2 consultas al mes con nutricionista o psicólogo', { exact: true })).toBeVisible();
-    await expect(basico.getByText('Calendario armado por tu nutricionista', { exact: true })).toBeVisible();
-    await expect(basico.getByText('Chat con tus profesionales', { exact: true })).toBeVisible();
     const avanzado = page.locator('li').filter({ hasText: 'Plan avanzado' });
-    await expect(avanzado.getByText('4 consultas al mes con nutricionista o psicólogo', { exact: true })).toBeVisible();
-    await expect(avanzado.getByText('Seguimiento semanal', { exact: true })).toBeVisible();
+    // En celular los beneficios van dentro de «Qué incluye», cerrado.
+    if (esMovil(page)) {
+      await basico.getByText('Qué incluye', { exact: true }).click();
+      await avanzado.getByText('Qué incluye', { exact: true }).click();
+    }
+    const visible = (tarjeta: typeof basico, texto: string) => tarjeta.getByText(texto, { exact: true }).filter({ visible: true });
+    await expect(visible(basico, '2 consultas al mes')).toBeVisible();
+    await expect(visible(basico, 'Calendario armado por tu nutricionista')).toBeVisible();
+    await expect(visible(basico, 'Chat con tus profesionales')).toBeVisible();
+    await expect(visible(avanzado, '4 consultas al mes')).toBeVisible();
+    await expect(visible(avanzado, 'Seguimiento semanal')).toBeVisible();
 
     await basico.getByRole('button', { name: /^Suscribirme al / }).click();
     await expect(page.getByRole('heading', { name: 'Paga y envía tu comprobante' })).toBeVisible();
