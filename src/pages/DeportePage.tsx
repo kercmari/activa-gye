@@ -6,6 +6,7 @@ import { LinkButton } from '../components/ui/Button';
 import PageHeader from '../components/ui/PageHeader';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../components/ui/States';
 import { repo, type Place, type Sector, type Sport } from '../data';
+import { encuadre } from '../lib/encuadres';
 
 interface Loaded { sport: Sport | null; places: Place[]; sectors: Sector[] }
 
@@ -50,6 +51,7 @@ export default function DeportePage() {
         src={`/img/sports/${slug}.jpg`}
         alt=""
         onError={() => setFotoFalla(true)}
+        style={{ objectPosition: encuadre(`${slug}.jpg`) }}
         className="h-56 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-72"
       />
     </ViewTransition>

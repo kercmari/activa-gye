@@ -105,8 +105,10 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 70%', scrub: true },
           });
           entrada.fromTo(servicios, { y: 0 }, { y: MONTAJE_MOVIL, immediateRender: false }, 0);
+          // Móvil: las tarjetas solo suben un poco, sin desvanecerse. Antes entraban con opacidad 0 y,
+          // hasta que el scroll disparaba la animación, dejaban un hueco blanco (revisión UX 2026-12-07, H5).
           if (tarjetas.length) {
-            entrada.fromTo(tarjetas, { y: 60, opacity: 0.001 }, { y: 0, opacity: 1, stagger: 0.12 }, 0);
+            entrada.fromTo(tarjetas, { y: 24 }, { y: 0, stagger: 0.08 }, 0);
           }
         }
       });

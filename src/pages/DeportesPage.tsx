@@ -9,6 +9,7 @@ import { usePhase } from '../auth/SettingsContext';
 import { LinkButton } from '../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../components/ui/States';
 import { repo, type Place, type Sector, type Sport } from '../data';
+import { encuadre } from '../lib/encuadres';
 import { sportIcon } from '../lib/icons';
 
 interface Catalog { sectors: Sector[]; sports: Sport[]; places: Place[] }
@@ -53,7 +54,7 @@ export default function DeportesPage() {
         flecha={false}
         className="bg-navy-900 text-white md:flex md:min-h-[calc(100svh-4.25rem)] md:items-center"
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-44 pt-14 md:pb-48 md:pt-24"
-        medio={<img src="/img/hero.jpg" alt="" className="absolute inset-y-0 right-0 h-full w-full object-cover object-[70%_center] opacity-40 md:w-3/5 md:opacity-100" />}
+        medio={<img src="/img/hero.jpg" alt="" style={{ objectPosition: encuadre('/img/hero.jpg') }} className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-40 md:w-3/5 md:opacity-100" />}
         velo={<div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:via-navy-900/60" />}
       >
           <p className="inline-flex items-center gap-2 rounded-full border border-brand-blue/40 bg-brand-blue/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.2em] text-sky-300">
@@ -120,7 +121,7 @@ export default function DeportesPage() {
                   className="group relative flex h-40 items-end overflow-hidden rounded-[1.75rem] bg-navy-800 md:h-56"
                 >
                   <ViewTransition name={`deporte-${sport.id}`} share="vt-shared" default="none">
-                    <img src={`/img/sports/${sport.id}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={`/img/sports/${sport.id}.jpg`} alt="" loading="lazy" style={{ objectPosition: encuadre(`${sport.id}.jpg`) }} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   </ViewTransition>
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/40 to-transparent" />
                   <div className="relative flex w-full items-end justify-between gap-2 p-4">
