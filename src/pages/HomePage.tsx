@@ -60,8 +60,10 @@ export default function HomePage() {
       </Portada>
 
       {/* b. Elegir servicio */}
-      <section id="servicios" data-escena="servicios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
-        <h2 className="display text-3xl text-navy-900">Elige tu servicio</h2>
+      {/* Fondo a todo lo ancho: antes el fondo claro solo cubría el contenedor de 6xl y quedaba un recuadro con franjas azules a los lados. */}
+      <section id="servicios" data-escena="servicios" className="w-full scroll-mt-20 bg-surface">
+        <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <h2 className="display text-center text-3xl text-navy-900 md:text-4xl">Elige tu servicio</h2>
         <div className={psicologiaActiva ? 'mt-8 grid gap-6 md:grid-cols-2' : 'mx-auto mt-8 grid max-w-md gap-6'}>
           {servicios.map((servicio) => {
             const Icon = servicio.icon;
@@ -84,9 +86,10 @@ export default function HomePage() {
           })}
         </div>
 
-        <p role="note" className="mt-10 rounded-2xl bg-slate-100 px-5 py-4 text-sm font-semibold text-slate-600">
+        <p role="note" className="mt-10 text-center text-sm text-slate-500">
           VITGO conecta pacientes con profesionales. No da diagnósticos ni consejos automáticos.
         </p>
+        </div>
       </section>
     </EscenaInicio>
   );

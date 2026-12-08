@@ -13,8 +13,8 @@ export default function AuthShell({ title, subtitle, children }: Props) {
     <section className="bg-navy-900 px-4 py-12 md:py-20">
       <div className="mx-auto w-full max-w-md">
         <Link to="/" className="mb-8 flex items-center justify-center gap-3" aria-label="VITGO, ir al inicio">
-          <img src="/img/logo.png" alt="" className="h-12 w-auto" />
-          <span className="text-2xl font-extrabold italic tracking-tight text-white">
+          <img src="/img/logo.png" alt="" className="h-20 w-auto" />
+          <span className="text-3xl font-extrabold italic tracking-tight text-white">
             VIT<span className="text-brand-orange">GO</span>
           </span>
         </Link>

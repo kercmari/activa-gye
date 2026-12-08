@@ -16,8 +16,8 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Link to="/" className="flex items-center gap-3" aria-label="VITGO, ir al inicio">
-            <img src="/img/logo.png" alt="" className="h-11 w-auto" />
-            <span className="text-xl font-extrabold italic tracking-tight">
+            <img src="/img/logo.png" alt="" className="h-16 w-auto" />
+            <span className="text-2xl font-extrabold italic tracking-tight">
               VIT<span className="text-brand-orange">GO</span>
             </span>
           </Link>

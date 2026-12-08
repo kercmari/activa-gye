@@ -99,7 +99,8 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
 
         // Servicios: encima del video y montados sobre su borde inferior con el mismo scrub corto.
         if (servicios) {
-          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO });
+          // marginBottom = el mismo montaje: al subir 8 vh no deja una franja azul entre los servicios y el pie de página.
+          gsap.set(servicios, { position: 'relative', zIndex: 10, backgroundColor: FONDO, marginBottom: MONTAJE_MOVIL });
           const entrada = gsap.timeline({
             defaults: { ease: 'power2.out' },
             scrollTrigger: { trigger: servicios, start: 'top bottom', end: 'top 70%', scrub: true },
