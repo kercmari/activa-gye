@@ -84,6 +84,8 @@ function PagosContent({ userId }: { userId: string }) {
   const pendiente = invoices
     .filter((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente')
     .reduce((total, inv) => total + inv.amount, 0);
+  // Cobros que piden algo (pagar o esperar revisión) dejan la lista abierta; si todo está pagado, va a «Mis cobros», cerrado.
+  const porAtender = invoices.some((inv) => inv.kind !== 'suscripcion_paciente' && (inv.status === 'pendiente' || inv.status === 'reportada'));
   const suscripcionPendiente = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'pendiente');
   const suscripcionEnRevision = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'reportada');
   const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
@@ -122,7 +124,7 @@ function PagosContent({ userId }: { userId: string }) {
             </div>
           ) : null}
 
-          {fase2 && pendiente === 0 ? (
+          {fase2 && !porAtender ? (
             <details className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
               <summary className="cursor-pointer font-bold text-navy-900">{`Mis cobros (${invoices.length})`}</summary>
               <ul className="mt-4 space-y-3">
