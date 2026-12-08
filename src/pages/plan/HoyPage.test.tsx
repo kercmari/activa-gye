@@ -127,7 +127,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyTrial.mockResolvedValue(null);
     mock.getMyIntake.mockResolvedValue(null);
     renderPagina();
-    expect(await screen.findByText('Llena tu ficha para recibir tu semana gratis')).toBeInTheDocument();
+    expect(await screen.findByText('Llena tu ficha para empezar tu semana gratis')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Llenar mi ficha' })).toHaveAttribute('href', '/mi-plan/ficha');
   });
 
@@ -137,7 +137,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyIntake.mockResolvedValue({} as never);
     mock.startMyTrial.mockResolvedValue(semana());
     renderPagina();
-    await user.click(await screen.findByRole('button', { name: 'Generar mi semana gratis' }));
+    await user.click(await screen.findByRole('button', { name: 'Empezar mi semana' }));
     expect(mock.startMyTrial).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Plan equilibrado')).toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyIntake.mockResolvedValue({} as never);
     mock.startMyTrial.mockRejectedValue(Object.assign(new Error('x'), { name: 'AppError', code: 'REQUIERE_NUTRICIONISTA' }));
     renderPagina();
-    await user.click(await screen.findByRole('button', { name: 'Generar mi semana gratis' }));
+    await user.click(await screen.findByRole('button', { name: 'Empezar mi semana' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('no recibes un plan automático');
     expect(screen.getByRole('link', { name: 'Pedir atención a una nutricionista' })).toHaveAttribute(
       'href',
@@ -163,7 +163,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyIntake.mockResolvedValue({} as never);
     mock.startMyTrial.mockRejectedValue(Object.assign(new Error('x'), { name: 'AppError', code: 'REQUIERE_NUTRICIONISTA' }));
     renderPagina();
-    await user.click(await screen.findByRole('button', { name: 'Generar mi semana gratis' }));
+    await user.click(await screen.findByRole('button', { name: 'Empezar mi semana' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Por tu condición de salud, tu plan lo armará una nutricionista. Te avisaremos cuando esté disponible.',
     );
