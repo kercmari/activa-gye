@@ -75,7 +75,7 @@ function PagosContent({ userId }: { userId: string }) {
       <EmptyState
         title="Pagos"
         text="No tienes cobros."
-        action={{ to: '/mi-panel?tab=nutricionista', label: 'Ver mi nutricionista' }}
+        action={{ to: '/solicitudes', label: 'Ver mis profesionales' }}
       />
     );
   }
@@ -175,7 +175,7 @@ function EnRevisionBlock({ invoice, nutricionista }: { invoice: Invoice; nutrici
 function ActivaBlock({ sub, saldo, features, onCambiar }: { sub: PatientSubscription; saldo: ConsultBalance | null; features: string[]; onCambiar: () => void }) {
   return (
     <section aria-label="Tu plan activo" className="space-y-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <p className="eyebrow text-brand-orange">Plan activo</p>
+      <p className="eyebrow text-brand-orange">Suscripción activa</p>
       <h2 className="display text-2xl text-navy-900">{sub.plan_name}</h2>
       <p className="text-slate-700">{`Nutricionista: ${sub.nutritionist_name ?? 'por asignar'}`}</p>
       {saldo ? <SaldoConsultas saldo={saldo} /> : null}

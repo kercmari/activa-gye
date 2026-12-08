@@ -76,7 +76,7 @@ export default function NutricionPage() {
           </p>
           <div data-portada="acciones" className="mt-8 flex flex-wrap gap-3">
             {session ? (
-              <LinkButton to="/mi-panel" variant="primary" size="lg" iconRight={ArrowRight}>Ir a mi ficha</LinkButton>
+              <LinkButton to="/mi-plan/ficha" variant="primary" size="lg" iconRight={ArrowRight}>Ir a mi ficha</LinkButton>
             ) : (
               <>
                 <LinkButton to="/registro?tipo=paciente" variant="primary" size="lg" iconRight={ArrowRight}>Soy paciente</LinkButton>

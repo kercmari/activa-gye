@@ -139,7 +139,7 @@ describe('ProfesionalesTab', () => {
     renderTab();
 
     expect(await screen.findByText('Suscríbete para elegir tu nutricionista')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Suscribirme' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(screen.getByRole('link', { name: 'Suscribirme' })).toHaveAttribute('href', '/mi-plan/suscripcion');
     expect(screen.queryByRole('button', { name: 'Cambiar de nutricionista' })).not.toBeInTheDocument();
   });
 

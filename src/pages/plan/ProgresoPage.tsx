@@ -1,6 +1,8 @@
 /** /mi-plan/progreso: resumen de la semana gratis, gráficos de chequeos e historial. */
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import { useAuth } from '../../auth/AuthContext';
+import { usePhase } from '../../auth/SettingsContext';
+import CalendarioTab from '../../components/panel/CalendarioTab';
 import { repo, type DailyCheckin, type Trial } from '../../data';
 import { useAsync } from '../../components/profile/useAsync';
 import { useTrial } from '../../components/plan/useTrial';
@@ -144,6 +146,7 @@ export default function ProgresoPage() {
     [miId],
   );
   const semana = useTrial();
+  const fase2 = usePhase(2);
 
   if (!session) return null;
 
@@ -189,6 +192,14 @@ export default function ProgresoPage() {
             <Graficos checkins={checkins.data} />
             <Historial checkins={checkins.data} />
           </>
+        ) : null}
+
+        {/* Plan con tu nutricionista (fase 2): días cumplidos del mes y registro de peso (antes Mi panel → Calendario y progreso). */}
+        {fase2 ? (
+          <section aria-labelledby="plan-nutri-titulo" className="space-y-6 border-t border-slate-200 pt-8">
+            <h2 id="plan-nutri-titulo" className="display text-2xl text-navy-900">Tu plan con tu nutricionista</h2>
+            <CalendarioTab />
+          </section>
         ) : null}
       </div>
     </div>

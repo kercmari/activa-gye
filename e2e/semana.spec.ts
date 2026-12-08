@@ -130,7 +130,7 @@ test('ficha con Diabetes: recibe su semana gratis (migración 19, sin aviso a la
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Diabetes E2E');
-    await page.goto('/mi-panel?tab=ficha');
+    await page.goto('/mi-plan/ficha');
     await page.getByLabel('Género', { exact: true }).selectOption('femenino');
     await page.getByLabel('Peso (kg)', { exact: true }).fill('76.5');
     await page.getByLabel('Estatura (cm)', { exact: true }).fill('165');
@@ -168,7 +168,7 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     // 3b. La paciente pide nutricionista (si aún no hay una solicitud pendiente).
     await ingresar(page, SEMANA_DEMO.correo, SEMANA_DEMO.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     const pedirNutri = page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true });
     const enviada = page.getByText(/Solicitud enviada|esperando a un nutricionista/).first();
     // Tras el pago pueden verse las dos cosas a la vez (la espera de la bolsa y la vitrina): basta una.

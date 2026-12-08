@@ -44,7 +44,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
 
     // 1. Paciente nuevo se suscribe al Plan básico y envía el comprobante (sin elegir nutricionista).
     const paciente = await registrar(page, nombrePaciente);
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
     await page.getByRole('button', { name: 'Enviar comprobante', exact: true }).click();
@@ -58,7 +58,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await salir(page);
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     await expect(page.getByRole('heading', { name: 'Tu nutricionista', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
 
@@ -97,7 +97,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await fijarFases(page, { phase3: true });
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     await expect(page.getByRole('heading', { name: 'Elige tu psicólogo', exact: true })).toBeVisible();
     await salir(page);
     await fijarFases(page, { phase3: false });
@@ -119,7 +119,7 @@ test('profesionales: paciente sin suscripción ve «Suscríbete para elegir tu n
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: true });
     await registrar(page, `Paciente Sin Plan ${Date.now()}`);
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     await expect(page.getByText('Suscríbete para elegir tu nutricionista', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cambiar de nutricionista', exact: true })).toHaveCount(0);
     await salir(page);

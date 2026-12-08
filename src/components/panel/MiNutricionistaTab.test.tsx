@@ -85,7 +85,7 @@ describe('MiNutricionistaTab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Solicitar nutricionista' }));
 
     expect(await screen.findByText('Primero llena tu ficha')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir mi ficha' })).toHaveAttribute('href', '/mi-panel?tab=ficha');
+    expect(screen.getByRole('link', { name: 'Abrir mi ficha' })).toHaveAttribute('href', '/mi-plan/ficha');
   });
 
   it('aceptada muestra el nombre del nutricionista', async () => {

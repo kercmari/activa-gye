@@ -61,7 +61,7 @@ test('fase 3: reseña a un lugar y a su nutricionista → promedio → reporte P
     await expect(page.getByRole('img', { name: /de 5 estrellas/ }).first()).toBeVisible();
 
     // 5. Paciente califica a su nutricionista.
-    await page.goto('/mi-panel?tab=nutricionista');
+    await page.goto('/solicitudes');
     await expect(page.getByRole('heading', { name: 'Califica a tu nutricionista' })).toBeVisible();
     await page.getByRole('group', { name: 'Tu calificación' }).getByRole('button', { name: '4 estrellas', exact: true }).click();
     await page.getByLabel('Comentario (opcional)', { exact: true }).fill('Muy atento y claro (prueba E2E).');

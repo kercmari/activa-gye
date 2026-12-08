@@ -132,7 +132,7 @@ describe('PagosTab (cobros)', () => {
     renderTab();
 
     expect(await screen.findByText('No tienes cobros.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver mi nutricionista' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver mis profesionales' })).toBeInTheDocument();
   });
 
   it('con la fase 2 apagada no muestra planes ni datos de transferencia', async () => {

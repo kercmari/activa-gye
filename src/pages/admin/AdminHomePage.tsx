@@ -44,6 +44,7 @@ const TARJETAS: Tarjeta[] = [
   { to: '/admin/mensajes', titulo: 'Mensajes', texto: 'Lee los mensajes enviados desde el formulario de contacto.' },
   { to: '/nutri', titulo: 'Panel nutricionista', texto: 'Abre el panel de nutricionista: solicitudes, pacientes y seguimiento.', phase: 2 },
   { to: '/admin/solicitudes', titulo: 'Solicitudes de nutricionista', texto: 'Mira las solicitudes dirigidas a una nutricionista y responde en su chat.', phase: 2, abiertas: true },
+  { to: '/admin/citas', titulo: 'Citas', texto: 'Pide citas a cualquier nutricionista o psicólogo, sin plan, y revisa las tuyas.', phase: 2 },
 ];
 
 /** Marca de fase: ✓ encendida, ✗ apagada. */

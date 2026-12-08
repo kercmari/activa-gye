@@ -102,10 +102,10 @@ test.describe('360 px', () => {
     });
   }
 
-  test('/mi-panel con un paciente de prueba → sin scroll horizontal', async ({ page }) => {
+  test('/mi-plan/ficha con un paciente de prueba → sin scroll horizontal', async ({ page }) => {
     await ingresar(page, PACIENTE.correo, PACIENTE.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel');
+    await page.goto('/mi-plan/ficha');
     await expect(page.getByRole('heading', { name: /Mi ficha inicial|Mi ficha/ }).first()).toBeVisible();
     const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(ancho).toBeLessThanOrEqual(360);

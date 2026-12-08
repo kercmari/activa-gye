@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo, type Session } from '../data';
 import { useAuth } from '../auth/AuthContext';
-import { usePhase } from '../auth/SettingsContext';
 import PerfilPage from './PerfilPage';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
@@ -62,17 +61,18 @@ describe('PerfilPage', () => {
   });
 });
 
-describe('PerfilPage · Mi panel', () => {
-  it('tiene el enlace Abrir mi panel a /mi-panel', async () => {
+describe('PerfilPage · Mi plan', () => {
+  it('solo datos de la cuenta: sin la tarjeta «Mi panel», con un enlace pequeño a Mi plan', async () => {
     renderAt('/perfil');
-    expect(await screen.findByRole('link', { name: 'Abrir mi panel' })).toHaveAttribute('href', '/mi-panel');
+    expect(await screen.findByRole('link', { name: 'Ir a Mi plan: ficha, agenda y pagos' })).toHaveAttribute('href', '/mi-plan/hoy');
+    expect(screen.queryByRole('link', { name: 'Abrir mi panel' })).not.toBeInTheDocument();
   });
 
-  it('con la fase 2 apagada no muestra el enlace a Mi panel', async () => {
-    vi.mocked(usePhase).mockReturnValue(false);
+  it('el nutricionista no ve el enlace a Mi plan', async () => {
+    conPerfil({ role: 'nutricionista' });
     renderAt('/perfil');
-    expect(screen.queryByRole('link', { name: 'Abrir mi panel' })).not.toBeInTheDocument();
-    vi.mocked(usePhase).mockReturnValue(true);
+    await screen.findByRole('tablist', { name: 'Secciones de mi perfil' });
+    expect(screen.queryByRole('link', { name: /Ir a Mi plan/ })).not.toBeInTheDocument();
   });
 });
 

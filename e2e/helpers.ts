@@ -63,7 +63,7 @@ export async function asegurarCupo(page: Page) {
 
 /**
  * Registra una cuenta nueva con foto (obligatoria) y deja la sesión en la pantalla que corresponde:
- * paciente → /mi-panel; nutricionista (pendiente de revisión) → /perfil con el aviso de solicitud.
+ * paciente → /mi-plan/ficha; nutricionista (pendiente de revisión) → /perfil con el aviso de solicitud.
  */
 export function registrarCon(
   page: Page,
@@ -92,18 +92,18 @@ async function registrarSinCandado(
   await page.locator('input[type="file"]').setInputFiles(FOTO_CUERPO);
   await page.getByLabel('Acepto los términos y la política de privacidad').check();
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
-  await expect.poll(() => ruta(page)).toBe(tipo === 'paciente' ? '/mi-panel' : '/perfil');
+  await expect.poll(() => ruta(page)).toBe(tipo === 'paciente' ? '/mi-plan/ficha' : '/perfil');
   return { correo, clave };
 }
 
-/** Registra un paciente nuevo con foto y deja la sesión en /mi-panel. */
+/** Registra un paciente nuevo con foto y deja la sesión en /mi-plan/ficha. */
 export async function registrar(page: Page, nombre: string): Promise<{ correo: string; clave: string }> {
   return registrarCon(page, nombre, 'paciente');
 }
 
 /** Llena y guarda la ficha inicial (mayor de edad, sin foto salvo que se pase `foto`). */
 export async function llenarFicha(page: Page, opciones: { foto?: boolean } = {}) {
-  await page.goto('/mi-panel?tab=ficha');
+  await page.goto('/mi-plan/ficha');
   await expect(page.getByRole('heading', { name: 'Mi ficha inicial' })).toBeVisible();
   await page.getByLabel('Género', { exact: true }).selectOption('femenino');
   await page.getByLabel('Peso (kg)', { exact: true }).fill('76.5');
@@ -342,7 +342,7 @@ export const NOMBRE_NUTRI_PRUEBA = 'Nutricionista de prueba';
  * con `mensaje`. Llega a /solicitudes/:id y devuelve esa ruta. Deja la sesión del paciente abierta.
  */
 export async function pedirNutricionistaDePrueba(page: Page, mensaje: string): Promise<string> {
-  await page.goto('/mi-panel?tab=profesionales');
+  await page.goto('/solicitudes');
   const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
   await expect(tarjeta).toBeVisible();
   await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true }).click();

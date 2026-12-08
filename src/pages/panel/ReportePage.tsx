@@ -52,7 +52,7 @@ function Reporte() {
   const profile = session.profile;
   const actions = (
     <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-      <LinkButton to="/mi-panel" variant="secondary">Volver a mi panel</LinkButton>
+      <LinkButton to="/mi-plan/progreso" variant="secondary">Volver a mi progreso</LinkButton>
       {data.status === 'ok' ? (
         <Button variant="primary" onClick={() => window.print()}>Descargar PDF</Button>
       ) : null}
@@ -179,7 +179,7 @@ export default function ReportePage() {
   return (
     <section className="bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
-        <PhaseGate phase={3} title="Reporte de progreso" back={{ to: '/mi-panel', label: 'Volver a mi panel' }}>
+        <PhaseGate phase={3} title="Reporte de progreso" back={{ to: '/mi-plan/progreso', label: 'Volver a mi progreso' }}>
           <Reporte />
         </PhaseGate>
       </div>

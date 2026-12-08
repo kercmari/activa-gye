@@ -18,13 +18,13 @@ describe('DatosTransferencia (cómo pagar)', () => {
     expect(screen.getByRole('heading', { name: 'Transfiere a esta cuenta' })).toBeInTheDocument();
   });
 
-  it('los pasos nuevos: comprobante con foto o PDF en Mi panel → Pagos, y activación por la administradora', () => {
+  it('los pasos nuevos: comprobante con foto o PDF en Mi plan → Plan y pagos, y activación por la administradora', () => {
     const { container } = render(<DatosTransferencia />);
     const pasos = container.querySelector('ol') as HTMLElement;
     const items = within(pasos).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     expect(items[1]).toHaveTextContent(
-      'En Mi panel → Pagos sube la foto o el PDF del comprobante y escribe su número.',
+      'En Mi plan → Plan y pagos sube la foto o el PDF del comprobante y escribe su número.',
     );
     expect(items[2]).toHaveTextContent(
       'La administradora confirma el pago y se activa tu plan con tu nutricionista.',

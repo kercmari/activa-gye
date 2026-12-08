@@ -33,6 +33,7 @@ const ITEMS: { to: string; label: string; end: boolean; adminOnly: boolean; phas
   { to: '/admin/datos-lugares', label: 'Datos de lugares', end: false, adminOnly: true, phase: 3 },
   { to: '/admin/suscripciones', label: 'Suscripciones', end: false, adminOnly: true },
   { to: '/admin/solicitudes', label: 'Solicitudes de nutricionista', end: false, adminOnly: true, phase: 2, abiertas: true },
+  { to: '/admin/citas', label: 'Citas', end: false, adminOnly: true, phase: 2 },
   { to: '/admin/planes', label: 'Planes y correo', end: false, adminOnly: true },
   { to: '/admin/mensajes', label: 'Mensajes', end: false, adminOnly: true },
   { to: '/admin/usuarios', label: 'Usuarios', end: false, adminOnly: true },

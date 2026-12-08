@@ -3,13 +3,17 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import PlanShell from './PlanShell';
 import { BottomNav } from './BottomNav';
+import { usePhase } from '../../auth/SettingsContext';
+
+vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn(() => true) }));
 
 vi.mock('../../data', () => ({
   repo: { getMyTrial: vi.fn().mockResolvedValue(null) },
 }));
 
 describe('BottomNav', () => {
-  it('muestra 3 enlaces: Hoy, Progreso y Agenda', () => {
+  it('con la fase 2: 5 enlaces, Hoy, Agenda, Progreso, Mi ficha y Plan y pagos', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
     render(
       <MemoryRouter>
         <BottomNav active="hoy" />
@@ -17,15 +21,29 @@ describe('BottomNav', () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Secciones de Mi plan' });
     const enlaces = within(nav).getAllByRole('link');
-    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Progreso', 'Agenda']);
+    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Agenda', 'Progreso', 'Mi ficha', 'Plan y pagos']);
     expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
       '/mi-plan/hoy',
-      '/mi-plan/progreso',
       '/mi-plan/agenda',
+      '/mi-plan/progreso',
+      '/mi-plan/ficha',
+      '/mi-plan/suscripcion',
     ]);
   });
 
+  it('con la fase 2 apagada no aparece «Plan y pagos»', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    render(
+      <MemoryRouter>
+        <BottomNav active="ficha" />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('link', { name: 'Plan y pagos' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mi ficha' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('marca solo la pestaña activa con aria-current', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
     render(
       <MemoryRouter>
         <BottomNav active="agenda" />
@@ -39,7 +57,7 @@ describe('BottomNav', () => {
 });
 
 describe('PlanShell', () => {
-  it('no tiene pestaña Suscripción (la suscripción vive en Agenda y Hoy, con fase 2)', () => {
+  it('no tiene una pestaña «Suscripción» suelta: es «Plan y pagos»', () => {
     render(
       <MemoryRouter initialEntries={['/mi-plan/hoy']}>
         <Routes>

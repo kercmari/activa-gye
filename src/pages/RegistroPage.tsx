@@ -121,7 +121,7 @@ export default function RegistroPage() {
       });
       await refresh();
       // Profesional: queda pendiente de aprobación, así que va a su perfil con el aviso de revisión.
-      navigate(esProfesional ? '/perfil' : '/mi-panel', { replace: true });
+      navigate(esProfesional ? '/perfil' : '/mi-plan/ficha', { replace: true });
     } catch (error) {
       // La cuenta se creó pero falta confirmar el correo: es un aviso de éxito, no un error.
       if (error instanceof AppError && error.code === 'CORREO_SIN_CONFIRMAR') {

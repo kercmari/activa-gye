@@ -42,7 +42,7 @@ test('pagos con planes: plan → comprobante → aprobación → plan activo con
 
     // 1. Paciente nuevo entra a Pagos y ve los tres planes.
     const paciente = await registrar(page, nombrePaciente);
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await expect(page.getByText('Gratis', { exact: true })).toBeVisible();
     await expect(page.getByText('$25 al mes')).toBeVisible();
     await expect(page.getByText('$40 al mes')).toBeVisible();
@@ -96,7 +96,7 @@ test('pagos con planes: plan → comprobante → aprobación → plan activo con
     // ese se pide después, con mensaje (solicitudes), así que no hay atención que finalizar.
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     const activo = page.getByRole('region', { name: 'Tu plan activo' });
     await expect(activo.getByRole('heading', { name: 'Plan básico' })).toBeVisible();
     await expect(activo.getByText('Te quedan 2 de 2 consultas', { exact: false })).toBeVisible();

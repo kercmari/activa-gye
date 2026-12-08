@@ -34,7 +34,7 @@ describe('NutricionPage (/nutricion)', () => {
     vi.mocked(usePhase).mockReturnValue(true);
     vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'usuario' } } as never, loading: false, refresh: async () => {} });
     renderPage();
-    expect(screen.getByRole('link', { name: 'Ir a mi ficha' })).toHaveAttribute('href', '/mi-panel');
+    expect(screen.getByRole('link', { name: 'Ir a mi ficha' })).toHaveAttribute('href', '/mi-plan/ficha');
     expect(screen.queryByRole('link', { name: 'Soy paciente' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Soy nutricionista' })).not.toBeInTheDocument();
   });

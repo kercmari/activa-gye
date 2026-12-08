@@ -6,6 +6,8 @@ function tabFromPath(pathname: string): PlanTab | null {
   if (pathname.startsWith('/mi-plan/hoy')) return 'hoy';
   if (pathname.startsWith('/mi-plan/progreso')) return 'progreso';
   if (pathname.startsWith('/mi-plan/agenda')) return 'agenda';
+  if (pathname.startsWith('/mi-plan/ficha')) return 'ficha';
+  if (pathname.startsWith('/mi-plan/suscripcion')) return 'pagos';
   return null;
 }
 
@@ -13,7 +15,8 @@ function tabFromPath(pathname: string): PlanTab | null {
 function tituloDe(pathname: string): string {
   if (pathname.startsWith('/mi-plan/agenda')) return 'Agenda';
   if (pathname.startsWith('/mi-plan/progreso')) return 'Progreso';
-  if (pathname.startsWith('/mi-plan/suscripcion')) return 'Suscripción';
+  if (pathname.startsWith('/mi-plan/ficha')) return 'Mi ficha';
+  if (pathname.startsWith('/mi-plan/suscripcion')) return 'Plan y pagos';
   return 'Hoy';
 }
 

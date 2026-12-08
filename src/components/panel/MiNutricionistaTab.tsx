@@ -74,7 +74,7 @@ function SinSolicitud({ onChanged }: { onChanged: () => void }) {
           <div role="alert" className="rounded-2xl border border-orange-200 bg-orange-50 p-4">
             <p className="font-bold text-navy-900">Primero llena tu ficha</p>
             <p className="mt-1 text-sm text-slate-600">El nutricionista necesita tus datos para atenderte.</p>
-            <LinkButton to="/mi-panel?tab=ficha" variant="secondary" size="md" className="mt-4">
+            <LinkButton to="/mi-plan/ficha" variant="secondary" size="md" className="mt-4">
               Abrir mi ficha
             </LinkButton>
           </div>

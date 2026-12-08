@@ -128,7 +128,7 @@ describe('HoyPage sin semana', () => {
     mock.getMyIntake.mockResolvedValue(null);
     renderPagina();
     expect(await screen.findByText('Llena tu ficha para recibir tu semana gratis')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Llenar mi ficha' })).toHaveAttribute('href', '/mi-panel?tab=ficha');
+    expect(screen.getByRole('link', { name: 'Llenar mi ficha' })).toHaveAttribute('href', '/mi-plan/ficha');
   });
 
   it('con ficha: genera la semana con el botón', async () => {
@@ -152,7 +152,7 @@ describe('HoyPage sin semana', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no recibes un plan automático');
     expect(screen.getByRole('link', { name: 'Pedir atención a una nutricionista' })).toHaveAttribute(
       'href',
-      '/mi-panel?tab=nutricionista',
+      '/solicitudes',
     );
   });
 
@@ -399,7 +399,7 @@ describe('botón Suscribirme (Hoy)', () => {
   it('sin plan: botón Suscribirme que lleva a la pestaña de suscripción', async () => {
     renderPagina();
     const boton = await screen.findByRole('link', { name: 'Suscribirme' });
-    expect(boton).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(boton).toHaveAttribute('href', '/mi-plan/suscripcion');
   });
 
   it('con suscripción activa vigente no hay botón', async () => {
@@ -414,7 +414,7 @@ describe('botón Suscribirme (Hoy)', () => {
   it('con suscripción pendiente muestra Ver mi solicitud', async () => {
     mock.getMyPatientSubscription.mockResolvedValue(suscripcion({ status: 'pendiente', current_period_end: null }));
     renderPagina();
-    expect(await screen.findByRole('link', { name: 'Ver mi solicitud' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(await screen.findByRole('link', { name: 'Ver mi solicitud' })).toHaveAttribute('href', '/mi-plan/suscripcion');
     expect(screen.queryByRole('link', { name: 'Suscribirme' })).not.toBeInTheDocument();
   });
 

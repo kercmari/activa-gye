@@ -91,7 +91,7 @@ export default function HoyPage() {
           <p className="text-sm font-bold text-navy-900">
             {cta === 'suscribirme' ? '¿Quieres seguir con un nutricionista?' : 'Tienes una solicitud en revisión.'}
           </p>
-          <LinkButton to="/mi-panel?tab=pagos" variant="primary">
+          <LinkButton to="/mi-plan/suscripcion" variant="primary">
             {cta === 'suscribirme' ? 'Suscribirme' : 'Ver mi solicitud'}
           </LinkButton>
         </div>
@@ -206,7 +206,7 @@ function SinSemana({ onCreated }: SinSemanaProps) {
       <EmptyState
         title="Llena tu ficha para recibir tu semana gratis"
         text="Con tu peso, estatura, edad y objetivo armamos un plan de 7 días de comidas y rutinas, sin costo."
-        action={{ label: 'Llenar mi ficha', to: '/mi-panel?tab=ficha' }}
+        action={{ label: 'Llenar mi ficha', to: '/mi-plan/ficha' }}
       />
     );
   }
@@ -229,7 +229,7 @@ function SinSemana({ onCreated }: SinSemanaProps) {
         <div role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="font-bold text-amber-900">{error.mensaje}</p>
           <div className="mt-4">
-            <LinkButton to="/mi-panel?tab=nutricionista" variant="blue">Pedir atención a una nutricionista</LinkButton>
+            <LinkButton to="/solicitudes" variant="blue">Pedir atención a una nutricionista</LinkButton>
           </div>
         </div>
       ) : error ? (

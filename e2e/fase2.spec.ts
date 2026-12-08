@@ -36,7 +36,7 @@ function etiquetaHoy(): string {
 
 /** Paciente: abre el día de hoy en el calendario (vista mes o semana, según el ancho). */
 async function abrirHoyEnCalendario(page: Page, titulo: string) {
-  await page.goto('/mi-panel?tab=calendario');
+  await page.goto('/mi-plan/progreso');
   const hoy = new RegExp(`${etiquetaHoy()}|${titulo}`);
   await page.getByRole('button', { name: hoy }).first().click();
 }
@@ -126,7 +126,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     // 6. Paciente informa el pago.
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await expectPagina(page);
     await expect(page.getByText(concepto, { exact: true })).toBeVisible();
     await page.getByLabel('Número de comprobante', { exact: true }).fill(`TRF-PAC-${stamp}`);
@@ -147,7 +147,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     // 8. Paciente ve la factura «Pagada».
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await expect(page.locator('li, tr, article').filter({ hasText: concepto }).getByText('Pagada', { exact: true })).toBeVisible();
     await salir(page);
   });
@@ -181,7 +181,7 @@ test('suscripción por transferencia: solicitud → datos de demostración → c
     await expect(page.getByRole('status').filter({ hasText: /Tu solicitud de suscripción está registrada|Comprobante enviado/ })).toBeVisible();
 
     // 3. En Pagos la suscripción queda «En revisión».
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await expect(page.getByText('En revisión', { exact: true }).first()).toBeVisible();
     await salir(page);
 

@@ -90,7 +90,7 @@ function Accion({ vista, acceso, onAgendar }: { vista: VistaPsicologo; acceso: A
   }
   if (acceso === 'sin-suscripcion') {
     return (
-      <LinkButton to="/mi-panel?tab=pagos" variant="primary" className="w-full">
+      <LinkButton to="/mi-plan/suscripcion" variant="primary" className="w-full">
         <Lock className="mr-2 inline h-4 w-4" aria-hidden="true" />
         Suscribirme
       </LinkButton>

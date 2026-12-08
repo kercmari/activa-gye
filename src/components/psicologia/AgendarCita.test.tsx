@@ -159,7 +159,7 @@ describe('AgendarCita', () => {
     renderDialog();
     expect(await screen.findByText('Ya usaste las consultas de tu plan este mes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-plan/suscripcion');
   });
 
   it('sin plan activo (saldo null) muestra el aviso, el enlace y no deja enviar', async () => {
