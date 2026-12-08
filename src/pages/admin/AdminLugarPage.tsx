@@ -209,6 +209,8 @@ function LugarForm({ original, sectores, deportes }: { original: Place | null; s
       website: nulo(f.website),
       instagram: nulo(f.instagram),
       photo_url: nulo(f.photo_url),
+      // Si la administración cambia la foto, el crédito anterior ya no corresponde.
+      photo_credit: nulo(f.photo_url) === (original?.photo_url ?? null) ? (original?.photo_credit ?? null) : null,
       gallery: original?.gallery ?? [],
       price_from: f.price_from.trim() === '' ? null : Number(f.price_from),
       price_note: nulo(f.price_note),

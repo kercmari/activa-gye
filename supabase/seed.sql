@@ -760,6 +760,9 @@ insert into public.daily_checkins (user_id, checkin_date, mood, weight_kg, water
 -- Datos referenciales de fase 3 (migración 23): el seed corre después de las migraciones.
 select public.fill_reference_place_data();
 
+-- 100 lugares publicados con foto (migración 37): el seed corre después de las migraciones.
+select public.apply_curated_places();
+
 select set_config('activa.allow_role_change', 'off', true);
 
 commit;

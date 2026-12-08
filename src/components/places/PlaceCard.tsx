@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { usePhase } from '../../auth/SettingsContext';
 import type { Place } from '../../data/types';
 import { formatPrice, placeImage, summarizeHours } from '../../lib/format';
+import { esReferencial } from './CreditoFoto';
 import DatoReferencial from './DatoReferencial';
 
 export interface PlaceCardCompare {
@@ -39,6 +40,11 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
         <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-tag shadow">
           {sportName}
         </span>
+        {esReferencial(place.photo_credit) ? (
+          <span className="absolute bottom-3 right-3 rounded-full bg-navy-900/75 px-2.5 py-1 text-[11px] font-semibold text-white">
+            Foto referencial
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-4 sm:p-6">

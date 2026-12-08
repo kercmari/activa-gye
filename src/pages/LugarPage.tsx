@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthContext';
 import { usePhase } from '../auth/SettingsContext';
 import { repo, type Place, type Sector, type Sport } from '../data';
 import { DAY_LABELS, formatPrice, placeImage, summarizeHours } from '../lib/format';
+import CreditoFoto from '../components/places/CreditoFoto';
 import { googleDirectionsUrl, osmUrl } from '../lib/directions';
 import { DAY_KEYS, dayKeyOf, isOpenNow } from '../lib/hours';
 
@@ -155,10 +156,11 @@ export default function LugarPage() {
       <ViewTransition name={`lugar-${place.id}`} share="vt-shared" default="none">
         <img
           src={placeImage(place)}
-          alt={`Foto de ${place.name}`}
+          alt={place.photo_credit?.kind === 'referencial' ? `Foto referencial de ${sportNames[0] ?? 'la actividad'}` : `Foto de ${place.name}`}
           className="h-64 w-full rounded-[1.75rem] object-cover shadow-xl shadow-navy-900/10 md:h-96"
         />
       </ViewTransition>
+      <CreditoFoto credito={place.photo_credit} />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

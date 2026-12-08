@@ -20,6 +20,16 @@ export type ServiceId =
 export interface Sector { id: string; name: string; sort: number }
 export interface Sport { id: string; name: string; icon: string; image_url: string | null; sort: number }
 
+/** Crédito de la foto de un lugar (fuentes con licencia libre). */
+export interface PhotoCredit {
+  /** 'lugar' = foto del propio lugar; 'referencial' = foto de la actividad, no del lugar. */
+  kind: 'lugar' | 'referencial';
+  author: string;
+  license: string;
+  license_url?: string | null;
+  source_url: string;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -33,6 +43,8 @@ export interface Place {
   website: string | null;
   instagram: string | null;
   photo_url: string | null;
+  /** Crédito de photo_url (null u omitido = sin crédito: foto subida por la administración o genérica). */
+  photo_credit?: PhotoCredit | null;
   gallery: string[];
   /** USD. null = "Consultar precio". 0 = gratis. */
   price_from: number | null;

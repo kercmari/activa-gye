@@ -95,6 +95,7 @@ function placeToRow(input: PlaceInput) {
     website: input.website,
     instagram: input.instagram,
     photo_url: input.photo_url,
+    ...(input.photo_credit !== undefined ? { photo_credit: input.photo_credit } : {}),
     gallery: input.gallery,
     price_from: input.price_from,
     price_note: input.price_note,
