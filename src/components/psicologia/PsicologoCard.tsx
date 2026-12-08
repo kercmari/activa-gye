@@ -103,5 +103,6 @@ function Accion({ vista, acceso, onAgendar }: { vista: VistaPsicologo; acceso: A
       </Button>
     );
   }
-  return <p className="text-sm font-semibold text-slate-500">Disponible para pacientes suscritos</p>;
+  // Profesionales: la tarjeta es solo informativa, sin botón de paciente.
+  return null;
 }

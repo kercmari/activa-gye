@@ -1,7 +1,8 @@
 import { Apple, ArrowDown, Brain } from 'lucide-react';
 import { Link } from 'react-router';
 import { usePhase } from '../auth/SettingsContext';
-import { Button } from '../components/ui/Button';
+import { Button, LinkButton } from '../components/ui/Button';
+import { usePanelProfesional } from '../auth/usePanelProfesional';
 import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 import EscenaInicio from '../components/home/EscenaInicio';
@@ -24,6 +25,8 @@ const SERVICIOS = [
 /** Inicio (`/`): portada «Vitalidad» y elección de servicio (Nutricionista, y Psicólogo con la fase 3 encendida). */
 export default function HomePage() {
   const psicologiaActiva = usePhase(3);
+  // Nutricionista o psicólogo: un botón a su panel y sin «Elige tu servicio» (es para pacientes).
+  const panel = usePanelProfesional();
   const servicios = psicologiaActiva ? SERVICIOS : SERVICIOS.filter((servicio) => servicio.to !== '/psicologia');
 
   function bajarAServicios() {
@@ -39,7 +42,7 @@ export default function HomePage() {
         contenidoClassName="mx-auto w-full max-w-6xl px-4 pb-20 pt-14 md:pb-28 md:pt-24"
         medio={<PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />}
         velo={<div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:from-35% md:via-navy-900/50 md:via-55% md:to-transparent" />}
-        onBajar={bajarAServicios}
+        onBajar={panel ? undefined : bajarAServicios}
       >
           <p className="eyebrow !text-brand-blue">VITGO</p>
           <h1 data-portada="titulo" className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Vitalidad para tu cuerpo y tu mente</h1>
@@ -49,14 +52,19 @@ export default function HomePage() {
               : 'Acompañamiento de nutricionistas para que vivas con más energía y bienestar.'}
           </p>
           <div data-portada="acciones" className="mt-8">
-            <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={bajarAServicios}>
-              Comenzar
-            </Button>
+            {panel ? (
+              <LinkButton to={panel} variant="primary" size="lg">Ir a mi panel</LinkButton>
+            ) : (
+              <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={bajarAServicios}>
+                Comenzar
+              </Button>
+            )}
           </div>
       </Portada>
 
       {/* b. Elegir servicio */}
       {/* Fondo a todo lo ancho: antes el fondo claro solo cubría el contenedor de 6xl y quedaba un recuadro con franjas azules a los lados. */}
+      {panel ? null : (
       <section id="servicios" data-escena="servicios" className="w-full scroll-mt-20 bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
         <h2 className="display text-center text-3xl text-navy-900 md:text-4xl">Elige tu servicio</h2>
@@ -88,6 +96,7 @@ export default function HomePage() {
         </p>
         </div>
       </section>
+      )}
     </EscenaInicio>
   );
 }

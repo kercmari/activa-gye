@@ -2,6 +2,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './AuthContext';
 import type { Role } from '../data';
+import { usePanelProfesional } from './usePanelProfesional';
 
 function Waiting() {
   return <div className="mx-auto max-w-6xl px-4 py-24 text-center text-slate-500" role="status">Cargando…</div>;
@@ -28,5 +29,12 @@ export function RequireRole({ roles }: { roles: Role[] }) {
   if (loading) return <Waiting />;
   if (!session) return <Navigate to={`/ingresar?volver=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!roles.includes(session.profile.role)) return <Navigate to="/sin-acceso" replace />;
+  return <Outlet />;
+}
+
+/** Pantallas de paciente (Mi plan, Mensajes): nutricionista y psicólogo van a su panel. Admin entra (modo QA). */
+export function RequirePaciente() {
+  const panel = usePanelProfesional();
+  if (panel) return <Navigate to={panel} replace />;
   return <Outlet />;
 }

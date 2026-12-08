@@ -55,9 +55,9 @@ describe('PsicologoCard (psicólogo real)', () => {
     expect(onAgendar).toHaveBeenCalledTimes(1);
   });
 
-  it('nutricionista, psicólogo o admin: texto sin botón', () => {
+  it('nutricionista o psicólogo: tarjeta informativa, sin botón ni texto de paciente', () => {
     renderCard({ vista: vistaReal(real), acceso: 'sin-acceso' });
-    expect(screen.getByText('Disponible para pacientes suscritos')).toBeInTheDocument();
+    expect(screen.queryByText('Disponible para pacientes suscritos')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Suscr/ })).not.toBeInTheDocument();
   });

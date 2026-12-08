@@ -6,7 +6,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
 import { SettingsProvider } from './auth/SettingsContext';
-import { RequireAuth, RequireGuest, RequireRole } from './auth/guards';
+import { RequireAuth, RequireGuest, RequirePaciente, RequireRole } from './auth/guards';
 import Layout from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
 import HomePage from './pages/HomePage';
@@ -95,18 +95,22 @@ export function AppRoutes() {
           <Route path="mi-panel/reporte" element={<ReportePage />} />
           <Route path="notificaciones" element={<NotificacionesPage />} />
           <Route path="citas/:id" element={<CitaPage />} />
-          <Route path="solicitudes" element={<MisSolicitudesPage />} />
+          <Route element={<RequirePaciente />}>
+            <Route path="solicitudes" element={<MisSolicitudesPage />} />
+          </Route>
           <Route path="solicitudes/:id" element={<SolicitudPage />} />
           <Route element={<RequireRole roles={['psicologo']} />}>
             <Route path="psico" element={<PsicoPage />} />
           </Route>
-          <Route path="mi-plan" element={<PlanShell />}>
-            <Route index element={<Navigate to="hoy" replace />} />
-            <Route path="hoy" element={<HoyPage />} />
-            <Route path="agenda" element={<AgendaPage />} />
-            <Route path="progreso" element={<ProgresoPage />} />
-            <Route path="ficha" element={<FichaPage />} />
-            <Route path="suscripcion" element={<PlanYPagosPage />} />
+          <Route element={<RequirePaciente />}>
+            <Route path="mi-plan" element={<PlanShell />}>
+              <Route index element={<Navigate to="hoy" replace />} />
+              <Route path="hoy" element={<HoyPage />} />
+              <Route path="agenda" element={<AgendaPage />} />
+              <Route path="progreso" element={<ProgresoPage />} />
+              <Route path="ficha" element={<FichaPage />} />
+              <Route path="suscripcion" element={<PlanYPagosPage />} />
+            </Route>
           </Route>
         </Route>
 

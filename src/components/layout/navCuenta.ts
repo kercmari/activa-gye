@@ -48,6 +48,25 @@ export function destinosDe(role: Role | undefined, phase2: boolean, phase3: bool
   }
 }
 
+/** true para nutricionista y psicólogo: no ven pantallas de paciente (Mi plan, Mensajes, semana gratis). */
+export function esProfesional(role: Role | undefined): boolean {
+  return role === 'nutricionista' || role === 'psicologo';
+}
+
+/** Primera pantalla del panel de cada rol (el «Ir a mi panel» de los profesionales). */
+export function inicioDe(role: Role | undefined, phase2: boolean, phase3: boolean): string {
+  switch (role) {
+    case 'nutricionista':
+      return phase2 ? '/nutri/solicitudes' : '/perfil';
+    case 'psicologo':
+      return phase3 ? '/psico' : '/perfil';
+    case 'admin':
+      return '/admin';
+    default:
+      return '/mi-plan/hoy';
+  }
+}
+
 /** Rutas con su propia barra inferior (Mi plan): ahí no se muestra la de la cuenta. */
 export function tieneBarraPropia(pathname: string): boolean {
   return pathname === '/mi-plan' || pathname.startsWith('/mi-plan/');

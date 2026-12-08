@@ -2,8 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePhase } from '../auth/SettingsContext';
+import { useAuth } from '../auth/AuthContext';
 import HomePage from './HomePage';
 
+vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../auth/SettingsContext', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../auth/SettingsContext')>()),
   usePhase: vi.fn(),
@@ -20,9 +22,25 @@ function renderPage() {
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(usePhase).mockReturnValue(true);
+  vi.mocked(useAuth).mockReturnValue({ session: null, loading: false, refresh: async () => {} } as never);
 });
 
 describe('HomePage (/)', () => {
+  it('nutricionista: «Ir a mi panel» y sin «Elige tu servicio» (es para pacientes)', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'nutricionista' } }, loading: false, refresh: async () => {} } as never);
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/nutri/solicitudes');
+    expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Elige tu servicio' })).not.toBeInTheDocument();
+  });
+
+  it('paciente: sigue viendo «Comenzar» y los servicios', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'usuario' } }, loading: false, refresh: async () => {} } as never);
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Elige tu servicio' })).toBeInTheDocument();
+  });
+
   it('muestra el h1 «Vitalidad para tu cuerpo y tu mente»', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Vitalidad para tu cuerpo y tu mente' })).toBeInTheDocument();

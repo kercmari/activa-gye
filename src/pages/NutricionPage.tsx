@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
+import { usePanelProfesional } from '../auth/usePanelProfesional';
 import { LinkButton } from '../components/ui/Button';
 import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
@@ -8,9 +9,11 @@ import PortadaVideo from '../components/layout/PortadaVideo';
 /**
  * Página de Nutrición (`/nutricion`): directo al grano, un solo botón «Empezar mi semana gratis».
  * Sin sesión lleva al registro de paciente; con sesión lleva a Hoy (si falta la ficha, Hoy la pide).
+ * Nutricionista o psicólogo: «Ir a mi panel» en vez de la semana gratis (es para pacientes).
  */
 export default function NutricionPage() {
   const { session } = useAuth();
+  const panel = usePanelProfesional();
 
   return (
     <Portada
@@ -23,9 +26,13 @@ export default function NutricionPage() {
       <h1 data-portada="titulo" className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Acompañamiento nutricional</h1>
       <p data-portada="texto" className="mt-6 max-w-xl text-lg text-slate-300">7 días de comidas y rutinas para ti, gratis.</p>
       <div data-portada="acciones" className="mt-8">
-        <LinkButton to={session ? '/mi-plan/hoy' : '/registro?tipo=paciente'} variant="primary" size="lg" iconRight={ArrowRight}>
-          Empezar mi semana gratis
-        </LinkButton>
+        {panel ? (
+          <LinkButton to={panel} variant="primary" size="lg" iconRight={ArrowRight}>Ir a mi panel</LinkButton>
+        ) : (
+          <LinkButton to={session ? '/mi-plan/hoy' : '/registro?tipo=paciente'} variant="primary" size="lg" iconRight={ArrowRight}>
+            Empezar mi semana gratis
+          </LinkButton>
+        )}
       </div>
       {session ? null : (
         <p className="mt-6 text-sm text-slate-300">

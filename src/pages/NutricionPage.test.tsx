@@ -37,6 +37,21 @@ describe('NutricionPage (/nutricion)', () => {
     expect(screen.queryByRole('link', { name: 'Soy nutricionista' })).not.toBeInTheDocument();
   });
 
+  it('nutricionista: «Ir a mi panel» a sus solicitudes, sin semana gratis', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'nutricionista' } } as never, loading: false, refresh: async () => {} });
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/nutri/solicitudes');
+    expect(screen.queryByRole('link', { name: 'Empezar mi semana gratis' })).not.toBeInTheDocument();
+  });
+
+  it('psicólogo: «Ir a mi panel» a sus citas', () => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(useAuth).mockReturnValue({ session: { user: { id: '1' }, profile: { role: 'psicologo' } } as never, loading: false, refresh: async () => {} });
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/psico');
+  });
+
   it('va al grano: sin pasos «Cómo funciona» ni cajas repetidas', () => {
     vi.mocked(usePhase).mockReturnValue(true);
     const { container } = renderPage();

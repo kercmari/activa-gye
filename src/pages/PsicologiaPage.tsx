@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import PhaseGate from '../components/PhaseGate';
 import ListaPsicologos from '../components/psicologia/ListaPsicologos';
 import { useAcceso, type Acceso } from '../components/psicologia/acceso';
+import { usePanelProfesional } from '../auth/usePanelProfesional';
 import { Button, LinkButton } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/States';
 import Portada from '../components/layout/Portada';
@@ -83,8 +84,12 @@ function PsicologiaContenido() {
   );
 }
 
-/** El único botón de la portada, según quién entra: crear cuenta, suscribirse, ver sus citas o bajar a la lista. */
+/** El único botón de la portada, según quién entra: crear cuenta, suscribirse, ver sus citas, ir a su panel (profesionales) o bajar a la lista. */
 function AccionPrincipal({ acceso, onVer }: { acceso: Acceso | null; onVer: () => void }) {
+  const panel = usePanelProfesional();
+  if (panel) {
+    return <LinkButton to={panel} variant="primary" size="lg" iconRight={ArrowRight}>Ir a mi panel</LinkButton>;
+  }
   if (acceso === 'visitante') {
     return <LinkButton to="/registro?tipo=paciente" variant="primary" size="lg" iconRight={ArrowRight}>Crear mi cuenta</LinkButton>;
   }
