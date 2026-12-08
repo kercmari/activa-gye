@@ -38,6 +38,8 @@ export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
     setError(null);
     try {
       onSaved(await repo.saveTodayCheckin(input));
+      // La vista cambia y el botón tocado desaparece: el foco vuelve a la tarjeta para no perder el lugar.
+      requestAnimationFrame(() => document.getElementById('registro-de-hoy')?.focus());
       return true;
     } catch (e) {
       setError(errorMessage(e));
@@ -113,7 +115,7 @@ export function CheckinCard({ checkin, onSaved }: CheckinCardProps) {
             );
           })}
         </div>
-        {saving ? <p className="mt-3 text-sm text-slate-500">Guardando…</p> : null}
+        {saving ? <p aria-live="polite" className="mt-3 text-sm text-slate-500">Guardando…</p> : null}
         {alerta}
         {checkin ? (
           <div className="mt-4">

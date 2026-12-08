@@ -17,9 +17,11 @@ export default function FichaTab() {
   // Ficha recién guardada: reemplaza la cargada sin volver a mostrar «Cargando».
   const [saved, setSaved] = useState<PatientIntake | null>(null);
   const navigate = useNavigate();
+  const [preparando, setPreparando] = useState(false);
 
   if (!session) return null;
 
+  if (preparando) return <Loading text="Preparando tu semana…" />;
   if (intake.status === 'loading') return <Loading text="Cargando tu ficha…" />;
   if (intake.status === 'error') return <ErrorState message={intake.message} onRetry={intake.reload} />;
 
@@ -29,6 +31,7 @@ export default function FichaTab() {
   const onSaved = (next: PatientIntake) => {
     setSaved(next);
     if (!primeraFicha) return;
+    setPreparando(true);
     void repo
       .startMyTrial()
       .catch(() => undefined)

@@ -84,13 +84,13 @@ describe('ProgresoPage', () => {
     expect(await screen.findByText('−0,8 kg')).toBeInTheDocument();
     // Ítems: 3 + 1 hechos de 4 + 4 = 50%.
     expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Día 1: 3 de 4 ítems' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Día 1: 3 de 4 actividades' })).toBeInTheDocument();
   });
 
   it('sin chequeos muestra el vacío con enlace a Hoy', async () => {
     vi.mocked(repo.listCheckins).mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText('Aún no hay chequeos: haz el primero en Hoy')).toBeInTheDocument();
+    expect(await screen.findByText('Aún no tienes registros: dinos cómo te sientes en Hoy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a Hoy' })).toHaveAttribute('href', '/mi-plan/hoy');
     expect(screen.queryByRole('table', { name: 'Tus registros diarios' })).not.toBeInTheDocument();
   });

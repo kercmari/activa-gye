@@ -43,7 +43,7 @@ function Resumen({ trial, checkins }: { trial: Trial; checkins: DailyCheckin[] }
   const completados = trial.days.filter((d) => d.completed_at).length;
   const tarjetas = [
     { label: 'Días completados', value: `${completados} de 7` },
-    { label: 'Ítems cumplidos', value: `${porcentajeItems(trial)}%` },
+    { label: 'Actividades cumplidas', value: `${porcentajeItems(trial)}%` },
     { label: 'Ánimo promedio', value: animo === null ? '—' : `${animo.toFixed(1).replace('.', ',')} de 5` },
     { label: 'Cambio de peso', value: resumenPeso(checkins) },
   ];
@@ -67,7 +67,7 @@ function BarrasDias({ trial }: { trial: Trial }) {
       <ul className="grid grid-cols-7 items-end gap-2" style={{ minHeight: '10rem' }}>
         {trial.days.map((d) => {
           const pct = d.items_total === 0 ? 0 : Math.round((d.items_done / d.items_total) * 100);
-          const texto = d.items_total === 0 ? 'Sin ítems' : `${d.items_done} de ${d.items_total} ítems`;
+          const texto = d.items_total === 0 ? 'Sin actividades' : `${d.items_done} de ${d.items_total} actividades`;
           return (
             <li key={d.day_number} className="flex h-full flex-col items-center justify-end gap-2">
               <span className="text-xs font-bold text-slate-600">{d.items_total === 0 ? '' : `${pct}%`}</span>
@@ -176,7 +176,7 @@ export default function ProgresoPage() {
 
         {!cargando && checkins.status === 'ok' && checkins.data.length === 0 ? (
           <EmptyState
-            title="Aún no hay chequeos: haz el primero en Hoy"
+            title="Aún no tienes registros: dinos cómo te sientes en Hoy"
             text="Registra cómo te sientes, tu peso y tus vasos de agua para ver tu progreso."
             action={{ label: 'Ir a Hoy', to: '/mi-plan/hoy' }}
           />

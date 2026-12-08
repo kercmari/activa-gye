@@ -84,7 +84,7 @@ function Accion({ vista, acceso, onAgendar }: { vista: VistaPsicologo; acceso: A
     return (
       <LinkButton to="/registro?tipo=paciente" variant="primary" className="w-full">
         <Lock className="mr-2 inline h-4 w-4" aria-hidden="true" />
-        Suscríbete para agendar
+        Crear mi cuenta
       </LinkButton>
     );
   }

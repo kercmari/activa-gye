@@ -42,9 +42,9 @@ describe('PsicologoCard (psicólogo real)', () => {
     expect(screen.queryByRole('button', { name: 'Agendar cita' })).not.toBeInTheDocument();
   });
 
-  it('visitante: enlace «Suscríbete para agendar» al registro de paciente', () => {
+  it('visitante: enlace «Crear mi cuenta» al registro de paciente', () => {
     renderCard({ vista: vistaReal(real), acceso: 'visitante' });
-    expect(screen.getByRole('link', { name: /Suscríbete para agendar/ })).toHaveAttribute('href', '/registro?tipo=paciente');
+    expect(screen.getByRole('link', { name: /Crear mi cuenta/ })).toHaveAttribute('href', '/registro?tipo=paciente');
   });
 
   it('paciente con suscripción vigente: «Agendar cita» llama onAgendar', async () => {
