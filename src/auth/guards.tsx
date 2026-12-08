@@ -1,6 +1,7 @@
 /** Protecciones de rutas. Sin sesión → /ingresar?volver=<ruta>. Sin rol → /sin-acceso. */
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './AuthContext';
+import { useCargandoFases } from './cargaFases';
 import type { Role } from '../data';
 import { usePanelProfesional } from './usePanelProfesional';
 
@@ -35,6 +36,9 @@ export function RequireRole({ roles }: { roles: Role[] }) {
 /** Pantallas de paciente (Mi plan, Mensajes): nutricionista y psicólogo van a su panel. Admin entra (modo QA). */
 export function RequirePaciente() {
   const panel = usePanelProfesional();
+  // Mientras cargan las fases, phase2/phase3 valen false: esperar evita mandar al profesional a /perfil por error.
+  const cargandoFases = useCargandoFases();
+  if (panel && cargandoFases) return <Waiting />;
   if (panel) return <Navigate to={panel} replace />;
   return <Outlet />;
 }

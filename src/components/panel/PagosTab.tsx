@@ -112,7 +112,6 @@ function PagosContent({ userId }: { userId: string }) {
         )
       ) : null}
 
-      {invoices.length === 0 && !fase2 ? <p className="text-sm text-slate-600">No tienes cobros.</p> : null}
 
       {invoices.length > 0 ? (
         <>

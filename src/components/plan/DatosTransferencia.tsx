@@ -39,7 +39,7 @@ function CopiarBoton({ label, value }: { label: string; value: string }) {
       className="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-full border border-slate-200 px-2 text-xs font-bold text-navy-900 hover:bg-slate-100"
     >
       {hecho ? <Check className="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-      <span className="hidden sm:inline">{hecho ? 'Copiado' : 'Copiar'}</span>
+      <span className="sr-only sm:not-sr-only" aria-live="polite">{hecho ? 'Copiado' : 'Copiar'}</span>
     </button>
   );
 }

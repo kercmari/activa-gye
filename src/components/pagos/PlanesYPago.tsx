@@ -123,6 +123,14 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
           ))}
         </ul>
       ) : null}
+      {extras.length > 0 ? (
+        <details className="mt-2 text-xs text-slate-600 sm:hidden">
+          <summary className="cursor-pointer font-bold text-brand-blue">Qué incluye</summary>
+          <ul className="mt-1 space-y-1">
+            {extras.map((texto) => <li key={texto}>{texto}</li>)}
+          </ul>
+        </details>
+      ) : null}
       <div className="mt-auto pt-3">
         <Button variant="primary" onClick={onElegir} disabled={disabled} aria-label={`Suscribirme al ${plan.name}`} className="w-full">
           {disabled ? 'Registrando…' : 'Suscribirme'}
