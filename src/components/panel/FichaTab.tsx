@@ -39,7 +39,8 @@ export default function FichaTab() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
+      {current ? <EstadoInicial intake={current} profile={session.profile} /> : null}
       <FichaForm
         intake={current}
         profile={session.profile}
@@ -47,7 +48,6 @@ export default function FichaTab() {
         refresh={refresh}
         onSaved={onSaved}
       />
-      {current ? <EstadoInicial intake={current} profile={session.profile} /> : null}
     </div>
   );
 }
