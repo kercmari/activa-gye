@@ -152,13 +152,12 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
   const ageHint = age !== null ? `Edad: ${age} años` : undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Mi ficha" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
-      <h2 className="display text-2xl text-navy-900">Mi ficha</h2>
+    <form onSubmit={onSubmit} noValidate aria-label="Mi ficha" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 md:p-6">
       {!intake ? (
-        <p className="mt-3 text-slate-600">Completa estos datos y empieza tu semana gratis.</p>
+        <p className="text-slate-600">Completa estos datos y empieza tu semana gratis.</p>
       ) : null}
 
-      <fieldset className="mt-8 grid gap-6 md:grid-cols-2">
+      <fieldset className={`${intake ? '' : 'mt-4 '}grid gap-4 sm:grid-cols-2 md:grid-cols-3`}>
         <legend className="sr-only">Tus datos</legend>
         <TextField
           label="Nombre completo"
@@ -185,7 +184,6 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
           value={v.weight}
           onChange={setText('weight')}
           error={errors.weight}
-          hint="Entre 25 y 350 kg."
         />
         <TextField
           label="Estatura (cm)"
@@ -193,7 +191,6 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
           value={v.height}
           onChange={setText('height')}
           error={errors.height}
-          hint="Entre 100 y 250 cm."
         />
         <SelectField label="Objetivo (opcional)" value={v.goal} onChange={setChoice('goal')} error={errors.goal}>
           <option value="">Sin definir</option>
@@ -201,7 +198,7 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
         </SelectField>
       </fieldset>
 
-      <div className="mt-8 rounded-2xl border border-slate-200">
+      <div className="mt-4 rounded-2xl border border-slate-200">
         <button
           type="button"
           aria-expanded={masDatos}
@@ -268,7 +265,7 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
               </div>
             </fieldset>
           </div>
-          <div className="mt-8">
+          <div className="mt-6">
             {adult ? (
               <FichaFoto
                 preview={preview}
@@ -292,7 +289,7 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
         </div>
       </div>
 
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" variant="primary" size="lg" disabled={saving}>
           {saving ? 'Guardando…' : 'Guardar mi ficha'}
         </Button>

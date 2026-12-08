@@ -28,26 +28,17 @@ export default function EstadoInicial({ intake, profile }: Props) {
     : null;
 
   return (
-    <section aria-labelledby="estado-inicial" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
-      <p className="eyebrow text-brand-orange">Resumen</p>
-      <h2 id="estado-inicial" className="display mt-2 text-2xl text-navy-900">Tu estado inicial</h2>
-
-      <dl className="mt-6 grid gap-6 md:grid-cols-2">
-        <div>
-          <dt className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500">Índice de masa corporal (IMC)</dt>
-          <dd className="mt-2 text-lg font-bold text-navy-900">{bmi.toFixed(1)} · {bmiLabel}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500">Necesidades diarias</dt>
-          <dd className="mt-2 text-lg font-bold text-navy-900">
-            {guide
-              ? `Estimación orientativa: ~${guide.daily_kcal} kcal/día`
-              : 'Elige objetivo y nivel de actividad, y completa tu fecha de nacimiento y género, para ver una estimación.'}
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-6 text-sm text-slate-600">Es una estimación automática; tu nutricionista te dará tu plan.</p>
+    <section aria-labelledby="estado-inicial" className="rounded-[1.75rem] bg-white px-5 py-4 shadow-xl shadow-navy-900/5 md:px-6">
+      <h2 id="estado-inicial" className="text-sm font-extrabold text-navy-900">Tu estado inicial</h2>
+      <p className="mt-1 text-navy-900">
+        <span className="font-bold">IMC {bmi.toFixed(1)} · {bmiLabel}</span>
+        {guide ? <span>{` · ~${guide.daily_kcal} kcal al día`}</span> : null}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        {guide
+          ? 'Estimación orientativa; tu nutricionista te dará tu plan.'
+          : 'Agrega objetivo y nivel de actividad para ver tus calorías del día.'}
+      </p>
     </section>
   );
 }
