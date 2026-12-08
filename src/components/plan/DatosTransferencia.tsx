@@ -13,7 +13,8 @@ export const CUENTA_DEMO = {
 } as const;
 
 const FILAS: { label: string; value: string; copiar?: boolean }[] = [
-  { label: 'Banco', value: `${CUENTA_DEMO.banco} · ${CUENTA_DEMO.tipo}` },
+  { label: 'Banco', value: CUENTA_DEMO.banco },
+  { label: 'Tipo', value: 'Ahorros' },
   { label: 'Número de cuenta', value: CUENTA_DEMO.numero, copiar: true },
   { label: 'Titular', value: CUENTA_DEMO.titular },
   { label: 'RUC', value: CUENTA_DEMO.ruc, copiar: true },
@@ -47,17 +48,17 @@ export default function DatosTransferencia({ monto }: { monto?: string }) {
   return (
     <section aria-label="Datos para transferencia">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold text-navy-900">
+        <h3 className="text-sm font-extrabold text-navy-900">
           {monto ? `Transfiere ${monto} a esta cuenta` : 'Transfiere a esta cuenta'}
         </h3>
         <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">Datos de demostración</span>
       </div>
-      <dl className="mt-3 grid gap-x-6 gap-y-2 rounded-2xl bg-slate-50 px-4 py-3 sm:grid-cols-2">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-slate-50 px-3 py-3">
         {FILAS.map((f) => (
-          <div key={f.label} className="flex items-center justify-between gap-2">
+          <div key={f.label} className="flex min-w-0 flex-wrap items-center justify-between gap-1">
             <div className="min-w-0">
               <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{f.label}</dt>
-              <dd className="truncate font-extrabold text-navy-900">{f.value}</dd>
+              <dd className="break-words text-sm font-extrabold text-navy-900">{f.value}</dd>
             </div>
             {f.copiar ? <CopiarBoton label={f.label} value={f.value} /> : null}
           </div>

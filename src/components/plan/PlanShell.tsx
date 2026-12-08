@@ -28,13 +28,13 @@ export default function PlanShell() {
   return (
     <div className="min-h-screen bg-surface">
       <header className="bg-navy-900 text-white">
-        <div className="mx-auto max-w-6xl px-4 pb-6 pt-6">
+        <div className="mx-auto max-w-6xl px-4 pb-4 pt-4 md:pb-6 md:pt-6">
           <p className="eyebrow !text-brand-blue">Mi plan</p>
-          <h1 className="display mt-1 text-3xl text-white md:text-4xl">{tituloDe(pathname)}</h1>
+          <h1 className="display mt-1 text-2xl text-white md:text-4xl">{tituloDe(pathname)}</h1>
         </div>
       </header>
       <BottomNav active={active} />
-      <main className="mx-auto max-w-6xl px-4 pb-32 pt-6 md:pb-12">
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-4 md:pb-12 md:pt-6">
         <Outlet />
       </main>
     </div>

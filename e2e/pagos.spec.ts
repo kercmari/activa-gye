@@ -44,8 +44,8 @@ test('pagos con planes: plan → comprobante → aprobación → plan activo con
     const paciente = await registrar(page, nombrePaciente);
     await page.goto('/mi-plan/suscripcion');
     await expect(page.getByRole('link', { name: 'Ir a mi semana' })).toBeVisible();
-    await expect(page.getByText('$25 al mes')).toBeVisible();
-    await expect(page.getByText('$40 al mes')).toBeVisible();
+    await expect(page.getByText(/^\$25\s*\/mes/)).toBeVisible();
+    await expect(page.getByText(/^\$40\s*\/mes/)).toBeVisible();
     await expect(page.getByText('Plan básico', { exact: true })).toBeVisible();
     await expect(page.getByText('Plan avanzado', { exact: true })).toBeVisible();
 

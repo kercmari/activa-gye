@@ -157,8 +157,9 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
         <p className="text-slate-600">Completa estos datos y empieza tu semana gratis.</p>
       ) : null}
 
-      <fieldset className={`${intake ? '' : 'mt-4 '}grid gap-4 sm:grid-cols-2 md:grid-cols-3`}>
+      <fieldset className={`${intake ? '' : 'mt-4 '}grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3`}>
         <legend className="sr-only">Tus datos</legend>
+        <div className="col-span-2 md:col-span-1">
         <TextField
           label="Nombre completo"
           autoComplete="name"
@@ -166,6 +167,8 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
           onChange={setText('full_name')}
           error={errors.full_name}
         />
+        </div>
+        <div className="col-span-2 md:col-span-1">
         <TextField
           label="Fecha de nacimiento"
           type="date"
@@ -174,6 +177,7 @@ export default function FichaForm({ intake, profile, userId, refresh, onSaved }:
           error={errors.birth_date}
           hint={ageHint}
         />
+        </div>
         <SelectField label="Género" value={v.sex} onChange={setChoice('sex')} error={errors.sex}>
           <option value="">Elige una opción</option>
           {SEX_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

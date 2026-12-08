@@ -152,21 +152,20 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     vi.mocked(usePhase).mockReturnValue(true);
   });
 
-  it('sin plan muestra el paso 1 «Elige tu plan» además de la línea «No tienes cobros»', async () => {
+  it('sin plan muestra el paso 1 «Elige tu plan» sin la línea «No tienes cobros» (con fase 2 sobra)', async () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([]);
     renderTab();
 
     expect(await screen.findByRole('heading', { name: 'Elige tu plan' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a mi semana' })).toHaveAttribute('href', '/mi-plan/hoy');
-    // El paso 1 va acompañado de la línea «No tienes cobros.», pero no es lo único de la pestaña.
-    expect(screen.getByText('No tienes cobros.')).toBeInTheDocument();
+    expect(screen.queryByText('No tienes cobros.')).not.toBeInTheDocument();
   });
 
   it('pendiente sin comprobante muestra los datos de transferencia y el formulario de comprobante', async () => {
     vi.mocked(repo.listMyInvoices).mockResolvedValue([suscripcion('pendiente')]);
     renderTab();
 
-    expect(await screen.findByText(/activamos tu plan al revisarlo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Activamos tu plan al revisar el comprobante/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Datos para transferencia' })).toHaveTextContent('Banco Guayaquil');
     expect(screen.getByLabelText('Foto o PDF del comprobante')).toBeInTheDocument();
     expect(screen.queryByLabelText('Número de comprobante')).not.toBeInTheDocument();

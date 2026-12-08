@@ -96,15 +96,15 @@ describe('tarjetas de planes', () => {
     expect(screen.queryByText(/recetas/)).toBeNull();
   });
 
-  it('con la fase 3 encendida, cada plan pagado dice «Psicólogos: elige y agenda citas»', async () => {
+  it('con la fase 3 encendida, cada plan pagado dice «Incluye psicólogos»', async () => {
     vi.mocked(usePhase).mockImplementation((n) => n === 3);
     renderPlanes();
-    expect(await screen.findAllByText('Psicólogos: elige y agenda citas')).toHaveLength(2);
+    expect(await screen.findAllByText('Incluye psicólogos')).toHaveLength(2);
   });
 
   it('con la fase 3 apagada no aparece la línea de psicólogos', async () => {
     renderPlanes();
     await screen.findByRole('button', { name: 'Suscribirme al Plan básico' });
-    expect(screen.queryByText('Psicólogos: elige y agenda citas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Incluye psicólogos')).not.toBeInTheDocument();
   });
 });

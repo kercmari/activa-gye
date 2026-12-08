@@ -54,7 +54,7 @@ export default function PlanesYPago({ onDone }: { onDone?: () => void }) {
             {error ? (
               <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p>
             ) : null}
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-3 md:gap-4">
               {planes.data.map((plan) => (
                 <PlanCard
                   key={plan.id}
@@ -100,7 +100,7 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
   const extras = plan.features.filter((texto) => !/consultas al mes/i.test(texto));
   return (
     <li
-      className={`relative flex flex-col rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
+      className={`relative flex flex-col rounded-[1.75rem] bg-white p-4 shadow-xl md:p-5 shadow-navy-900/5 ${recomendado ? 'ring-2 ring-brand-orange' : ''}`}
     >
       {recomendado ? (
         <span className="absolute -top-3 left-6 rounded-full bg-brand-orange px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-brand-orange/30">
@@ -108,13 +108,13 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
         </span>
       ) : null}
       <p className="font-extrabold text-navy-900">{plan.name}</p>
-      <p className="display mt-1 text-2xl text-navy-900">{`${formatPrecio(plan.monthly_price)} al mes`}</p>
+      <p className="display mt-1 text-xl text-navy-900 md:text-2xl">{formatPrecio(plan.monthly_price)}<span className="text-sm text-slate-500"> /mes</span></p>
       {plan.consult_quota !== null && plan.consult_quota !== undefined ? (
-        <p className="mt-1 font-semibold text-slate-700">{`${plan.consult_quota} consultas al mes`}</p>
+        <p className="mt-1 text-sm font-semibold text-slate-700">{`${plan.consult_quota} consultas al mes`}</p>
       ) : null}
-      {psicologia ? <p className="mt-1 text-sm font-semibold text-slate-700">Psicólogos: elige y agenda citas</p> : null}
+      {psicologia ? <p className="mt-1 text-xs font-semibold text-slate-600">Incluye psicólogos</p> : null}
       {extras.length > 0 ? (
-        <ul className="mt-3 space-y-1 text-sm text-slate-600">
+        <ul className="mt-3 hidden space-y-1 text-sm text-slate-600 sm:block">
           {extras.map((texto) => (
             <li key={texto} className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
@@ -123,7 +123,7 @@ function PlanCard({ plan, recomendado, disabled, onElegir }: { plan: Subscriptio
           ))}
         </ul>
       ) : null}
-      <div className="mt-auto pt-4">
+      <div className="mt-auto pt-3">
         <Button variant="primary" onClick={onElegir} disabled={disabled} aria-label={`Suscribirme al ${plan.name}`} className="w-full">
           {disabled ? 'Registrando…' : 'Suscribirme'}
         </Button>
