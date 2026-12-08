@@ -122,4 +122,19 @@ describe('AdminUsuariosPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(h.repo.adminReviewNutri).not.toHaveBeenCalled();
   });
+
+  it('filtra por rol y por texto, con el conteo, y «Ver todos» limpia los dos filtros', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('3 usuarios');
+    await user.selectOptions(screen.getByLabelText('Filtrar por rol'), 'admin');
+    expect(screen.getByText('1 de 3 usuarios')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Rol de yo@activagye.test' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Rol de otra@activagye.test' })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Buscar por correo o nombre'), 'otra');
+    expect(screen.getByText('Ningún usuario coincide')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver todos' }));
+    expect(screen.getByText('3 usuarios')).toBeInTheDocument();
+    expect(screen.getByLabelText('Filtrar por rol')).toHaveValue('');
+  });
 });

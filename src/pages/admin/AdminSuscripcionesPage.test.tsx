@@ -293,6 +293,25 @@ describe('AdminSuscripcionesPage · nutricionista elegido y comprobante', () => 
   });
 });
 
+describe('AdminSuscripcionesPage · filtros', () => {
+  it('el filtro de estado muestra solo pendientes o solo activas, y el buscador filtra por nombre', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Ana Pérez');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'activas');
+    expect(screen.queryByRole('heading', { name: 'Solicitudes pendientes' })).not.toBeInTheDocument();
+    expect(screen.getByText('Luis Soto')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Estado'), 'pendientes');
+    expect(screen.queryByRole('heading', { name: 'Suscripciones activas' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Estado'), 'todas');
+    await user.type(screen.getByLabelText('Buscar por nombre, correo o plan'), 'luis');
+    expect(screen.queryByText('Ana Pérez')).not.toBeInTheDocument();
+    expect(screen.getByText('Luis Soto')).toBeInTheDocument();
+    expect(screen.getByText('Ninguna solicitud coincide')).toBeInTheDocument();
+  });
+});
+
 describe('AdminSuscripcionesPage · listas sin desborde a 360 px', () => {
   it('las listas de pendientes y activas son una columna y sus tarjetas pueden encogerse (RW1 BLOCKING 1)', async () => {
     renderPage();

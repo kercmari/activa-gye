@@ -32,24 +32,24 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
 
   return (
     <article className="relative flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5">
-      <div className="relative h-48 bg-navy-800">
+      <div className="relative h-36 bg-navy-800 sm:h-48">
         <ViewTransition name={`lugar-${place.id}`} share="vt-shared" default="none">
-          <img src={placeImage(place)} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={placeImage(place)} alt="" loading="lazy" className="h-full w-full object-cover object-[center_40%]" />
         </ViewTransition>
         <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-tag shadow">
           {sportName}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-6">
-        <h3 className="display text-xl text-navy-900">{place.name}</h3>
+      <div className="flex flex-1 flex-col p-4 sm:p-6">
+        <h3 className="display text-lg text-navy-900 sm:text-xl">{place.name}</h3>
         <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sky-tag">
           <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{sectorName}{distance ? ` · ${distance}` : ''}</span>
         </p>
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">{description}</p>
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600 sm:mt-3">{description}</p>
 
-        <div className="mt-5 border-t border-slate-100 pt-4">
+        <div className="mt-4 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4">
           <div className="flex items-end justify-between gap-3">
             {verPrecios ? (
               <div className="min-w-0">
@@ -66,14 +66,14 @@ export default function PlaceCard({ place, sectorName, sportName, distanceKm, co
               to={`/lugares/${place.id}`}
               state={{ fotoLugar: placeImage(place) }}
               aria-label={`Ver ${place.name}`}
-              className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-brand-blue transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-sky-100"
+              className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-brand-blue transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-sky-100"
             >
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
 
           {compare ? (
-            <label className="relative z-10 mt-4 inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600">
+            <label className="relative z-10 mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600 sm:mt-3">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-brand-blue"

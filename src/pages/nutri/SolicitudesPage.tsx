@@ -6,7 +6,8 @@ import PhaseGate from '../../components/PhaseGate';
 import NutriShell from '../../components/nutri/NutriShell';
 import { codeOf, hace } from '../../components/nutri/format';
 import { GOAL_LABELS, SEX_LABELS } from '../../components/nutrition/labels';
-import { useAsync } from '../../components/profile/useAsync';
+import { useAsync, type AsyncState } from '../../components/profile/useAsync';
+import Pestanas from '../../components/ui/Pestanas';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
@@ -17,15 +18,17 @@ interface Notice {
 }
 
 /** Códigos que se resuelven llevando al nutricionista a su suscripción. */
+type Vista = 'nuevas' | 'bolsa' | 'conversaciones';
+
 const SUBSCRIPTION_CODES = new Set(['SIN_SUSCRIPCION', 'CUPO_PLAN_LLENO']);
 
 /** Solicitud dirigida a esta nutricionista: el mensaje del paciente y el chat (la respuesta se hace ahí). */
 function DirigidaCard({ r }: { r: CareRequest }) {
   return (
-    <li className="flex flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
+    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-navy-900/5 sm:p-5 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0 space-y-1">
         <p className="font-extrabold text-navy-900">{r.patient_name ?? 'Paciente'}</p>
-        {r.message ? <p className="pt-2 text-slate-700">“{r.message}”</p> : null}
+        {r.message ? <p className="line-clamp-3 break-words pt-1 text-slate-700">“{r.message}”</p> : null}
         <p className="text-xs font-semibold text-slate-400">{hace(r.created_at)}</p>
       </div>
       <LinkButton to={`/solicitudes/${r.id}`} variant="primary" className="shrink-0">Abrir chat</LinkButton>
@@ -34,20 +37,19 @@ function DirigidaCard({ r }: { r: CareRequest }) {
 }
 
 /** Conversaciones con mis pacientes aceptados: aquí llegan también los mensajes «Para el …» de la Agenda. */
-function Conversaciones({ version }: { version: number }) {
-  const lista = useAsync<AdminCareRequestRow[]>(() => repo.listMyCareConversations(), [version]);
+function Conversaciones({ lista }: { lista: AsyncState<AdminCareRequestRow[]> & { reload: () => void } }) {
   return (
     <section aria-labelledby="conversaciones-pacientes" className="space-y-4">
-      <h2 id="conversaciones-pacientes" className="display text-2xl text-navy-900">Conversaciones con tus pacientes</h2>
+      <h2 id="conversaciones-pacientes" className="sr-only">Conversaciones con tus pacientes</h2>
       {lista.status === 'loading' ? <Loading text="Cargando conversaciones…" /> : null}
       {lista.status === 'error' ? <ErrorState message={lista.message} onRetry={lista.reload} /> : null}
       {lista.status === 'ok' && lista.data.length === 0 ? (
         <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Cuando aceptes a un paciente, su conversación aparece aquí.</p>
       ) : null}
       {lista.status === 'ok' && lista.data.length > 0 ? (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {lista.data.map((f) => (
-            <li key={f.id} className="flex min-w-0 flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
+            <li key={f.id} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-navy-900/5 sm:p-5 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0 space-y-1">
                 <p className="font-extrabold text-navy-900">{f.patient_name || 'Paciente'}</p>
                 <p><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Solicitud aceptada</span></p>
@@ -73,7 +75,7 @@ function RequestCard({
   onAccept: (r: CareRequest) => void;
 }) {
   return (
-    <li className="flex flex-col gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:flex-row md:items-start md:justify-between">
+    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-navy-900/5 sm:p-5 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0 space-y-1">
         <p className="font-extrabold text-navy-900">{r.patient_name ?? 'Paciente'}</p>
         <p className="text-sm text-slate-500">
@@ -81,7 +83,7 @@ function RequestCard({
           {r.patient_sex ? ` · ${SEX_LABELS[r.patient_sex]}` : ''}
           {r.patient_goal ? ` · Objetivo: ${GOAL_LABELS[r.patient_goal]}` : ''}
         </p>
-        {r.message ? <p className="pt-2 text-slate-700">“{r.message}”</p> : null}
+        {r.message ? <p className="line-clamp-3 break-words pt-1 text-slate-700">“{r.message}”</p> : null}
         <p className="text-xs font-semibold text-slate-400">{hace(r.created_at)}</p>
       </div>
       <Button variant="primary" onClick={() => onAccept(r)} disabled={busy} className="shrink-0">
@@ -99,12 +101,13 @@ function SolicitudesContent() {
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [version, setVersion] = useState(0);
+  const conversaciones = useAsync<AdminCareRequestRow[]>(() => repo.listMyCareConversations(), []);
+  const [elegida, setElegida] = useState<Vista | null>(null);
 
   const reload = () => {
     setNotice(null);
     state.reload();
-    setVersion((v) => v + 1);
+    conversaciones.reload();
   };
 
   const accept = async (r: CareRequest) => {
@@ -134,41 +137,58 @@ function SolicitudesContent() {
   } else if (state.status === 'error') {
     body = <ErrorState message={state.message} onRetry={reload} />;
   } else {
-    // La lista trae las dirigidas a esta nutricionista y la bolsa sin dirigir: se separan aquí.
+    // La lista trae las dirigidas a esta nutricionista y la bolsa sin dirigir: se separan en pestañas.
     const dirigidas = state.data.filter((r) => r.nutritionist_id !== null && r.nutritionist_id === yo);
     const bolsa = state.data.filter((r) => r.nutritionist_id === null && !gone.has(r.id));
+    // Por defecto se abre «Nuevas» si hay alguna; si no, la bolsa.
+    const vista: Vista = elegida ?? (dirigidas.length > 0 ? 'nuevas' : 'bolsa');
     body = (
-      <div className="space-y-10">
-        {dirigidas.length > 0 ? (
+      <Pestanas<Vista>
+        label="Tipos de solicitudes"
+        value={vista}
+        onChange={setElegida}
+        pestanas={[
+          { id: 'nuevas', label: 'Nuevas', count: dirigidas.length },
+          { id: 'bolsa', label: 'Bolsa', count: bolsa.length },
+          { id: 'conversaciones', label: 'Conversaciones', count: conversaciones.status === 'ok' ? conversaciones.data.length : undefined },
+        ]}
+      >
+        {vista === 'nuevas' ? (
           <section aria-labelledby="solicitudes-para-ti" className="space-y-4">
-            <h2 id="solicitudes-para-ti" className="display text-2xl text-navy-900">Solicitudes para ti</h2>
-            <ul className="space-y-4">
-              {dirigidas.map((r) => (
-                <DirigidaCard key={r.id} r={r} />
-              ))}
-            </ul>
+            <h2 id="solicitudes-para-ti" className="sr-only">Solicitudes para ti</h2>
+            {dirigidas.length === 0 ? (
+              <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Nadie te ha escrito directamente por ahora.</p>
+            ) : (
+              <ul className="space-y-3">
+                {dirigidas.map((r) => (
+                  <DirigidaCard key={r.id} r={r} />
+                ))}
+              </ul>
+            )}
           </section>
         ) : null}
-        <Conversaciones version={version} />
-        <section aria-label="Bolsa de solicitudes" className="space-y-4">
-          {bolsa.length === 0 ? (
-            <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
-          ) : (
-            <ul className="space-y-4">
-              {bolsa.map((r) => (
-                <RequestCard key={r.id} r={r} busy={busyId === r.id} onAccept={accept} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+        {vista === 'bolsa' ? (
+          <section aria-label="Bolsa de solicitudes" className="space-y-4">
+            {bolsa.length === 0 ? (
+              <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
+            ) : (
+              <ul className="space-y-3">
+                {bolsa.map((r) => (
+                  <RequestCard key={r.id} r={r} busy={busyId === r.id} onAccept={accept} />
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+        {vista === 'conversaciones' ? <Conversaciones lista={conversaciones} /> : null}
+      </Pestanas>
     );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">Aquí ves las solicitudes y las conversaciones con tus pacientes. Responde en el chat.</p>
+        <p className="text-sm text-slate-600">Nuevas: te escribieron a ti. Bolsa: cualquier nutricionista puede aceptarlas. Conversaciones: tus pacientes aceptados.</p>
         <Button variant="secondary" onClick={reload}>Actualizar</Button>
       </div>
 

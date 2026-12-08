@@ -11,6 +11,7 @@ import {
   ruta,
   salir,
   suscribirPaciente,
+  verSolicitudEnPestanas,
 } from './helpers';
 
 // Semana gratis de punta a punta: registro → ficha → Día 1 → chequeo → Agenda (candado y muro) →
@@ -181,7 +182,7 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     await ingresar(page, NUTRI.correo, NUTRI.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/nutri/solicitudes');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Paciente semana demo' }).first()).toBeVisible();
+    await verSolicitudEnPestanas(page, 'Paciente semana demo');
     await salir(page);
   });
 });

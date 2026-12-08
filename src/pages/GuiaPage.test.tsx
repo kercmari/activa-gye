@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import GuiaPage from './GuiaPage';
@@ -175,5 +175,21 @@ describe('GuiaPage', () => {
     expect(scope.queryByRole('heading', { name: 'Evita' })).not.toBeInTheDocument();
     expect(scope.queryByText('Pasos')).not.toBeInTheDocument();
     expect(scope.queryByText(/Fuente:/)).not.toBeInTheDocument();
+  });
+
+  it('«Volver arriba» aparece solo al bajar más de una pantalla y sube al inicio', async () => {
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    renderPage();
+    await screen.findByRole('group', { name: 'Categorías' });
+    expect(screen.queryByRole('button', { name: 'Volver arriba' })).not.toBeInTheDocument();
+    Object.defineProperty(window, 'scrollY', { value: 5000, configurable: true });
+    fireEvent.scroll(window);
+    await user.click(await screen.findByRole('button', { name: 'Volver arriba' }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('button', { name: 'Volver arriba' })).not.toBeInTheDocument();
+    scrollTo.mockRestore();
   });
 });
