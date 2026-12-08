@@ -134,8 +134,8 @@ test('2. la nutricionista ve la solicitud en «Solicitudes para ti» y escribe e
     await expect.poll(() => ruta(page)).toBe('/perfil');
 
     await page.goto('/nutri/solicitudes');
-    // Con una solicitud dirigida, «Nuevas» se abre por defecto.
-    await expect(page.getByRole('tab', { name: /^Nuevas/ })).toHaveAttribute('aria-selected', 'true');
+    // Con una solicitud dirigida, «Para ti» se abre por defecto.
+    await expect(page.getByRole('tab', { name: /^Para ti/ })).toHaveAttribute('aria-selected', 'true');
     const fila = page.getByRole('listitem').filter({ hasText: p.nombre });
     await expect(fila.getByText(MENSAJE_PACIENTE)).toBeVisible();
     await fila.getByRole('link', { name: 'Abrir chat', exact: true }).click();
