@@ -1,4 +1,6 @@
-/** /mi-plan/progreso: resumen de la semana gratis, gráficos de chequeos e historial. */
+/** /mi-plan/progreso: todo de un vistazo. Resumen en una tarjeta, barras por día, gráficos de ánimo y peso; registros y calendario del nutricionista se abren a pedido. */
+import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
@@ -11,6 +13,7 @@ import { formatDate } from '../../components/nutrition/labels';
 
 const DIAS_CHEQUEO = 30;
 const EMOJI_ANIMO = ['', '😣', '🙁', '😐', '🙂', '😄'];
+const NOMBRE_ANIMO = ['', 'Muy mal', 'Mal', 'Regular', 'Bien', 'Muy bien'];
 
 /** «21/11», sin año, para los ejes de los gráficos. */
 function corto(iso: string): string {
@@ -23,9 +26,9 @@ function promedio(values: number[]): number | null {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
-function resumenPeso(checkins: DailyCheckin[]): string {
+function resumenPeso(checkins: DailyCheckin[]): string | null {
   const pesos = checkins.filter((c) => c.weight_kg !== null);
-  if (pesos.length < 2) return 'Registra dos pesos para ver el cambio';
+  if (pesos.length < 2) return null;
   const delta = (pesos[pesos.length - 1].weight_kg as number) - (pesos[0].weight_kg as number);
   if (Math.abs(delta) < 0.05) return 'Sin cambio';
   const signo = delta > 0 ? '+' : '−';
@@ -38,39 +41,71 @@ function porcentajeItems(trial: Trial): number {
   return total === 0 ? 0 : Math.round((hechos / total) * 100);
 }
 
+/** Resumen en una sola tarjeta: días, actividades, ánimo promedio (carita) y cambio de peso si hay dos pesos. */
 function Resumen({ trial, checkins }: { trial: Trial; checkins: DailyCheckin[] }) {
   const animo = promedio(checkins.map((c) => c.mood));
+  const redondo = animo === null ? null : Math.round(animo);
   const completados = trial.days.filter((d) => d.completed_at).length;
-  const tarjetas = [
-    { label: 'Días completados', value: `${completados} de 7` },
-    { label: 'Actividades cumplidas', value: `${porcentajeItems(trial)}%` },
-    { label: 'Ánimo promedio', value: animo === null ? '—' : `${animo.toFixed(1).replace('.', ',')} de 5` },
-    { label: 'Cambio de peso', value: resumenPeso(checkins) },
+  const peso = resumenPeso(checkins);
+  const datos: { label: string; value: ReactNode }[] = [
+    { label: 'Días cumplidos', value: `${completados} de 7` },
+    { label: 'Actividades', value: `${porcentajeItems(trial)}%` },
+    {
+      label: 'Te sientes',
+      value:
+        redondo === null ? '—' : (
+          <>
+            <span aria-hidden="true">{EMOJI_ANIMO[redondo]}</span> {NOMBRE_ANIMO[redondo]}
+          </>
+        ),
+    },
+    ...(peso ? [{ label: 'Peso', value: peso }] : []),
   ];
   return (
-    <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {tarjetas.map((t) => (
-        <div key={t.label} className="rounded-[1.5rem] bg-white p-5 shadow-xl shadow-navy-900/5">
-          <dt className="text-xs font-extrabold uppercase tracking-[0.15em] text-slate-500">{t.label}</dt>
-          <dd className="display mt-2 text-xl text-navy-900">{t.value}</dd>
+    <dl className={`grid grid-cols-2 gap-x-4 gap-y-3 rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 ${datos.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+      {datos.map((d) => (
+        <div key={d.label}>
+          <dt className="text-xs font-bold text-slate-500">{d.label}</dt>
+          <dd className="display mt-1 text-xl text-navy-900">{d.value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-/** Barras por día de la semana gratis: ítems cumplidos sobre ítems del día. */
+/** Botón que abre o cierra un bloque (aria-expanded + aria-controls). */
+function Desplegable({ id, abrir, cerrar, children }: { id: string; abrir: string; cerrar: string; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={abierto}
+        aria-controls={id}
+        onClick={() => setAbierto((v) => !v)}
+        className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-bold text-brand-blue hover:underline"
+      >
+        {abierto ? cerrar : abrir}
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+      </button>
+      <div id={id} hidden={!abierto} className="mt-3">
+        {abierto ? children : null}
+      </div>
+    </div>
+  );
+}
+
+/** Barras por día de la semana gratis: actividades cumplidas sobre las del día. */
 function BarrasDias({ trial }: { trial: Trial }) {
   return (
-    <section aria-labelledby="barras-dias" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <h2 id="barras-dias" className="eyebrow mb-5 text-brand-orange">Cumplimiento por día</h2>
-      <ul className="grid grid-cols-7 items-end gap-2" style={{ minHeight: '10rem' }}>
+    <section aria-labelledby="barras-dias" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+      <h2 id="barras-dias" className="text-sm font-bold text-slate-500">Por día</h2>
+      <ul className="mt-3 grid grid-cols-7 items-end gap-2" style={{ minHeight: '6rem' }}>
         {trial.days.map((d) => {
           const pct = d.items_total === 0 ? 0 : Math.round((d.items_done / d.items_total) * 100);
           const texto = d.items_total === 0 ? 'Sin actividades' : `${d.items_done} de ${d.items_total} actividades`;
           return (
             <li key={d.day_number} className="flex h-full flex-col items-center justify-end gap-2">
-              <span className="text-xs font-bold text-slate-600">{d.items_total === 0 ? '' : `${pct}%`}</span>
               <div
                 role="img"
                 aria-label={`Día ${d.day_number}: ${texto}`}
@@ -88,8 +123,7 @@ function BarrasDias({ trial }: { trial: Trial }) {
 
 function Historial({ checkins }: { checkins: DailyCheckin[] }) {
   return (
-    <section aria-labelledby="historial" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
-      <h2 id="historial" className="eyebrow mb-5 text-brand-orange">Tus registros diarios</h2>
+    <section aria-label="Tus registros diarios" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[26rem] text-left text-sm" aria-label="Tus registros diarios">
           <thead className="text-xs uppercase tracking-[0.15em] text-slate-500">
@@ -126,7 +160,7 @@ function Graficos({ checkins }: { checkins: DailyCheckin[] }) {
   const pesoMax = pesos.length ? Math.ceil(Math.max(...pesos)) + 1 : 120;
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-4">
       <MiniLineChart title="Ánimo" unit="de 5" points={puntos((c) => c.mood)} min={1} max={5} />
       <MiniLineChart title="Peso" unit="kg" points={puntos((c) => c.weight_kg)} min={pesoMin} max={pesoMax} decimals={1} />
     </div>
@@ -150,8 +184,7 @@ export default function ProgresoPage() {
 
   return (
     <div className="pb-28">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <p className="text-slate-600">Cómo vas con tu semana gratis, día a día.</p>
+      <div className="mx-auto max-w-6xl space-y-5">
         {cargando ? <Loading text="Cargando tu progreso…" /> : null}
 
         {!cargando && semana.error ? (
@@ -161,7 +194,7 @@ export default function ProgresoPage() {
         {!cargando && !semana.error && !hayPlan ? (
           <EmptyState
             title="Aún no tienes semana gratis"
-            text="Completa tu ficha y genera tu semana gratis para ver tu progreso aquí."
+            text="Llena tu ficha y empieza tu semana gratis para ver tu progreso."
             action={{ label: 'Ir a Hoy', to: '/mi-plan/hoy' }}
           />
         ) : null}
@@ -176,8 +209,8 @@ export default function ProgresoPage() {
 
         {!cargando && checkins.status === 'ok' && checkins.data.length === 0 ? (
           <EmptyState
-            title="Aún no tienes registros: dinos cómo te sientes en Hoy"
-            text="Registra cómo te sientes, tu peso y tus vasos de agua para ver tu progreso."
+            title="Aún no tienes registros"
+            text="Dinos cómo te sientes en Hoy."
             action={{ label: 'Ir a Hoy', to: '/mi-plan/hoy' }}
           />
         ) : null}
@@ -185,15 +218,19 @@ export default function ProgresoPage() {
         {!cargando && checkins.status === 'ok' && checkins.data.length > 0 ? (
           <>
             <Graficos checkins={checkins.data} />
-            <Historial checkins={checkins.data} />
+            <Desplegable id="mis-registros" abrir="Ver mis registros" cerrar="Ocultar mis registros">
+              <Historial checkins={checkins.data} />
+            </Desplegable>
           </>
         ) : null}
 
-        {/* Plan con tu nutricionista (fase 2): días cumplidos del mes y registro de peso (antes Mi panel → Calendario y progreso). */}
+        {/* Plan con tu nutricionista (fase 2): calendario del mes y peso, a pedido para no alargar la página. */}
         {fase2 ? (
-          <section aria-labelledby="plan-nutri-titulo" className="space-y-6 border-t border-slate-200 pt-8">
-            <h2 id="plan-nutri-titulo" className="display text-2xl text-navy-900">Tu plan con tu nutricionista</h2>
-            <CalendarioTab />
+          <section aria-labelledby="plan-nutri-titulo" className="space-y-2 border-t border-slate-200 pt-5">
+            <h2 id="plan-nutri-titulo" className="display text-xl text-navy-900">Tu plan con tu nutricionista</h2>
+            <Desplegable id="calendario-nutri" abrir="Ver mi calendario" cerrar="Ocultar mi calendario">
+              <CalendarioTab />
+            </Desplegable>
           </section>
         ) : null}
       </div>
