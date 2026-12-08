@@ -60,10 +60,12 @@ describe('TableroPage', () => {
     expect(screen.getByRole('link', { name: 'Mejorar plan' })).toHaveAttribute('href', '/nutri/suscripcion');
   });
 
-  it('tiene un enlace «Citas» hacia /nutri/citas', async () => {
+  it('no repite los destinos de la barra (Pacientes y Citas están arriba)', async () => {
     vi.mocked(repo.getNutriDashboard).mockResolvedValue(dashboard());
     renderPage();
-    expect(await screen.findByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/nutri/citas');
+    expect(await screen.findByText('Ver solicitudes')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Citas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver mis pacientes' })).not.toBeInTheDocument();
   });
 
   it('muestra «sin límite» cuando daily_record_limit es null', async () => {

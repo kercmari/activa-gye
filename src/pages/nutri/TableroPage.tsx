@@ -86,15 +86,11 @@ function TableroContent({ isAdmin }: { isAdmin: boolean }) {
         <StatCard
           label="Solicitudes abiertas"
           value={d.open_requests}
-          hint="Ver la bolsa de solicitudes"
+          hint="Ver solicitudes"
           to="/nutri/solicitudes"
         />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <LinkButton to="/nutri/pacientes" variant="secondary" size="md">Ver mis pacientes</LinkButton>
-        <LinkButton to="/nutri/citas" variant="secondary" size="md">Citas</LinkButton>
-      </div>
     </div>
   );
 }
@@ -104,7 +100,7 @@ export default function Page() {
   const isAdmin = session?.profile.role === 'admin';
   return (
     <PhaseGate phase={2} title="Panel del nutricionista" back={{ to: '/', label: 'Ir al inicio' }}>
-      <NutriShell title="Tablero">
+      <NutriShell title="Inicio">
         <TableroContent isAdmin={isAdmin} />
       </NutriShell>
     </PhaseGate>

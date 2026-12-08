@@ -83,11 +83,11 @@ describe('Header', () => {
     expect(screen.getByTestId('campana')).toBeInTheDocument();
   });
 
-  it('el menú del avatar queda en Mi perfil, Notificaciones y Salir (más Panel nutricionista para la administración)', () => {
+  it('el menú del avatar: Mi perfil, Notificaciones, Mi suscripción (nutricionista) y Salir; Panel nutricionista solo para la administración', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     const { unmount } = renderHeader();
     const menu = screen.getByRole('menu', { hidden: true });
-    expect(within(menu).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones']);
+    expect(within(menu).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones', 'Mi suscripción']);
     expect(within(menu).getByRole('button', { name: 'Salir', hidden: true })).toBeInTheDocument();
     unmount();
 
@@ -101,7 +101,7 @@ describe('Header', () => {
     const textos = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     const a = renderHeader();
-    expect(textos()).toEqual(['Solicitudes', 'Pacientes', 'Citas', 'Perfil', 'Explorar']);
+    expect(textos()).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas', 'Perfil', 'Explorar']);
     a.unmount();
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
     const b = renderHeader();

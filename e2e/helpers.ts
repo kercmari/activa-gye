@@ -222,18 +222,18 @@ export async function expectPagina(page: Page) {
 }
 
 /**
- * Nutricionista: acepta la solicitud del paciente `nombre` en la bolsa.
+ * Nutricionista: acepta la solicitud del paciente `nombre` en «Sin asignar».
  * Si el cupo del plan está lleno, pide un plan, el admin lo aprueba y vuelve a aceptar. Deja la página en /nutri/pacientes/:id
  * y devuelve esa ruta.
  */
 /**
- * Nutricionista en /nutri/solicitudes: recorre las pestañas Nuevas, Bolsa y Conversaciones
+ * Nutricionista en /nutri/solicitudes: recorre las pestañas Para ti, Sin asignar y Conversaciones
  * hasta ver una fila de `nombre` (una solicitud puede estar en cualquiera según su estado).
  */
 export async function verSolicitudEnPestanas(page: Page, nombre: string) {
-  await expect(page.getByRole('tab', { name: /^Nuevas/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Para ti/ })).toBeVisible();
   await expect.poll(async () => {
-    for (const pestana of [/^Nuevas/, /^Bolsa/, /^Conversaciones/]) {
+    for (const pestana of [/^Para ti/, /^Sin asignar/, /^Conversaciones/]) {
       await page.getByRole('tab', { name: pestana }).click();
       if (await page.getByRole('listitem').filter({ hasText: nombre }).first().isVisible()) return true;
     }
@@ -246,7 +246,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
   await expect.poll(() => ruta(page)).toBe('/perfil');
   await page.goto('/nutri/solicitudes');
   await expectPagina(page);
-  await page.getByRole('tab', { name: /^Bolsa/ }).click();
+  await page.getByRole('tab', { name: /^Sin asignar/ }).click();
   const fila = page.getByRole('listitem').filter({ hasText: nombre });
   await expect(fila).toBeVisible();
 
@@ -267,7 +267,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/nutri/solicitudes');
     await expectPagina(page);
-    await page.getByRole('tab', { name: /^Bolsa/ }).click();
+    await page.getByRole('tab', { name: /^Sin asignar/ }).click();
     await page.getByRole('listitem').filter({ hasText: nombre }).getByRole('button', { name: 'Aceptar', exact: true }).click();
   }
   await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);

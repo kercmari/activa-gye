@@ -29,6 +29,7 @@ export function destinosDe(role: Role | undefined, phase2: boolean, phase3: bool
     case 'nutricionista':
       return phase2
         ? [
+            { to: '/nutri', label: 'Inicio', icon: House, end: true },
             { to: '/nutri/solicitudes', label: 'Solicitudes', icon: Inbox },
             { to: '/nutri/pacientes', label: 'Pacientes', icon: Users },
             { to: '/nutri/citas', label: 'Citas', icon: CalendarDays, contador: 'pendientes' },

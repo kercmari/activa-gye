@@ -194,7 +194,7 @@ function SuscripcionData() {
       <section aria-labelledby="planes" className="space-y-4">
         <h2 id="planes" className="display text-2xl text-navy-900">Planes</h2>
         <p className="text-sm text-slate-500">
-          Cada plan se diferencia por sus cupos de pacientes y registros por día. Para pedir un plan de pago se abre tu correo con el pedido listo.
+          Los planes cambian en cupos de pacientes y registros por día. Al pedir uno, se abre tu correo con el pedido listo.
         </p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <FreeCard
@@ -247,7 +247,7 @@ function SuscripcionContent() {
 export default function Page() {
   return (
     <PhaseGate phase={2} title="Mi plan" back={{ to: '/', label: 'Ir al inicio' }}>
-      <NutriShell title="Mi plan">
+      <NutriShell title="Mi suscripción">
         <SuscripcionContent />
       </NutriShell>
     </PhaseGate>

@@ -77,7 +77,7 @@ describe('SolicitudesPage', () => {
     expect(await screen.findByText('Ficha del paciente')).toBeInTheDocument();
   });
 
-  it('muestra «Solicitudes para ti» con el mensaje y «Abrir chat», y la bolsa sin dirigidas', async () => {
+  it('muestra «Solicitudes para ti» con el mensaje y «Abrir chat», y «Sin asignar» sin dirigidas', async () => {
     const dirigida: CareRequest = {
       ...SOLICITUD,
       id: 'r2',
@@ -88,15 +88,15 @@ describe('SolicitudesPage', () => {
     vi.mocked(repo.listOpenCareRequests).mockResolvedValue([SOLICITUD, dirigida]);
     renderPage();
 
-    // Con una dirigida se abre «Nuevas» por defecto.
+    // Con una dirigida se abre «Para ti» por defecto.
     expect(await screen.findByRole('heading', { name: 'Solicitudes para ti' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Nuevas (1)' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Bolsa (1)' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Para ti (1)' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Sin asignar (1)' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByText('“Necesito un plan para diabetes”')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/r2');
     expect(screen.queryByText('Ana Pérez')).not.toBeInTheDocument();
-    // La bolsa conserva su «Aceptar» y no repite la dirigida.
-    await userEvent.click(screen.getByRole('tab', { name: 'Bolsa (1)' }));
+    // «Sin asignar» conserva su «Aceptar» y no repite la dirigida.
+    await userEvent.click(screen.getByRole('tab', { name: 'Sin asignar (1)' }));
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
     expect(screen.queryByText('Luis Mora')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(1);
@@ -123,14 +123,14 @@ describe('SolicitudesPage', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Conversaciones (1)' }));
     const seccion = await screen.findByRole('region', { name: 'Conversaciones con tus pacientes' });
     expect(await within(seccion).findByText('Ana Pérez')).toBeInTheDocument();
-    expect(within(seccion).getByText('Solicitud aceptada')).toBeInTheDocument();
     expect(within(seccion).getByText('“Para el lunes: cena ligera”')).toBeInTheDocument();
     expect(within(seccion).getByRole('link', { name: 'Abrir chat' })).toHaveAttribute('href', '/solicitudes/c9');
   });
 
-  it('sin dirigidas abre la bolsa; con las flechas se cambia de pestaña', async () => {
+  it('sin dirigidas abre «Sin asignar»; con las flechas se cambia de pestaña', async () => {
     renderPage();
-    const bolsa = await screen.findByRole('tab', { name: 'Bolsa (1)' });
+    const bolsa = await screen.findByRole('tab', { name: 'Sin asignar (1)' });
+    expect(screen.getByText('Pacientes que buscan nutricionista. Quien acepta primero, lo atiende.')).toBeInTheDocument();
     expect(bolsa).toHaveAttribute('aria-selected', 'true');
     bolsa.focus();
     await userEvent.keyboard('{ArrowRight}');
@@ -141,6 +141,6 @@ describe('SolicitudesPage', () => {
   it('sin conversaciones explica dónde aparecerán', async () => {
     renderPage();
     await userEvent.click(await screen.findByRole('tab', { name: /^Conversaciones/ }));
-    expect(await screen.findByText('Cuando aceptes a un paciente, su conversación aparece aquí.')).toBeInTheDocument();
+    expect(await screen.findByText('Aún no tienes conversaciones.')).toBeInTheDocument();
   });
 });

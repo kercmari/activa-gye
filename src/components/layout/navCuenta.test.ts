@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esProfesional, inicioDe } from './navCuenta';
+import { destinosDe, esProfesional, inicioDe } from './navCuenta';
 
 describe('esProfesional', () => {
   it('solo nutricionista y psicólogo', () => {
@@ -23,5 +23,12 @@ describe('inicioDe', () => {
   it('admin y paciente', () => {
     expect(inicioDe('admin', true, true)).toBe('/admin');
     expect(inicioDe('usuario', true, true)).toBe('/mi-plan/hoy');
+  });
+});
+
+describe('destinosDe nutricionista', () => {
+  it('con fase 2: Inicio (tablero), Solicitudes, Pacientes, Citas y Perfil', () => {
+    expect(destinosDe('nutricionista', true, false).map((d) => d.label)).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas', 'Perfil']);
+    expect(destinosDe('nutricionista', true, false)[0]).toMatchObject({ to: '/nutri', end: true });
   });
 });

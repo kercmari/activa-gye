@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { RefreshCw } from 'lucide-react';
 import { repo, type AdminCareRequestRow, type CareRequest } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import PhaseGate from '../../components/PhaseGate';
@@ -9,7 +10,7 @@ import { GOAL_LABELS, SEX_LABELS } from '../../components/nutrition/labels';
 import { useAsync, type AsyncState } from '../../components/profile/useAsync';
 import Pestanas from '../../components/ui/Pestanas';
 import { Button, LinkButton } from '../../components/ui/Button';
-import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
+import { ErrorState, Loading, errorMessage } from '../../components/ui/States';
 
 interface Notice {
   message: string;
@@ -44,7 +45,7 @@ function Conversaciones({ lista }: { lista: AsyncState<AdminCareRequestRow[]> & 
       {lista.status === 'loading' ? <Loading text="Cargando conversaciones…" /> : null}
       {lista.status === 'error' ? <ErrorState message={lista.message} onRetry={lista.reload} /> : null}
       {lista.status === 'ok' && lista.data.length === 0 ? (
-        <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Cuando aceptes a un paciente, su conversación aparece aquí.</p>
+        <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Aún no tienes conversaciones.</p>
       ) : null}
       {lista.status === 'ok' && lista.data.length > 0 ? (
         <ul className="space-y-3">
@@ -52,7 +53,6 @@ function Conversaciones({ lista }: { lista: AsyncState<AdminCareRequestRow[]> & 
             <li key={f.id} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-navy-900/5 sm:p-5 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0 space-y-1">
                 <p className="font-extrabold text-navy-900">{f.patient_name || 'Paciente'}</p>
-                <p><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Solicitud aceptada</span></p>
                 {f.last_message ? <p className="line-clamp-2 break-words pt-1 text-slate-700">“{f.last_message}”</p> : null}
                 <p className="text-xs font-semibold text-slate-400">{hace(f.last_at)}</p>
               </div>
@@ -92,6 +92,13 @@ function RequestCard({
     </li>
   );
 }
+
+/** Una línea que explica solo la pestaña abierta. */
+const AYUDA: Record<Vista, string> = {
+  nuevas: 'Pacientes que te eligieron a ti.',
+  bolsa: 'Pacientes que buscan nutricionista. Quien acepta primero, lo atiende.',
+  conversaciones: 'Tus pacientes aceptados.',
+};
 
 function SolicitudesContent() {
   const navigate = useNavigate();
@@ -140,16 +147,27 @@ function SolicitudesContent() {
     // La lista trae las dirigidas a esta nutricionista y la bolsa sin dirigir: se separan en pestañas.
     const dirigidas = state.data.filter((r) => r.nutritionist_id !== null && r.nutritionist_id === yo);
     const bolsa = state.data.filter((r) => r.nutritionist_id === null && !gone.has(r.id));
-    // Por defecto se abre «Nuevas» si hay alguna; si no, la bolsa.
+    // Por defecto se abre «Para ti» si hay alguna; si no, «Sin asignar».
     const vista: Vista = elegida ?? (dirigidas.length > 0 ? 'nuevas' : 'bolsa');
     body = (
       <Pestanas<Vista>
         label="Tipos de solicitudes"
         value={vista}
         onChange={setElegida}
+        extra={
+          <button
+            type="button"
+            onClick={reload}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-navy-900 hover:bg-white"
+          >
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Actualizar
+          </button>
+        }
+        ayuda={AYUDA[vista]}
         pestanas={[
-          { id: 'nuevas', label: 'Nuevas', count: dirigidas.length },
-          { id: 'bolsa', label: 'Bolsa', count: bolsa.length },
+          { id: 'nuevas', label: 'Para ti', count: dirigidas.length },
+          { id: 'bolsa', label: 'Sin asignar', count: bolsa.length },
           { id: 'conversaciones', label: 'Conversaciones', count: conversaciones.status === 'ok' ? conversaciones.data.length : undefined },
         ]}
       >
@@ -157,7 +175,7 @@ function SolicitudesContent() {
           <section aria-labelledby="solicitudes-para-ti" className="space-y-4">
             <h2 id="solicitudes-para-ti" className="sr-only">Solicitudes para ti</h2>
             {dirigidas.length === 0 ? (
-              <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Nadie te ha escrito directamente por ahora.</p>
+              <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">Nadie te ha escrito todavía.</p>
             ) : (
               <ul className="space-y-3">
                 {dirigidas.map((r) => (
@@ -168,9 +186,9 @@ function SolicitudesContent() {
           </section>
         ) : null}
         {vista === 'bolsa' ? (
-          <section aria-label="Bolsa de solicitudes" className="space-y-4">
+          <section aria-label="Solicitudes sin asignar" className="space-y-4">
             {bolsa.length === 0 ? (
-              <EmptyState title="Solicitudes" text="No hay solicitudes abiertas por ahora." action={{ label: 'Actualizar', onClick: reload }} />
+              <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">No hay pacientes esperando.</p>
             ) : (
               <ul className="space-y-3">
                 {bolsa.map((r) => (
@@ -187,11 +205,6 @@ function SolicitudesContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">Nuevas: te escribieron a ti. Bolsa: cualquier nutricionista puede aceptarlas. Conversaciones: tus pacientes aceptados.</p>
-        <Button variant="secondary" onClick={reload}>Actualizar</Button>
-      </div>
-
       {notice ? (
         <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 md:flex-row md:items-center md:justify-between">
           <p className="font-bold text-brand-orange-dark">{notice.message}</p>

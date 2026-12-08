@@ -182,15 +182,9 @@ function PacientesContent() {
       </div>
 
       {pacientes.length === 0 ? (
-        <div className="rounded-[1.75rem] bg-white p-8 text-center shadow-xl shadow-navy-900/5">
-          <p className="display text-2xl text-navy-900">Mis pacientes</p>
-          <p className="mt-2 text-slate-600">
-            Agrega a una persona que ya tenga cuenta en VITGO. Podrás armar su semana de recetas desde su ficha.
-          </p>
-          <div className="mt-6 flex justify-center">
-            <Button variant="primary" size="md" onClick={abrir}>Agregar mi primer paciente</Button>
-          </div>
-        </div>
+        <p className="rounded-[1.75rem] bg-white p-6 text-slate-600 shadow-xl shadow-navy-900/5">
+          Agrega a una persona que ya tenga cuenta en VITGO. Desde su ficha armas su semana de recetas.
+        </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-[1.75rem] bg-white px-6 shadow-xl shadow-navy-900/5">
           {pacientes.map((p) => <PatientRow key={p.patient_id} p={p} />)}

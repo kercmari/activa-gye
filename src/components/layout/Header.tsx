@@ -53,6 +53,9 @@ function AccountLinks({ session, phase2, destinos = [], contadores, onSignOut, o
       ))}
       <Link to="/perfil" className={itemClass} onClick={onNavigate}>Mi perfil</Link>
       {phase2 ? <Link to="/notificaciones" className={itemClass} onClick={onNavigate}>Notificaciones</Link> : null}
+      {phase2 && session.profile.role === 'nutricionista' ? (
+        <Link to="/nutri/suscripcion" className={itemClass} onClick={onNavigate}>Mi suscripción</Link>
+      ) : null}
       {phase2 && canSeePanel(session) ? (
         <Link to="/nutri" className={itemClass} onClick={onNavigate}>Panel nutricionista</Link>
       ) : null}
