@@ -84,6 +84,7 @@ describe('TrialProgress', () => {
     expect(screen.getByLabelText('Día 3: cerrado')).toBeInTheDocument();
 
     expect(screen.getByText('Ánimo: Bien/5')).toBeInTheDocument();
+    expect(screen.queryByText(/Agua:/)).not.toBeInTheDocument();
     expect(screen.getByText('Peso: 71.5 kg')).toBeInTheDocument();
     expect(screen.getByText('Nota: Buen día')).toBeInTheDocument();
     expect(screen.getByText(/Maní/)).toBeInTheDocument();

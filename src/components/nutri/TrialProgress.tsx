@@ -109,7 +109,6 @@ export default function TrialProgress({ patientId }: { patientId: string }) {
                 <span className="font-bold text-navy-900">{formatDateLong(c.checkin_date)}</span>
                 <span>Ánimo: {MOOD_LABELS[c.mood] ?? c.mood}/5</span>
                 <span>Peso: {c.weight_kg != null ? `${c.weight_kg} kg` : '—'}</span>
-                <span>Agua: {c.water_glasses != null ? `${c.water_glasses} vasos` : '—'}</span>
                 {c.note ? <span className="text-slate-600 md:basis-full">Nota: {c.note}</span> : null}
               </li>
             ))}

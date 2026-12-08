@@ -69,12 +69,12 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
       await items.nth(i).click();
       await expect(items.nth(i)).toBeChecked();
     }
+    // Un toque en la carita guarda el registro de hoy.
     await page.getByRole('button', { name: '4 de 5, Bien', exact: true }).click();
-    await page.getByRole('button', { name: 'Guardar mi registro de hoy', exact: true }).click();
-    await expect(page.getByText('Registro de hoy guardado')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Hoy te sientes/ })).toBeVisible();
     // El Día 1 ya cumple: el recuadro verde dice el texto exacto del diseño (con datos reales de la base).
     await expect(
-      page.getByText('¡Día 1 completado! El Día 2 se abre mañana al comenzar el día (00:00, hora de Guayaquil).', { exact: true }),
+      page.getByText('¡Día 1 completado! El Día 2 se abre mañana.', { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Día 1', level: 2 }).first()).toBeVisible();
     await expect(page.getByText('Vuelve mañana:', { exact: false })).toHaveCount(0);
