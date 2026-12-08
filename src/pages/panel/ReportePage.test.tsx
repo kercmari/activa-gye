@@ -32,7 +32,7 @@ function renderPage() {
     <MemoryRouter initialEntries={['/mi-panel/reporte']}>
       <Routes>
         <Route path="/mi-panel/reporte" element={<ReportePage />} />
-        <Route path="/mi-panel" element={<p>Mi panel</p>} />
+        <Route path="/mi-plan/progreso" element={<p>Mi progreso</p>} />
       </Routes>
     </MemoryRouter>,
   );

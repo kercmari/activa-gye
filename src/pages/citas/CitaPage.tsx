@@ -86,8 +86,8 @@ export default function CitaPage() {
   const volver = cita
     ? cita.my_role === 'profesional'
       ? cita.kind === 'psicologia' ? '/psico' : '/nutri/citas'
-      : '/mi-panel'
-    : '/mi-panel';
+      : session?.profile.role === 'admin' ? '/admin/citas' : '/solicitudes'
+    : session?.profile.role === 'admin' ? '/admin/citas' : '/solicitudes';
   const fase = cita?.kind === 'nutricion' ? 2 : 3;
 
   return (

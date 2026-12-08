@@ -40,7 +40,7 @@ function renderPage(url = '/registro') {
       <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/registro" element={<RegistroPage />} />
-          <Route path="/mi-panel" element={<LocationProbe />} />
+          <Route path="/mi-plan/ficha" element={<LocationProbe />} />
           <Route path="/perfil" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
@@ -102,14 +102,14 @@ describe('RegistroPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('La foto debe ser JPG, PNG o WebP de hasta 5 MB.');
   });
 
-  it('registro de paciente exitoso navega a /mi-panel y envía la foto y el tipo', async () => {
+  it('registro de paciente exitoso navega a /mi-plan/ficha y envía la foto y el tipo', async () => {
     const user = userEvent.setup();
     renderPage();
     await fillBase(user, 'Clave-segura-1');
     await subirFoto(user);
     await user.click(screen.getByLabelText('Acepto los términos y la política de privacidad'));
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(await screen.findByText('PANEL:/mi-panel')).toBeInTheDocument();
+    expect(await screen.findByText('PANEL:/mi-plan/ficha')).toBeInTheDocument();
     expect(repo.signUp).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'ana@correo.com', full_name: 'Ana Pérez', birth_date: '2000-05-10', account_type: 'paciente', photo: expect.any(File) }),
     );

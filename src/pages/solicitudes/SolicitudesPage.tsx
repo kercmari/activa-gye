@@ -1,19 +1,23 @@
 import { useAuth } from '../../auth/AuthContext';
 import PhaseGate from '../../components/PhaseGate';
 import ListaHilos from '../../components/solicitudes/ListaHilos';
+import { ProfesionalesPaciente } from '../../components/panel/ProfesionalesTab';
 import PageHeader from '../../components/ui/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import { repo, type MyThread } from '../../data';
 import { useAsync } from '../../components/profile/useAsync';
 
-/** Bandeja «Solicitudes» (`/solicitudes`): todo lo que el paciente pidió, en formato de chat. */
+/**
+ * «Solicitudes» (`/solicitudes`) del paciente: arriba «Tus profesionales» (pedir nutricionista o cita, antes en
+ * Mi panel → Profesionales) y abajo todas sus conversaciones, en formato de chat.
+ */
 export default function SolicitudesPage() {
   const { session, loading: cargandoSesion } = useAuth();
 
   return (
     <>
       <PageHeader eyebrow="Tu cuenta" title="Solicitudes" />
-      <section className="mx-auto max-w-3xl px-4 py-10">
+      <section className="mx-auto max-w-6xl px-4 py-10">
         <PhaseGate phase={2} title="Solicitudes" back={{ to: '/', label: 'Volver al inicio' }}>
           {cargandoSesion ? (
             <Loading text="Cargando tus solicitudes…" />
@@ -24,7 +28,16 @@ export default function SolicitudesPage() {
               action={{ label: 'Ingresar', to: '/ingresar' }}
             />
           ) : session.profile.role === 'usuario' ? (
-            <Bandeja />
+            <div className="space-y-12">
+              <section aria-labelledby="tus-profesionales-titulo">
+                <h2 id="tus-profesionales-titulo" className="display mb-6 text-2xl text-navy-900">Tus profesionales</h2>
+                <ProfesionalesPaciente />
+              </section>
+              <section aria-labelledby="tus-conversaciones-titulo" className="mx-auto max-w-3xl">
+                <h2 id="tus-conversaciones-titulo" className="display mb-6 text-2xl text-navy-900">Tus conversaciones</h2>
+                <Bandeja />
+              </section>
+            </div>
           ) : (
             <EmptyState
               title="Tus solicitudes están en tu panel."
@@ -48,8 +61,7 @@ function Bandeja() {
     return (
       <EmptyState
         title="Aún no has solicitado a ningún profesional."
-        text="Cuando pidas un nutricionista o tengas una cita, la verás aquí."
-        action={{ label: 'Ver profesionales', to: '/mi-panel?tab=profesionales' }}
+        text="Elige un profesional en «Tus profesionales». Cuando pidas un nutricionista o tengas una cita, la verás aquí."
       />
     );
   }

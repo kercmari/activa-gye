@@ -76,7 +76,7 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
 
     // 4a. Paciente nuevo se suscribe con el Plan básico y elige «Nutricionista de prueba».
     const paciente = await registrar(page, nombrePaciente);
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     await page.locator('li').filter({ hasText: 'Plan básico' }).getByRole('button', { name: /^Suscribirme al / }).click();
     await expect(page.getByRole('heading', { name: 'Elige tu nutricionista' })).toHaveCount(0);
     await page.getByLabel('Foto o PDF del comprobante', { exact: true }).setInputFiles(COMPROBANTE);
@@ -94,7 +94,7 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
     // 4b. El paciente pide una cita con su nutricionista asignado.
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=nutricionista');
+    await page.goto('/solicitudes');
     await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
     await page.getByRole('button', { name: 'Agendar cita con tu nutricionista', exact: true }).click();
     const dialogo = page.getByRole('dialog', { name: 'Pedir cita con Nutricionista de prueba' });

@@ -49,6 +49,7 @@ import AdminDatosLugaresPage from './pages/admin/AdminDatosLugaresPage';
 import AdminPagosPage from './pages/admin/AdminPagosPage';
 import AdminMensajesPage from './pages/admin/AdminMensajesPage';
 import AdminUsuariosPage from './pages/admin/AdminUsuariosPage';
+import AdminCitasPage from './pages/admin/AdminCitasPage';
 import AdminPlantillasPage from './pages/admin/AdminPlantillasPage';
 import AdminPlantillaPage from './pages/admin/AdminPlantillaPage';
 import AdminGuiaPage from './pages/admin/AdminGuiaPage';
@@ -60,7 +61,8 @@ import PlanShell from './components/plan/PlanShell';
 import HoyPage from './pages/plan/HoyPage';
 import AgendaPage from './pages/plan/AgendaPage';
 import ProgresoPage from './pages/plan/ProgresoPage';
-import SuscribirmePage from './pages/plan/SuscribirmePage';
+import PlanYPagosPage from './pages/plan/PlanYPagosPage';
+import FichaPage from './pages/plan/FichaPage';
 
 export function AppRoutes() {
   return (
@@ -103,7 +105,8 @@ export function AppRoutes() {
             <Route path="hoy" element={<HoyPage />} />
             <Route path="agenda" element={<AgendaPage />} />
             <Route path="progreso" element={<ProgresoPage />} />
-            <Route path="suscripcion" element={<SuscribirmePage />} />
+            <Route path="ficha" element={<FichaPage />} />
+            <Route path="suscripcion" element={<PlanYPagosPage />} />
           </Route>
         </Route>
 
@@ -132,6 +135,7 @@ export function AppRoutes() {
           <Route path="admin/lugares/:id" element={<AdminLugarPage />} />
           <Route path="admin/mensajes" element={<AdminMensajesPage />} />
           <Route path="admin/usuarios" element={<AdminUsuariosPage />} />
+          <Route path="admin/citas" element={<AdminCitasPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

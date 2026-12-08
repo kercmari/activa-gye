@@ -121,7 +121,7 @@ function CalendarioContent({ userId }: { userId: string }) {
             <EmptyState
               title="Aún no hay días planificados"
               text="Tu nutricionista aún no arma tu calendario."
-              action={{ to: '/mi-panel?tab=nutricionista', label: 'Ver mi nutricionista' }}
+              action={{ to: '/solicitudes', label: 'Ver mi nutricionista' }}
             />
           ) : null}
           {list.status === 'ok' && days.length > 0 && narrow ? (

@@ -87,7 +87,7 @@ export default function DatosTransferencia({ monto }: { monto?: string }) {
 
       <ol className="mt-5 list-decimal space-y-1 pl-5 text-sm text-slate-600">
         <li>Haz la transferencia o el depósito por el valor de tu plan.</li>
-        <li>En <strong>Mi panel → Pagos</strong> sube la foto o el PDF del comprobante y escribe su número.</li>
+        <li>En <strong>Mi plan → Plan y pagos</strong> sube la foto o el PDF del comprobante y escribe su número.</li>
         <li>La administradora confirma el pago y se activa tu plan con tu nutricionista.</li>
       </ol>
     </section>

@@ -10,6 +10,7 @@ import SolicitudPage from './SolicitudPage';
 
 vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn() }));
+vi.mock('../../components/panel/ProfesionalesTab', () => ({ ProfesionalesPaciente: () => <p>Vitrina de profesionales</p> }));
 vi.mock('../../data', () => ({
   repo: {
     listMyThreads: vi.fn(),
@@ -71,11 +72,12 @@ describe('SolicitudesPage (bandeja)', () => {
     expect(within(enlace).getByText('Esperando respuesta')).toBeInTheDocument();
   });
 
-  it('vacío: dice que no ha pedido a nadie y enlaza a Ver profesionales', async () => {
+  it('vacío: dice que no ha pedido a nadie; «Tus profesionales» queda arriba', async () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([]);
     renderEn('/solicitudes');
     expect(await screen.findByText('Aún no has solicitado a ningún profesional.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver profesionales' })).toHaveAttribute('href', '/mi-panel?tab=profesionales');
+    expect(screen.getByRole('heading', { name: 'Tus profesionales' })).toBeInTheDocument();
+    expect(screen.getByText('Vitrina de profesionales')).toBeInTheDocument();
   });
 
   it('error: muestra el mensaje y Reintentar vuelve a cargar', async () => {

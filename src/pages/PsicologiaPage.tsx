@@ -68,18 +68,18 @@ function PsicologiaContenido() {
             {acceso === 'visitante' ? (
               <LinkButton to="/registro?tipo=paciente" variant="primary">Suscríbete para agendar</LinkButton>
             ) : (
-              <LinkButton to="/mi-panel?tab=pagos" variant="primary">Suscribirme</LinkButton>
+              <LinkButton to="/mi-plan/suscripcion" variant="primary">Suscribirme</LinkButton>
             )}
           </Franja>
         ) : null}
         {acceso === 'suscrito' ? (
           <Franja texto="Tu suscripción está activa: agenda una cita con el psicólogo que elijas">
-            <LinkButton to="/mi-panel?tab=profesionales" variant="primary">Ver mis citas</LinkButton>
+            <LinkButton to="/solicitudes" variant="primary">Ver mis citas</LinkButton>
           </Franja>
         ) : null}
         {acceso === 'admin' ? (
           <Franja texto="Como administración puedes pedir citas a cualquier psicólogo, sin plan">
-            <LinkButton to="/mi-panel?tab=profesionales" variant="primary">Ver mis citas</LinkButton>
+            <LinkButton to="/solicitudes" variant="primary">Ver mis citas</LinkButton>
           </Franja>
         ) : null}
         {status === 'error' ? <div className="mt-6"><ErrorState message={message ?? ''} onRetry={reload} /></div> : null}

@@ -125,7 +125,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
               <p className="text-sm font-bold text-navy-900">
                 {sinPlan ? 'Necesitas un plan activo para pedir una cita.' : 'Ya usaste las consultas de tu plan este mes.'}
               </p>
-              <Link to="/mi-panel?tab=pagos" onClick={onDone} className="text-sm font-bold text-brand-blue underline">Ver planes</Link>
+              <Link to="/mi-plan/suscripcion" onClick={onDone} className="text-sm font-bold text-brand-blue underline">Ver planes</Link>
             </div>
           ) : null}
           <CalendarioCita

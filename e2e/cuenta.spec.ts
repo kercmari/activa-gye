@@ -15,7 +15,7 @@ test('registro nuevo, ficha, recargar, salir y entrar de nuevo', async ({ page }
     await salir(page);
     await ingresar(page, correo, clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=ficha');
+    await page.goto('/mi-plan/ficha');
     await expect(page.getByLabel('Peso (kg)', { exact: true })).toHaveValue('76.5');
     await expect(page.getByLabel('Estatura (cm)', { exact: true })).toHaveValue('165');
     await salir(page);

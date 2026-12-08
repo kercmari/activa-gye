@@ -38,7 +38,7 @@ describe('PsicologoCard (psicólogo real)', () => {
 
   it('sin suscripción vigente: enlace «Suscribirme» a Mis pagos', () => {
     renderCard({ vista: vistaReal(real), acceso: 'sin-suscripcion' });
-    expect(screen.getByRole('link', { name: /Suscribirme/ })).toHaveAttribute('href', '/mi-panel?tab=pagos');
+    expect(screen.getByRole('link', { name: /Suscribirme/ })).toHaveAttribute('href', '/mi-plan/suscripcion');
     expect(screen.queryByRole('button', { name: 'Agendar cita' })).not.toBeInTheDocument();
   });
 

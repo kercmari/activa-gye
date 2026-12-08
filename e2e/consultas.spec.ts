@@ -52,7 +52,7 @@ async function pedirCita(page: Page, dias: number, mensaje: string): Promise<str
 
 /** Paciente: el saldo de consultas que muestra el plan activo en Mi panel → Pagos. */
 async function expectSaldo(page: Page, texto: string) {
-  await page.goto('/mi-panel?tab=pagos');
+  await page.goto('/mi-plan/suscripcion');
   const activo = page.getByRole('region', { name: 'Tu plan activo' });
   await expect(activo.getByText(texto, { exact: false })).toBeVisible();
 }
@@ -67,7 +67,7 @@ test('1 · los planes muestran sus beneficios; el flujo tiene 2 pasos sin «Elig
     paciente.correo = creado.correo;
     paciente.clave = creado.clave;
 
-    await page.goto('/mi-panel?tab=pagos');
+    await page.goto('/mi-plan/suscripcion');
     const basico = page.locator('li').filter({ hasText: 'Plan básico' });
     await expect(basico.getByText('2 consultas al mes con nutricionista o psicólogo', { exact: true })).toBeVisible();
     await expect(basico.getByText('Calendario armado por tu nutricionista', { exact: true })).toBeVisible();

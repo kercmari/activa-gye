@@ -3,9 +3,12 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo, type DailyCheckin, type Session, type Trial, type TrialDay } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
+import { usePhase } from '../../auth/SettingsContext';
 import ProgresoPage from './ProgresoPage';
 
 vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn() }));
+vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn(() => false) }));
+vi.mock('../../components/panel/CalendarioTab', () => ({ default: () => <p>Calendario del plan</p> }));
 vi.mock('../../data', () => ({
   repo: {
     listCheckins: vi.fn(),
@@ -102,5 +105,13 @@ describe('ProgresoPage', () => {
     renderPage();
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('con la fase 2 muestra «Tu plan con tu nutricionista» (días cumplidos y peso)', async () => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    render(<MemoryRouter><ProgresoPage /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: 'Tu plan con tu nutricionista' })).toBeInTheDocument();
+    expect(screen.getByText('Calendario del plan')).toBeInTheDocument();
+    vi.mocked(usePhase).mockReturnValue(false);
   });
 });

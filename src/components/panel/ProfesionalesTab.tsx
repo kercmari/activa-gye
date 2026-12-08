@@ -14,7 +14,7 @@ import MiNutricionistaTab from './MiNutricionistaTab';
 import VitrinaNutricionistas from '../nutricion-solicitud/VitrinaNutricionistas';
 import SolicitudAbierta from '../nutricion-solicitud/SolicitudAbierta';
 
-/** Pestaña «Profesionales» (Mi panel, fase 2). La administración ve su versión: pedir citas a cualquier profesional. */
+/** «Profesionales» (fase 2): el paciente lo ve arriba de /solicitudes; la administración ve su versión: pedir citas a cualquier profesional. */
 export default function ProfesionalesTab() {
   const { session } = useAuth();
   if (session?.profile.role === 'admin') return <CitasAdministracion />;
@@ -25,7 +25,7 @@ export default function ProfesionalesTab() {
  * Administración (súper admin): pide citas a cualquier nutricionista (fase 2) o psicólogo (fase 3),
  * sin plan y sin gastar consultas (migración 35). Abajo, «Mis citas».
  */
-function CitasAdministracion() {
+export function CitasAdministracion() {
   const fase3 = usePhase(3);
   const nutris = useAsync(() => repo.listNutritionists(), []);
   const [agendar, setAgendar] = useState<{ id: string; full_name: string } | null>(null);
@@ -74,7 +74,7 @@ function CitasAdministracion() {
 }
 
 /** Paciente: nutricionista, con la fase 3 psicólogos y, abajo, «Mis citas». */
-function ProfesionalesPaciente() {
+export function ProfesionalesPaciente() {
   const fase2 = usePhase(2);
   const fase3 = usePhase(3);
   // Sube al cambiar de nutricionista: recarga la suscripción y la pestaña «Tu nutricionista».
@@ -189,12 +189,12 @@ function CitaConNutricionista() {
   );
 }
 
-/** Franja que lleva a pagar la suscripción (pestaña «Suscripción y pagos»). */
+/** Franja que lleva a pagar la suscripción (Mi plan → Plan y pagos). */
 function Franja({ texto }: { texto: string }) {
   return (
     <section aria-label="Suscripción" className="flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <p className="font-extrabold text-navy-900">{texto}</p>
-      <LinkButton to="/mi-panel?tab=pagos" variant="primary">Suscribirme</LinkButton>
+      <LinkButton to="/mi-plan/suscripcion" variant="primary">Suscribirme</LinkButton>
     </section>
   );
 }

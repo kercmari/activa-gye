@@ -1,4 +1,4 @@
-/** Piezas compartidas del plan: beneficios con check y saldo de consultas (Mi panel → Pagos y Mi plan → Suscripción). */
+/** Piezas compartidas del plan: beneficios con check y saldo de consultas (Mi plan → Plan y pagos). */
 import { CheckCircle2 } from 'lucide-react';
 import type { ConsultBalance } from '../../data/types';
 import { formatDateTimeLong } from '../profile/labels';

@@ -110,7 +110,7 @@ test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hil
 
     await ingresar(page, correo, clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI });
     await expect(tarjeta).toBeVisible();
     await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true }).click();
@@ -205,7 +205,7 @@ test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo 
 
     await ingresar(page, p.correo, p.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/mi-panel?tab=profesionales');
+    await page.goto('/solicitudes');
     await expect(page.getByRole('heading', { name: 'Tu nutricionista' })).toBeVisible();
     await expect(page.getByRole('heading', { name: NOMBRE_NUTRI })).toBeVisible();
 
@@ -245,7 +245,7 @@ test('6. con la fase 2 apagada no hay menú «Solicitudes» ni vitrina', async (
     try {
       await ingresar(page, p.correo, p.clave);
       await expect.poll(() => ruta(page)).toBe('/perfil');
-      await page.goto('/mi-panel?tab=profesionales');
+      await page.goto('/solicitudes');
       await expect(page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true })).toHaveCount(0);
       if (esMovil(page)) {
         await page.getByRole('button', { name: 'Abrir menú' }).click();

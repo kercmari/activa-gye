@@ -20,7 +20,7 @@ function fotoDeCuenta(page: import('@playwright/test').Page) {
   return page.getByRole('banner').locator('img:not([src$="/img/logo.png"])');
 }
 
-test('paciente con foto → /mi-panel y la foto aparece en el encabezado', async ({ page }) => {
+test('paciente con foto → /mi-plan/ficha y la foto aparece en el encabezado', async ({ page }) => {
   const { correo } = await registrarCon(page, 'Paciente Con Foto', 'paciente');
   await expect(fotoDeCuenta(page)).toBeVisible();
   await salir(page);
