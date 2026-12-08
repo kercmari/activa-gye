@@ -16,9 +16,9 @@ export default function SolicitudesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Tu cuenta" title="Solicitudes" />
+      <PageHeader eyebrow="Tu cuenta" title="Mensajes" />
       <section className="mx-auto max-w-6xl px-4 py-10">
-        <PhaseGate phase={2} title="Solicitudes" back={{ to: '/', label: 'Volver al inicio' }}>
+        <PhaseGate phase={2} title="Mensajes" back={{ to: '/', label: 'Volver al inicio' }}>
           {cargandoSesion ? (
             <Loading text="Cargando tus solicitudes…" />
           ) : !session ? (
