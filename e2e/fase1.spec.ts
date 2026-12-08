@@ -31,11 +31,12 @@ test('registro → Mi ficha con foto → guardar → recargar la conserva; con f
     // Ficha con foto de cuerpo entero (la paciente es mayor de 18 años).
     await llenarFicha(page, { foto: true });
 
-    // Recargar: la ficha y la foto siguen ahí.
-    await page.reload();
+    // Volver a la ficha: los datos y la foto siguen ahí (la foto, dentro de «Más datos»).
+    await page.goto('/mi-plan/ficha');
     await expect(page.getByLabel('Peso (kg)', { exact: true })).toHaveValue('76.5');
+    await page.getByRole('button', { name: 'Más datos (opcional)', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Quitar foto' })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Ficha guardada' })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toHaveCount(0);
 
     // Con la fase 2 apagada, Mi plan no muestra «Plan y pagos» ni avisos «Próximamente».
     await expect(page.getByRole('navigation', { name: 'Secciones de Mi plan' }).getByRole('link', { name: 'Mi ficha', exact: true })).toBeVisible();

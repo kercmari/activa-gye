@@ -204,8 +204,8 @@ function SinSemana({ onCreated }: SinSemanaProps) {
   if (!ficha.tiene) {
     return (
       <EmptyState
-        title="Llena tu ficha para recibir tu semana gratis"
-        text="Con tu peso, estatura, edad y objetivo armamos un plan de 7 días de comidas y rutinas, sin costo."
+        title="Llena tu ficha para empezar tu semana gratis"
+        text="Al guardarla empieza tu semana."
         action={{ label: 'Llenar mi ficha', to: '/mi-plan/ficha' }}
       />
     );
@@ -214,10 +214,8 @@ function SinSemana({ onCreated }: SinSemanaProps) {
   return (
     <section aria-labelledby="semana-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
       <p className="eyebrow">Tu semana gratis</p>
-      <h2 id="semana-titulo" className="display mt-2 text-2xl text-navy-900">Genera tu plan de 7 días</h2>
-      <p className="mt-3 max-w-xl text-slate-600">
-        Tu ficha ya está lista. Cada día se abre cuando haces tu registro de hoy y marcas la mitad de tus ítems.
-      </p>
+      <h2 id="semana-titulo" className="display mt-2 text-2xl text-navy-900">Tu ficha está lista</h2>
+      <p className="mt-3 max-w-xl text-slate-600">7 días de comidas y rutinas, sin costo.</p>
       {error?.codigo === 'REQUIERE_NUTRICIONISTA' && !phase2 ? (
         <div role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="font-bold text-amber-900">Por tu condición de salud, tu plan lo armará una nutricionista. Te avisaremos cuando esté disponible.</p>
@@ -239,7 +237,7 @@ function SinSemana({ onCreated }: SinSemanaProps) {
       ) : null}
       <div className="mt-6">
         <Button size="lg" onClick={() => void generar()} disabled={creando}>
-          {creando ? 'Generando…' : 'Generar mi semana gratis'}
+          {creando ? 'Preparando…' : 'Empezar mi semana'}
         </Button>
       </div>
     </section>

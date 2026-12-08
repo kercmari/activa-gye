@@ -6,7 +6,8 @@ test('registro nuevo, ficha, recargar, salir y entrar de nuevo', async ({ page }
     const { correo, clave } = await registrar(page, 'Persona Prueba E2E');
     await llenarFicha(page);
 
-    // Recargar: la ficha sigue.
+    // Volver a la ficha y recargar: la ficha sigue.
+    await page.goto('/mi-plan/ficha');
     await page.reload();
     await expect(page.getByLabel('Peso (kg)', { exact: true })).toHaveValue('76.5');
     await expect(page.getByLabel('Estatura (cm)', { exact: true })).toHaveValue('165');

@@ -55,13 +55,8 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
 
     // 1. Registro nuevo y ficha sin condiciones de salud.
     await registrar(page, 'Paciente Semana E2E');
+    // 2. Al guardar la ficha, la semana empieza sola y Hoy muestra el Día 1 con sus ítems.
     await llenarFicha(page);
-    await expect(page.getByRole('link', { name: 'Ver mi semana gratis', exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Ver mi semana gratis', exact: true }).click();
-    await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
-
-    // 2. La semana se genera al tocar el botón y Hoy muestra el Día 1 con sus ítems.
-    await page.getByRole('button', { name: 'Generar mi semana gratis', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Día 1 de 7', exact: true })).toBeVisible();
     const items = page.getByRole('checkbox');
     const total = await items.count();
@@ -102,10 +97,6 @@ test('paciente en Hoy: «Guía de hoy» en el registro, despliega un consejo y �
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Guia Hoy E2E');
     await llenarFicha(page);
-    await page.getByRole('link', { name: 'Ver mi semana gratis', exact: true }).click();
-    await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
-    await page.getByRole('button', { name: 'Generar mi semana gratis', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Día 1 de 7', exact: true })).toBeVisible();
 
     // La guía va dentro del registro diario de Hoy, con el día del plan en el encabezado.
     await expect(page.getByText(/^Guía de hoy · Día \d+$/)).toBeVisible();
@@ -134,12 +125,12 @@ test('ficha con Diabetes: recibe su semana gratis (migración 19, sin aviso a la
     await page.getByLabel('Género', { exact: true }).selectOption('femenino');
     await page.getByLabel('Peso (kg)', { exact: true }).fill('76.5');
     await page.getByLabel('Estatura (cm)', { exact: true }).fill('165');
+    await page.getByRole('button', { name: 'Más datos (opcional)', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Diabetes', exact: true }).check();
     await page.getByRole('button', { name: 'Guardar mi ficha', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Ficha guardada' })).toBeVisible();
 
-    await page.goto('/mi-plan/hoy');
-    await page.getByRole('button', { name: 'Generar mi semana gratis', exact: true }).click();
+    // Al guardar, la semana empieza sola y se llega a Hoy.
+    await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
     // La condición de salud ya no bloquea la semana gratis: se genera el día 1 de 7 y no hay aviso a la nutricionista.
     await expect(page.getByRole('heading', { name: 'Día 1 de 7' })).toBeVisible();
     await expect(page.getByText('Por tu condición de salud', { exact: false })).toHaveCount(0);

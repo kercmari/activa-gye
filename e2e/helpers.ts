@@ -101,19 +101,22 @@ export async function registrar(page: Page, nombre: string): Promise<{ correo: s
   return registrarCon(page, nombre, 'paciente');
 }
 
-/** Llena y guarda la ficha inicial (mayor de edad, sin foto salvo que se pase `foto`). */
+/** Llena y guarda la primera ficha (mayor de edad, sin foto salvo que se pase `foto`). Al guardar, la semana gratis empieza sola y se llega a Hoy. */
 export async function llenarFicha(page: Page, opciones: { foto?: boolean } = {}) {
   await page.goto('/mi-plan/ficha');
-  await expect(page.getByRole('heading', { name: 'Mi ficha inicial' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mi ficha', exact: true })).toBeVisible();
   await page.getByLabel('Género', { exact: true }).selectOption('femenino');
   await page.getByLabel('Peso (kg)', { exact: true }).fill('76.5');
   await page.getByLabel('Estatura (cm)', { exact: true }).fill('165');
   if (opciones.foto) {
+    // La foto va dentro de «Más datos (opcional)», cerrado al entrar.
+    await page.getByRole('button', { name: 'Más datos (opcional)', exact: true }).click();
     await page.locator('#ficha-foto').setInputFiles(FOTO_CUERPO);
     await page.getByLabel('Acepto que mi nutricionista vea esta foto para dar seguimiento a mi estado inicial.', { exact: false }).check();
   }
   await page.getByRole('button', { name: 'Guardar mi ficha', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Ficha guardada' })).toBeVisible();
+  await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
+  await expect(page.getByRole('heading', { name: 'Día 1 de 7', exact: true })).toBeVisible();
 }
 
 /** Admin: lee y/o cambia las fases y el cupo en Admin → Fases. Devuelve los valores de antes. */

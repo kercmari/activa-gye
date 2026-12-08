@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo, type PatientIntake, type Session } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
@@ -12,6 +12,7 @@ vi.mock('../../data', () => ({
     getMyIntake: vi.fn(),
     saveMyIntake: vi.fn(),
     getIntakePhotoUrl: vi.fn(),
+    startMyTrial: vi.fn(),
   },
 }));
 
@@ -31,10 +32,17 @@ const SAVED: PatientIntake = {
 
 function renderTab() {
   return render(
-    <MemoryRouter>
-      <FichaTab />
+    <MemoryRouter initialEntries={['/mi-plan/ficha']}>
+      <Routes>
+        <Route path="/mi-plan/ficha" element={<FichaTab />} />
+        <Route path="/mi-plan/hoy" element={<p>Pantalla Hoy</p>} />
+      </Routes>
     </MemoryRouter>,
   );
+}
+
+async function abrirMasDatos() {
+  await userEvent.click(screen.getByRole('button', { name: 'Más datos (opcional)' }));
 }
 
 async function fillMedidas() {
@@ -46,6 +54,8 @@ beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({ session: SESSION, loading: false, refresh: vi.fn(async () => {}) });
   vi.mocked(repo.getMyIntake).mockResolvedValue(null);
   vi.mocked(repo.saveMyIntake).mockReset();
+  vi.mocked(repo.startMyTrial).mockReset();
+  vi.mocked(repo.startMyTrial).mockResolvedValue({} as never);
   vi.mocked(repo.getIntakePhotoUrl).mockResolvedValue(null);
   // jsdom no implementa las URL de objetos de archivo.
   URL.createObjectURL = vi.fn(() => 'blob:vista-previa');
@@ -68,22 +78,40 @@ describe('FichaTab', () => {
     renderTab();
     await screen.findByRole('button', { name: 'Guardar mi ficha' });
     await fillMedidas();
+    await abrirMasDatos();
     const foto = new File(['imagen'], 'cuerpo.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText(/Elegir foto/), foto);
+    // Se cierra «Más datos»: el error del consentimiento la vuelve a abrir.
+    await userEvent.click(screen.getByRole('button', { name: 'Más datos (opcional)' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar mi ficha' }));
 
-    expect(await screen.findByText('Para guardar la foto debes aceptar el consentimiento.')).toBeInTheDocument();
+    expect(await screen.findByText('Para guardar la foto debes aceptar el consentimiento.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Más datos (opcional)' })).toHaveAttribute('aria-expanded', 'true');
     expect(repo.saveMyIntake).not.toHaveBeenCalled();
   });
 
-  it('guarda y muestra Ficha guardada', async () => {
+  it('a la vista solo los datos clave; «Más datos» empieza cerrado', async () => {
+    renderTab();
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    for (const campo of ['Nombre completo', 'Fecha de nacimiento', 'Género', 'Peso (kg)', 'Estatura (cm)', 'Objetivo (opcional)']) {
+      expect(screen.getByLabelText(campo)).toBeVisible();
+    }
+    expect(screen.getByRole('button', { name: 'Más datos (opcional)' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('Cintura (cm, opcional)')).not.toBeVisible();
+    expect(screen.getByLabelText(/Alergias o comidas que no comes/)).not.toBeVisible();
+    await abrirMasDatos();
+    expect(screen.getByLabelText('Cintura (cm, opcional)')).toBeVisible();
+  });
+
+  it('primera ficha: guarda, crea la semana y lleva a Hoy', async () => {
     vi.mocked(repo.saveMyIntake).mockResolvedValue(SAVED);
     renderTab();
     await screen.findByRole('button', { name: 'Guardar mi ficha' });
     await fillMedidas();
     await userEvent.click(screen.getByRole('button', { name: 'Guardar mi ficha' }));
 
-    expect(await screen.findByText('Ficha guardada')).toBeInTheDocument();
+    expect(await screen.findByText('Pantalla Hoy')).toBeInTheDocument();
+    expect(repo.startMyTrial).toHaveBeenCalledTimes(1);
     expect(repo.saveMyIntake).toHaveBeenCalledWith(expect.objectContaining({
       full_name: 'Ana Pérez',
       birth_date: '2000-05-10',
@@ -94,33 +122,51 @@ describe('FichaTab', () => {
       remove_photo: false,
       consent_photo: false,
     }));
-    // Tras guardar aparece la tarjeta de estado inicial.
+  });
+
+  it('primera ficha: si no se puede crear la semana, igual lleva a Hoy', async () => {
+    vi.mocked(repo.saveMyIntake).mockResolvedValue(SAVED);
+    vi.mocked(repo.startMyTrial).mockRejectedValue(Object.assign(new Error('x'), { code: 'REQUIERE_NUTRICIONISTA' }));
+    renderTab();
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    await fillMedidas();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi ficha' }));
+
+    expect(await screen.findByText('Pantalla Hoy')).toBeInTheDocument();
+  });
+
+  it('editar una ficha existente muestra Guardado y no crea semana ni cambia de página', async () => {
+    vi.mocked(repo.getMyIntake).mockResolvedValue(SAVED);
+    vi.mocked(repo.saveMyIntake).mockResolvedValue({ ...SAVED, weight_kg: 71 });
+    renderTab();
+    await screen.findByRole('button', { name: 'Guardar mi ficha' });
+    await waitFor(() => expect(screen.getByLabelText('Peso (kg)')).toHaveValue('70'));
+    await userEvent.clear(screen.getByLabelText('Peso (kg)'));
+    await userEvent.type(screen.getByLabelText('Peso (kg)'), '71');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi ficha' }));
+
+    expect(await screen.findByText('Guardado')).toBeInTheDocument();
+    expect(repo.startMyTrial).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pantalla Hoy')).not.toBeInTheDocument();
     expect(screen.getByText('Tu estado inicial')).toBeInTheDocument();
   });
 
-  it('envía alergias y condiciones, y tras guardar ofrece Ver mi semana gratis', async () => {
+  it('envía alergias y condiciones', async () => {
     vi.mocked(repo.saveMyIntake).mockResolvedValue({ ...SAVED, allergies: 'maní', conditions: ['diabetes'] });
     renderTab();
     await screen.findByRole('button', { name: 'Guardar mi ficha' });
     await fillMedidas();
+    await abrirMasDatos();
     await userEvent.type(screen.getByLabelText(/Alergias o comidas que no comes/), 'maní');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Diabetes' }));
     expect(screen.getByText(/una nutricionista arma tu plan en lugar del plan automático/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Guardar mi ficha' }));
 
-    expect(await screen.findByText('Ficha guardada')).toBeInTheDocument();
+    expect(await screen.findByText('Pantalla Hoy')).toBeInTheDocument();
     expect(repo.saveMyIntake).toHaveBeenCalledWith(expect.objectContaining({
       allergies: 'maní',
       conditions: ['diabetes'],
     }));
-    const link = screen.getByRole('link', { name: 'Ver mi semana gratis' });
-    expect(link).toHaveAttribute('href', '/mi-plan/hoy');
-  });
-
-  it('no muestra Ver mi semana gratis antes de guardar', async () => {
-    renderTab();
-    await screen.findByRole('button', { name: 'Guardar mi ficha' });
-    expect(screen.queryByRole('link', { name: 'Ver mi semana gratis' })).not.toBeInTheDocument();
   });
 
   it('menor de 18 no ve el campo de foto', async () => {
