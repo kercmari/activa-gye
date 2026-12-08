@@ -103,15 +103,10 @@ async function abrirDiaAgenda(page: Page, diasDesdeHoy: number) {
   await expect(page.getByText('Actividades del día', { exact: true })).toBeVisible();
 }
 
-/** Abre «Solicitudes» desde el menú de cuenta (escritorio) o el menú móvil. */
+/** Abre «Mensajes» (las solicitudes del paciente): barra superior en escritorio, barra inferior en el celular. */
 async function irASolicitudes(page: Page) {
-  if (esMovil(page)) {
-    await page.getByRole('button', { name: 'Abrir menú' }).click();
-    await page.locator('#menu-movil').getByRole('link', { name: /^Solicitudes/ }).click();
-  } else {
-    await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
-    await page.getByRole('menu').getByRole('link', { name: /^Solicitudes/ }).click();
-  }
+  // Solo uno de los dos enlaces está visible según el ancho; getByRole ignora el oculto.
+  await page.getByRole('link', { name: /^Mensajes/ }).click();
   await expect.poll(() => ruta(page)).toBe('/solicitudes');
 }
 

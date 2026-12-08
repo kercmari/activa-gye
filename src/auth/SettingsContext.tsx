@@ -1,6 +1,7 @@
 /** Fases encendidas (app_settings). Usar: const { settings, loading, reload } = useSettings(); */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { repo, type AppSettings } from '../data';
+import { CargaFases } from './cargaFases';
 
 /** Mientras carga (o si falla) se asume solo la fase 1: nunca se muestra de más. */
 export const DEFAULT_SETTINGS: AppSettings = { phase1: true, phase2: false, phase3: false, patient_limit: 5, patients_count: 0, admin_email: 'kerlyeliz19@gmail.com', free_patient_limit: 3, free_daily_record_limit: 10 };
@@ -15,7 +16,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try { setSettings(await repo.getSettings()); } catch { setSettings(DEFAULT_SETTINGS); } finally { setLoading(false); }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  return <Ctx.Provider value={{ settings, loading, reload }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ settings, loading, reload }}>
+      <CargaFases.Provider value={loading}>{children}</CargaFases.Provider>
+    </Ctx.Provider>
+  );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

@@ -7,12 +7,17 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Lock } from 'lucide-react';
 import { usePhase } from '../auth/SettingsContext';
+import { useCargandoFases } from '../auth/cargaFases';
+import { Loading } from './ui/States';
 
 type Props = { phase: 1 | 2 | 3; title?: string; text?: string; compact?: boolean; back?: { to: string; label: string }; children: ReactNode };
 
 export default function PhaseGate({ phase, title, text, compact, back, children }: Props) {
   const on = usePhase(phase);
+  const loading = useCargandoFases();
   if (on) return <>{children}</>;
+  // Mientras se leen las fases no se muestra «Próximamente» (al abrir un enlace directo o recargar).
+  if (loading) return <Loading />;
   const msg = text ?? 'Esta sección se habilitará en la siguiente etapa de VITGO.';
   if (compact) {
     return (

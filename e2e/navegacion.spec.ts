@@ -157,11 +157,15 @@ test('con la fase 1 sola, el menú de cuenta no muestra Mi panel, Notificaciones
     await ingresar(page, ADMIN.correo, ADMIN.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/');
+    // La administración tiene sus destinos en la barra superior; el menú del avatar queda corto.
+    const barra = page.getByRole('navigation', { name: 'Principal' });
+    await expect(barra.getByRole('link', { name: 'Administración', exact: true })).toBeVisible();
+    await expect(barra.getByRole('link', { name: 'Usuarios', exact: true })).toBeVisible();
+    await expect(barra.getByRole('link', { name: 'Solicitudes', exact: true })).toHaveCount(0); // fase 2 apagada
     await page.getByRole('button', { name: /Menú de cuenta de/ }).click();
     const menu = page.getByRole('menu');
     await expect(menu.getByRole('link', { name: 'Mi perfil' })).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Administración' })).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Mi plan' })).toHaveCount(0); // «Mi plan» es solo del paciente
+    await expect(menu.getByRole('link', { name: 'Mi plan' })).toHaveCount(0);
     await expect(menu.getByRole('link', { name: 'Mi panel' })).toHaveCount(0);
     await expect(menu.getByRole('link', { name: 'Notificaciones' })).toHaveCount(0);
     await expect(menu.getByRole('link', { name: 'Panel nutricionista' })).toHaveCount(0);

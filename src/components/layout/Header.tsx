@@ -9,6 +9,9 @@ import Avatar from '../profile/Avatar';
 import NotificationBell from '../NotificationBell';
 import { useCitasPendientes } from '../citas/useCitasPendientes';
 import { useAvisosSolicitudes } from '../solicitudes/useAvisosSolicitudes';
+import CuentaBar from './CuentaBar';
+import type { Contador as ContadorTipo, Destino } from './navCuenta';
+import { useDestinos } from './useDestinos';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
@@ -17,9 +20,9 @@ export const NAV_ITEMS = [
   { to: '/contacto', label: 'Contacto' },
 ] as const;
 
+/** «Panel nutricionista» en el menú del avatar: solo la administración (el nutricionista tiene sus destinos en la barra). */
 function canSeePanel(session: Session | null): boolean {
-  const role = session?.profile.role;
-  return role === 'nutricionista' || role === 'admin';
+  return session?.profile.role === 'admin';
 }
 
 /** Número de solicitudes pendientes junto al enlace de citas. */
@@ -32,58 +35,26 @@ function Contador({ n, etiqueta }: { n: number; etiqueta: string }) {
   );
 }
 
-/** Enlaces de la cuenta con sesión (se usan en el menú de escritorio y en el móvil). */
-function AccountLinks({ session, phase2, phase3, pendientes, solicitudes, onSignOut, onNavigate }: { session: Session; phase2: boolean; phase3: boolean; pendientes: number; solicitudes: number; onSignOut: () => void; onNavigate?: () => void }) {
+/**
+ * Menú del avatar: Mi perfil, Notificaciones, los extras del rol que no están en la barra y Salir.
+ * En el menú móvil se le anteponen los destinos del rol (`destinos`), para tenerlos también en Mi plan.
+ */
+function AccountLinks({ session, phase2, destinos = [], contadores, onSignOut, onNavigate }: { session: Session; phase2: boolean; destinos?: Destino[]; contadores?: Record<ContadorTipo, number>; onSignOut: () => void; onNavigate?: () => void }) {
   const itemClass = 'block rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-100';
-  const esPsicologo = session.profile.role === 'psicologo';
   return (
     <>
-      <Link to="/perfil" className={itemClass} onClick={onNavigate}>Mi perfil</Link>
-      {esPsicologo && phase3 ? (
-        <Link to="/psico" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
-          Mis citas
-          <Contador n={pendientes} etiqueta="solicitudes pendientes" />
-        </Link>
-      ) : null}
-      {session.profile.role === 'usuario' ? (
-        <Link to="/mi-plan" className={itemClass} onClick={onNavigate}>Mi plan</Link>
-      ) : null}
-      {session.profile.role === 'usuario' && phase2 ? (
-        <Link to="/solicitudes" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
-          Solicitudes
-          <Contador n={solicitudes} etiqueta="avisos sin leer" />
-        </Link>
-      ) : null}
-      {/* Nutricionista y administración: sus solicitudes de pacientes, a un clic (antes solo dentro de su panel). */}
-      {phase2 && (session.profile.role === 'nutricionista' || session.profile.role === 'admin') ? (
-        <Link
-          to={session.profile.role === 'admin' ? '/admin/solicitudes' : '/nutri/solicitudes'}
-          className={itemClass}
-          onClick={onNavigate}
-        >
-          Solicitudes
-        </Link>
-      ) : null}
-      {phase2 ? (
-        <>
-          {/* «Mi panel» es del paciente (y la administración); el psicólogo y el nutricionista tienen el suyo. */}
-          {session.profile.role !== 'psicologo' && session.profile.role !== 'nutricionista' ? (
-            <Link to="/mi-panel" className={itemClass} onClick={onNavigate}>Mi panel</Link>
+      {destinos.filter((d) => d.to !== '/perfil').map((d) => (
+        <Link key={d.to} to={d.to} className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
+          {d.label}
+          {d.contador && contadores ? (
+            <Contador n={contadores[d.contador]} etiqueta={d.contador === 'solicitudes' ? 'avisos sin leer' : 'solicitudes pendientes'} />
           ) : null}
-          <Link to="/notificaciones" className={itemClass} onClick={onNavigate}>Notificaciones</Link>
-        </>
-      ) : null}
+        </Link>
+      ))}
+      <Link to="/perfil" className={itemClass} onClick={onNavigate}>Mi perfil</Link>
+      {phase2 ? <Link to="/notificaciones" className={itemClass} onClick={onNavigate}>Notificaciones</Link> : null}
       {phase2 && canSeePanel(session) ? (
         <Link to="/nutri" className={itemClass} onClick={onNavigate}>Panel nutricionista</Link>
-      ) : null}
-      {phase2 && canSeePanel(session) ? (
-        <Link to="/nutri/citas" className={`${itemClass} flex items-center gap-2`} onClick={onNavigate}>
-          Citas
-          <Contador n={pendientes} etiqueta="solicitudes pendientes" />
-        </Link>
-      ) : null}
-      {session.profile.role === 'admin' ? (
-        <Link to="/admin" className={itemClass} onClick={onNavigate}>Administración</Link>
       ) : null}
       <button type="button" onClick={onSignOut} className={`${itemClass} flex w-full items-center gap-2 text-left`}>
         <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -107,6 +78,8 @@ export function Header() {
   );
   // Avisos sin leer de solicitudes y citas: solo el paciente con la fase 2 tiene el menú «Solicitudes».
   const solicitudes = useAvisosSolicitudes(Boolean(session) && role === 'usuario' && phase2, location.pathname);
+  const contadores: Record<ContadorTipo, number> = { pendientes, solicitudes };
+  const { destinos, barra } = useDestinos();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -166,17 +139,33 @@ export function Header() {
         </Link>
 
         <nav aria-label="Principal" className="hidden min-w-0 items-center gap-3 whitespace-nowrap text-sm lg:flex xl:gap-5">
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={'end' in item ? item.end : false} className={navLinkClass}>
-              {item.label}
-            </NavLink>
-          ))}
+          {session ? (
+            <>
+              {destinos.map((d) => (
+                <NavLink key={d.to} to={d.to} end={d.end} className={(a) => `${navLinkClass(a)} inline-flex items-center gap-1.5`}>
+                  {d.label}
+                  {d.contador ? (
+                    <Contador n={contadores[d.contador]} etiqueta={d.contador === 'solicitudes' ? 'avisos sin leer' : 'solicitudes pendientes'} />
+                  ) : null}
+                </NavLink>
+              ))}
+              <NavLink to="/deportes" className={navLinkClass}>Explorar</NavLink>
+            </>
+          ) : (
+            NAV_ITEMS.map((item) => (
+              <NavLink key={item.to} to={item.to} end={'end' in item ? item.end : false} className={navLinkClass}>
+                {item.label}
+              </NavLink>
+            ))
+          )}
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          {session ? null : (
           <LinkButton to="/deportes" variant="primary" size="md" className="!hidden xl:!inline-flex">
             Explorar actividades <span aria-hidden="true">→</span>
           </LinkButton>
+          )}
 
           {session && phase2 ? <NotificationBell /> : null}
 
@@ -198,7 +187,7 @@ export function Header() {
                 hidden={!accountOpen}
                 className="absolute right-0 mt-2 w-60 rounded-2xl bg-white p-2 text-navy-900 shadow-xl"
               >
-                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} solicitudes={solicitudes} onSignOut={signOut} />
+                <AccountLinks session={session} phase2={phase2} onSignOut={signOut} />
               </div>
             </div>
           ) : (
@@ -243,7 +232,7 @@ export function Header() {
           <div className="mt-4 border-t border-white/10 pt-4">
             {session ? (
               <div className="rounded-2xl bg-white p-2 text-navy-900">
-                <AccountLinks session={session} phase2={phase2} phase3={phase3} pendientes={pendientes} solicitudes={solicitudes} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
+                <AccountLinks session={session} phase2={phase2} destinos={destinos} contadores={contadores} onSignOut={signOut} onNavigate={() => setMenuOpen(false)} />
               </div>
             ) : (
               <Link to="/ingresar" className="flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-white hover:bg-white/10">
@@ -257,6 +246,7 @@ export function Header() {
           </LinkButton>
         </div>
       ) : null}
+      {session && barra ? <CuentaBar destinos={destinos} contadores={contadores} /> : null}
     </header>
   );
 }
