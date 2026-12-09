@@ -84,6 +84,45 @@ describe('GuiaDelDia', () => {
     expect(await screen.findByRole('link', { name: 'Ver toda la guía' })).toHaveAttribute('href', '/guia');
   });
 
+  it('variante compacta mientras carga: no pinta nada', () => {
+    mock.listGuide.mockReturnValue(new Promise(() => {}));
+    const { container } = render(
+      <MemoryRouter>
+        <GuiaDelDia dia={2} compacta />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('variante compacta: sin tarjeta propia, eyebrow «Consejo del día», con el pie y el enlace', async () => {
+    mock.listGuide.mockResolvedValue([entrada(1), entrada(2)]);
+    render(
+      <MemoryRouter>
+        <GuiaDelDia dia={2} compacta />
+      </MemoryRouter>,
+    );
+    const eyebrow = await screen.findByText('Consejo del día');
+    const aside = eyebrow.closest('aside') as HTMLElement;
+    expect(aside).toHaveClass('mt-5', 'border-t', 'border-slate-100', 'pt-4');
+    expect(aside).not.toHaveClass('rounded-[1.75rem]', 'shadow-xl', 'p-6');
+    expect(screen.getByRole('heading', { name: 'Consejo 2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver toda la guía' })).toHaveAttribute('href', '/guia');
+    expect(screen.getByText('Contenido general; no reemplaza a tu nutricionista.')).toBeInTheDocument();
+  });
+
+  it('variante compacta con error: no muestra alerta', async () => {
+    mock.listGuide.mockRejectedValue(new Error('falla'));
+    const { container } = render(
+      <MemoryRouter>
+        <GuiaDelDia dia={1} compacta />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(mock.listGuide).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('«Ver consejo» despliega Sí, Evita y Pasos', async () => {
     const user = userEvent.setup();
     mock.listGuide.mockResolvedValue([entrada(1)]);

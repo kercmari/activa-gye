@@ -42,7 +42,7 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
   };
 
   return (
-    <li className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+    <li className="h-full w-56 shrink-0 snap-start rounded-2xl border border-slate-200 bg-white p-3 md:w-auto">
       <div className="flex items-start gap-3">
         <span className="relative mt-1 h-5 w-5 shrink-0">
           <input
@@ -64,14 +64,14 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
         </span>
         <div className="min-w-0 flex-1">
           <label htmlFor={`item-${item.id}`} className="block cursor-pointer">
-            <span className="flex flex-wrap items-center gap-x-2 text-xs font-bold text-slate-500">
+            <span className="flex flex-wrap items-center gap-x-2 text-[0.7rem] font-bold text-slate-500">
               <span>{item.at_time}</span>
               <span className="inline-flex items-center gap-1">
                 <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {label}
               </span>
             </span>
-            <span className={`mt-1 block font-bold ${item.done ? 'text-slate-400 line-through' : 'text-navy-900'}`}>
+            <span className={`mt-1 line-clamp-2 block text-sm font-bold ${item.done ? 'text-slate-400 line-through' : 'text-navy-900'}`}>
               {item.title}
             </span>
           </label>
@@ -82,10 +82,10 @@ export function TrialItemRow({ item, disabled, onToggle }: TrialItemRowProps) {
                 aria-expanded={open}
                 aria-controls={detailId}
                 onClick={() => setOpen((v) => !v)}
-                className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-blue hover:underline"
+                className="-ml-1 mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-bold text-brand-blue hover:underline"
               >
                 {open ? 'Ocultar detalle' : 'Ver detalle'}
-                <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown aria-hidden="true" className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} />
               </button>
               {open ? (
                 <div className="mt-2">

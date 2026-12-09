@@ -92,14 +92,14 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
   });
 });
 
-test('paciente en Hoy: «Guía de hoy» en el registro, despliega un consejo y «Ver toda la guía» abre /guia', async ({ page }) => {
+test('paciente en Hoy: «Consejo del día» dentro de la lista, despliega un consejo y «Ver toda la guía» abre /guia', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Guia Hoy E2E');
     await llenarFicha(page);
 
-    // La guía va dentro del registro diario de Hoy, con el día del plan en el encabezado.
-    await expect(page.getByText(/^Guía de hoy · Día \d+$/)).toBeVisible();
+    // El consejo va dentro de la tarjeta «Tu lista de hoy».
+    await expect(page.getByText('Consejo del día', { exact: true })).toBeVisible();
     await expect(page.getByText('Contenido general; no reemplaza a tu nutricionista.', { exact: false })).toBeVisible();
 
     // Despliega el consejo: el botón queda expandido y su detalle se muestra.

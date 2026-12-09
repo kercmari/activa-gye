@@ -340,7 +340,7 @@ describe('HoyPage con semana', () => {
     expect(await screen.findByText(/Vuelve mañana: tu Día 2 se abre el/)).toBeInTheDocument();
   });
 
-  it('mientras carga la semana no monta la guía de hoy; con la semana cargada va dentro del registro', async () => {
+  it('mientras carga la semana no monta la guía de hoy; con la semana cargada va dentro de la lista de hoy', async () => {
     mock.getMyTrial.mockReturnValue(new Promise(() => undefined));
     mock.getMyIntake.mockReturnValue(new Promise(() => undefined));
     const { unmount } = renderPagina();
@@ -350,7 +350,7 @@ describe('HoyPage con semana', () => {
     renderPagina();
     const guia = await screen.findByTestId('guia-del-dia');
     expect(guia).toHaveTextContent('Día 1');
-    expect(guia.closest('[aria-labelledby="registro-titulo"]')).not.toBeNull();
+    expect(guia.closest('[aria-labelledby="dia-titulo"]')).not.toBeNull();
     expect(screen.queryByRole('heading', { name: 'Consejos de esta semana' })).not.toBeInTheDocument();
   });
 

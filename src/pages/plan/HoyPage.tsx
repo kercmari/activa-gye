@@ -328,7 +328,10 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
                 <div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${porcentaje}%` }} />
               </div>
             </div>
-            <ul className="mt-5 space-y-3">
+            <ul
+              aria-label="Tu lista de hoy"
+              className="-mx-1 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-4"
+            >
               {dia.items.map((item) => (
                 <TrialItemRow
                   key={item.id}
@@ -346,6 +349,7 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
             <p className="font-semibold">Este día aún está cerrado.</p>
           </div>
         )}
+        <GuiaDelDia dia={diaDelPlan(trial.started_on, trial.today)} compacta />
       </section>
 
       <section aria-labelledby="registro-titulo" className="space-y-3">
@@ -358,7 +362,6 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
         ) : null}
         <CheckinCard checkin={checkin} onSaved={onCheckinSaved} />
         {!trial.finished ? <AvisoAvance trial={trial} numeroDia={numeroDia} tieneChequeo={checkin !== null} /> : null}
-        <GuiaDelDia dia={diaDelPlan(trial.started_on, trial.today)} />
       </section>
     </>
   );

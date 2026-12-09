@@ -33,4 +33,11 @@ describe('TrialItemRow', () => {
     expect(screen.getByText('Tip de preparación saludable')).toBeInTheDocument();
     expect(document.getElementById('detalle-ti-1')).not.toBeNull();
   });
+
+  it('tarjeta compacta: ancho fijo en celular, columna en computadora, título de dos líneas como máximo', () => {
+    render(<TrialItemRow item={item({ detail: null })} disabled={false} onToggle={vi.fn(async () => {})} />);
+    const li = screen.getByRole('checkbox', { name: /Almuerzo: pollo/ }).closest('li') as HTMLElement;
+    expect(li).toHaveClass('h-full', 'w-56', 'shrink-0', 'snap-start', 'md:w-auto');
+    expect(screen.getByText('Almuerzo: pollo')).toHaveClass('line-clamp-2', 'text-sm');
+  });
 });
