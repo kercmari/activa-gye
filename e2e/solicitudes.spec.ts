@@ -106,10 +106,11 @@ test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hil
     await ingresar(page, correo, clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    // Sin nutricionista elegido, la vitrina está detrás de «Elegir nutricionista».
+    // Sin nutricionista elegido, la vitrina está detrás de «Elegir nutricionista». Esperar a que cargue antes de decidir.
     const elegir = page.getByRole('button', { name: 'Elegir nutricionista', exact: true });
-    if (await elegir.isVisible()) await elegir.click();
     const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI });
+    await expect(elegir.or(tarjeta).first()).toBeVisible();
+    if (await elegir.isVisible()) await elegir.click();
     await expect(tarjeta).toBeVisible();
     await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true }).click();
 

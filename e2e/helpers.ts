@@ -346,10 +346,11 @@ export const NOMBRE_NUTRI_PRUEBA = 'Nutricionista de prueba';
  */
 export async function pedirNutricionistaDePrueba(page: Page, mensaje: string): Promise<string> {
   await page.goto('/profesionales');
-  // Sin nutricionista elegido, la vitrina está detrás de «Elegir nutricionista».
+  // Sin nutricionista elegido, la vitrina está detrás de «Elegir nutricionista». Esperar a que cargue antes de decidir.
   const elegir = page.getByRole('button', { name: 'Elegir nutricionista', exact: true });
-  if (await elegir.isVisible()) await elegir.click();
   const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
+  await expect(elegir.or(tarjeta).first()).toBeVisible();
+  if (await elegir.isVisible()) await elegir.click();
   await expect(tarjeta).toBeVisible();
   await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true }).click();
   const dialogo = page.getByRole('dialog', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}` });
