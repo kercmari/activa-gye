@@ -159,7 +159,7 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     // 3b. La paciente pide nutricionista (si aún no hay una solicitud pendiente).
     await ingresar(page, SEMANA_DEMO.correo, SEMANA_DEMO.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/solicitudes');
+    await page.goto('/profesionales');
     const pedirNutri = page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true });
     const enviada = page.getByText(/Solicitud enviada|esperando a un nutricionista/).first();
     // Tras el pago pueden verse las dos cosas a la vez (la espera de la bolsa y la vitrina): basta una.

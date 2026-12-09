@@ -6,7 +6,7 @@ import type { CareMessage, MyThread } from '../../data';
 import ChatSolicitud from './ChatSolicitud';
 import ListaHilos from './ListaHilos';
 import PanelRespuesta from './PanelRespuesta';
-import { estadoHilo, quienEscribe, tipoHilo } from './etiquetas';
+import { estadoHilo, horaRelativa, quienEscribe, rolProfesional, tipoHilo } from './etiquetas';
 
 const MENSAJE = (extra: Partial<CareMessage>): CareMessage => ({
   id: 'm1', care_request_id: 'c1', sender_id: 'pac', sender_name: 'Lucía Mora', sender_role: 'usuario',
@@ -40,11 +40,36 @@ describe('ListaHilos', () => {
       { type: 'solicitud', id: 'c1', professional_name: 'Mario Vera', professional_role: 'nutricionista', status: 'abierta', last_message: 'Gracias por escribir', last_at: '2026-12-05T15:00:00Z', link: '/solicitudes/c1' },
     ];
     render(<MemoryRouter><ListaHilos hilos={hilos} /></MemoryRouter>);
-    const enlace = screen.getByRole('link', { name: /Mario Vera/ });
+    const enlace = screen.getByRole('link', { name: 'Abrir chat con Mario Vera' });
     expect(enlace).toHaveAttribute('href', '/solicitudes/c1');
     expect(within(enlace).getByText('Esperando respuesta')).toBeInTheDocument();
     expect(within(enlace).getByText('Nutricionista')).toBeInTheDocument();
     expect(within(enlace).getByText('Gracias por escribir')).toBeInTheDocument();
+  });
+
+  it('cada hilo es una fila dentro de una sola lista con divisores', () => {
+    const hilos: MyThread[] = [
+      { type: 'solicitud', id: 'c1', professional_name: 'Mario Vera', professional_role: 'nutricionista', status: 'abierta', last_message: null, last_at: '2026-12-05T15:00:00Z', link: '/solicitudes/c1' },
+      { type: 'cita', id: 'a1', professional_name: 'Ana Ruiz', professional_role: 'psicologo', status: 'aprobada', last_message: 'Nos vemos', last_at: '2026-12-04T15:00:00Z', link: '/citas/a1' },
+    ];
+    render(<MemoryRouter><ListaHilos hilos={hilos} /></MemoryRouter>);
+    const lista = screen.getByRole('list', { name: 'Tus solicitudes' });
+    expect(lista.className).toContain('divide-y');
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(screen.getByRole('link', { name: 'Abrir chat con Ana Ruiz' })).getByText('Psicólogo')).toBeInTheDocument();
+    expect(screen.getByText('Sin mensajes todavía')).toBeInTheDocument();
+  });
+
+  it('la hora relativa: hoy la hora, ayer «Ayer», antes la fecha corta', () => {
+    const ahora = new Date(2026, 11, 8, 12, 0);
+    expect(horaRelativa(new Date(2026, 11, 8, 9, 0).toISOString(), ahora)).toMatch(/9:00/);
+    expect(horaRelativa(new Date(2026, 11, 7, 18, 30).toISOString(), ahora)).toBe('Ayer');
+    expect(horaRelativa(new Date(2026, 11, 5, 18, 30).toISOString(), ahora)).toMatch(/5/);
+  });
+
+  it('el rol del profesional sale como Nutricionista o Psicólogo', () => {
+    expect(rolProfesional({ professional_role: 'psicologo' } as MyThread)).toBe('Psicólogo');
+    expect(rolProfesional({ professional_role: 'nutricionista' } as MyThread)).toBe('Nutricionista');
   });
 });
 

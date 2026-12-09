@@ -88,7 +88,6 @@ beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({ session: SESSION, loading: false, refresh: vi.fn(async () => {}) });
   vi.mocked(repo.getMyCareRequest).mockResolvedValue(ACEPTADA);
   vi.mocked(repo.getMyNutritionist).mockResolvedValue({ id: 'n1', full_name: 'Carla Vélez', rating: { average: null, count: 0 } });
-  vi.mocked(repo.listFollowups).mockResolvedValue([]);
   vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(suscripcion());
   vi.mocked(repo.listAvailableNutritionists).mockResolvedValue([NUTRI_ACTUAL, NUTRI_OTRA]);
   vi.mocked(repo.changeMyNutritionist).mockResolvedValue(undefined);

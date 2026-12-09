@@ -97,6 +97,25 @@ describe('Header', () => {
     expect(within(menuAdmin).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones', 'Panel nutricionista']);
   });
 
+  it('el paciente tiene «Mis profesionales» en el menú del avatar, enlazado a /profesionales', () => {
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    const menu = screen.getByRole('menu', { hidden: true });
+    expect(within(menu).getByRole('link', { name: 'Mis profesionales', hidden: true })).toHaveAttribute('href', '/profesionales');
+  });
+
+  it('con fase 2 apagada el paciente no ve «Mis profesionales» en el menú; el nutricionista tampoco', () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    const a = renderHeader();
+    expect(screen.queryByRole('link', { name: 'Mis profesionales', hidden: true })).not.toBeInTheDocument();
+    a.unmount();
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(screen.queryByRole('link', { name: 'Mis profesionales', hidden: true })).not.toBeInTheDocument();
+  });
+
   it('barra superior por rol: nutricionista, psicólogo y administración', () => {
     const textos = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });

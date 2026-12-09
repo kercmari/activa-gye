@@ -105,7 +105,7 @@ test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hil
 
     await ingresar(page, correo, clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/solicitudes');
+    await page.goto('/profesionales');
     const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI });
     await expect(tarjeta).toBeVisible();
     await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true }).click();
@@ -201,7 +201,7 @@ test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo 
 
     await ingresar(page, p.correo, p.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/solicitudes');
+    await page.goto('/profesionales');
     await expect(page.getByRole('heading', { name: 'Tu nutricionista' })).toBeVisible();
     await expect(page.getByRole('heading', { name: NOMBRE_NUTRI })).toBeVisible();
 

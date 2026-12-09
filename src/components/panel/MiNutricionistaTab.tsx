@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { repo, type CareRequest, type Followup, type NutritionistPublic } from '../../data';
-import { useAuth } from '../../auth/AuthContext';
+import { repo, type CareRequest, type NutritionistPublic } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
 import ReviewsSection from '../reviews/ReviewsSection';
 import { useAsync } from '../profile/useAsync';
@@ -17,7 +16,7 @@ function dia(iso: string): string {
   return formatDateLong(iso.slice(0, 10));
 }
 
-/** Pestaña «Mi nutricionista»: pedir, ver el estado, seguimientos y cancelar. */
+/** Pestaña «Mi nutricionista»: pedir, ver el estado y cancelar. Los seguimientos están dentro de cada día. */
 export default function Tab() {
   const care = useAsync(() => repo.getMyCareRequest());
 
@@ -145,11 +144,8 @@ function Abierta({ request, onChanged }: { request: CareRequest; onChanged: () =
 /* ---------------------------------------------------------------- solicitud aceptada */
 
 function Aceptada({ request, onChanged }: { request: CareRequest; onChanged: () => void }) {
-  const { session } = useAuth();
   const fase3 = usePhase(3);
-  const userId = session?.user.id ?? request.patient_id;
   const nutri = useAsync(() => repo.getMyNutritionist());
-  const seguimientos = useAsync(() => repo.listFollowups(userId), [userId]);
   const [confirmando, setConfirmando] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -199,22 +195,6 @@ function Aceptada({ request, onChanged }: { request: CareRequest; onChanged: () 
         ) : null}
       </section>
 
-      <section className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8" aria-labelledby="seguimientos-titulo">
-        <h2 id="seguimientos-titulo" className="display text-2xl text-navy-900">Seguimientos</h2>
-        <div className="mt-6">
-          {seguimientos.status === 'loading' ? <Loading text="Cargando seguimientos…" /> : null}
-          {seguimientos.status === 'error' ? <ErrorState message={seguimientos.message} onRetry={seguimientos.reload} /> : null}
-          {seguimientos.status === 'ok' && seguimientos.data.length === 0 ? (
-            <p className="text-slate-600">Tu nutricionista aún no registra seguimientos.</p>
-          ) : null}
-          {seguimientos.status === 'ok' && seguimientos.data.length > 0 ? (
-            <ul className="space-y-4">
-              {seguimientos.data.map((f) => <FilaSeguimiento key={f.id} f={f} />)}
-            </ul>
-          ) : null}
-        </div>
-      </section>
-
       {fase3 && nutri.status === 'ok' && nutri.data ? (
         <ReviewsSection target="nutricionista" targetId={nutri.data.id} canReview title="Califica a tu nutricionista" />
       ) : null}
@@ -235,13 +215,3 @@ function TarjetaNutricionista({ nutri, aceptadaEl }: { nutri: NutritionistPublic
   );
 }
 
-function FilaSeguimiento({ f }: { f: Followup }) {
-  return (
-    <li className="rounded-2xl bg-slate-50 p-5">
-      <p className="font-extrabold text-navy-900">{dia(f.followup_date)}</p>
-      {f.weight_kg !== null ? <p className="mt-1 text-sm text-slate-600">Peso: {f.weight_kg.toFixed(1).replace('.', ',')} kg</p> : null}
-      <p className="mt-3 text-slate-700"><span className="font-bold">Observaciones:</span> {f.observations}</p>
-      <p className="mt-2 text-slate-700"><span className="font-bold">Recomendaciones:</span> {f.recommendations}</p>
-    </li>
-  );
-}

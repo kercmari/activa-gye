@@ -40,6 +40,7 @@ import CitaPage from './pages/citas/CitaPage';
 import PsicoPage from './pages/psico/PsicoPage';
 import MisSolicitudesPage from './pages/solicitudes/SolicitudesPage';
 import SolicitudPage from './pages/solicitudes/SolicitudPage';
+import MisProfesionalesPage from './pages/MisProfesionalesPage';
 import AdminSolicitudesPage from './pages/admin/AdminSolicitudesPage';
 import AdminHomePage from './pages/admin/AdminHomePage';
 import AdminLugaresPage from './pages/admin/AdminLugaresPage';
@@ -97,6 +98,7 @@ export function AppRoutes() {
           <Route path="citas/:id" element={<CitaPage />} />
           <Route element={<RequirePaciente />}>
             <Route path="solicitudes" element={<MisSolicitudesPage />} />
+            <Route path="profesionales" element={<MisProfesionalesPage />} />
           </Route>
           <Route path="solicitudes/:id" element={<SolicitudPage />} />
           <Route element={<RequireRole roles={['psicologo']} />}>

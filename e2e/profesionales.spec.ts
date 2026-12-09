@@ -58,7 +58,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await salir(page);
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/solicitudes');
+    await page.goto('/profesionales');
     await expect(page.getByRole('heading', { name: 'Tu nutricionista', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
 
@@ -97,7 +97,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await fijarFases(page, { phase3: true });
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
-    await page.goto('/solicitudes');
+    await page.goto('/profesionales');
     await expect(page.getByRole('heading', { name: 'Elige tu psicólogo', exact: true })).toBeVisible();
     await salir(page);
     await fijarFases(page, { phase3: false });

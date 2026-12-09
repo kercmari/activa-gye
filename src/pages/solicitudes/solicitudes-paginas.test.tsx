@@ -10,7 +10,6 @@ import SolicitudPage from './SolicitudPage';
 
 vi.mock('../../auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../../auth/SettingsContext', () => ({ usePhase: vi.fn() }));
-vi.mock('../../components/panel/ProfesionalesTab', () => ({ ProfesionalesPaciente: () => <p>Vitrina de profesionales</p> }));
 vi.mock('../../data', () => ({
   repo: {
     listMyThreads: vi.fn(),
@@ -74,8 +73,7 @@ describe('SolicitudesPage (paciente sin plan)', () => {
     expect(screen.getByText('Con un plan escribes a tu nutricionista y agendas con un psicólogo.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-plan/suscripcion');
     expect(screen.queryByRole('heading', { name: 'Tus conversaciones' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Tus profesionales' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Vitrina de profesionales')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mis profesionales' })).toBeInTheDocument();
     expect(screen.queryByText('Aún no has solicitado a ningún profesional.')).not.toBeInTheDocument();
     expect(repo.listMyThreads).not.toHaveBeenCalled();
   });
@@ -88,12 +86,12 @@ describe('SolicitudesPage (paciente sin plan)', () => {
     expect(screen.queryByText(/psicólogo/)).not.toBeInTheDocument();
   });
 
-  it('con plan: «Tus conversaciones» va antes que «Tus profesionales»', async () => {
+  it('con plan: solo las conversaciones, sin «Tus profesionales»; enlace «Mis profesionales» en la cabecera', async () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([]);
     renderEn('/solicitudes');
-    const conversaciones = await screen.findByRole('heading', { name: 'Tus conversaciones' });
-    const profesionales = screen.getByRole('heading', { name: 'Tus profesionales' });
-    expect(conversaciones.compareDocumentPosition(profesionales) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await screen.findByText('Aún no tienes conversaciones.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tus profesionales' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mis profesionales' })).toHaveAttribute('href', '/profesionales');
   });
 });
 
@@ -102,17 +100,15 @@ describe('SolicitudesPage (bandeja)', () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([HILO]);
     renderEn('/solicitudes');
     expect(screen.getByText('Cargando tus mensajes…')).toBeInTheDocument();
-    const enlace = await screen.findByRole('link', { name: /Mario Vera/ });
+    const enlace = await screen.findByRole('link', { name: 'Abrir chat con Mario Vera' });
     expect(enlace).toHaveAttribute('href', '/solicitudes/c1');
     expect(within(enlace).getByText('Esperando respuesta')).toBeInTheDocument();
   });
 
-  it('vacío: una línea «Aún no tienes conversaciones.»; «Tus profesionales» sigue debajo', async () => {
+  it('vacío: una línea «Aún no tienes conversaciones.»', async () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([]);
     renderEn('/solicitudes');
     expect(await screen.findByText('Aún no tienes conversaciones.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Tus profesionales' })).toBeInTheDocument();
-    expect(screen.getByText('Vitrina de profesionales')).toBeInTheDocument();
   });
 
   it('error: muestra el mensaje y Reintentar vuelve a cargar', async () => {

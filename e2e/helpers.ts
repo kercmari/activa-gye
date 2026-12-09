@@ -345,7 +345,7 @@ export const NOMBRE_NUTRI_PRUEBA = 'Nutricionista de prueba';
  * con `mensaje`. Llega a /solicitudes/:id y devuelve esa ruta. Deja la sesión del paciente abierta.
  */
 export async function pedirNutricionistaDePrueba(page: Page, mensaje: string): Promise<string> {
-  await page.goto('/solicitudes');
+  await page.goto('/profesionales');
   const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
   await expect(tarjeta).toBeVisible();
   await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true }).click();

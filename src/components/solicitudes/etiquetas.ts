@@ -57,3 +57,19 @@ export function hora(iso: string): string {
 export function fechaCorta(iso: string): string {
   return new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Nombre del rol del profesional, como sale en la bandeja y en el avatar. */
+export function rolProfesional(hilo: MyThread): string {
+  return hilo.professional_role === 'psicologo' ? 'Psicólogo' : 'Nutricionista';
+}
+
+/** Hora relativa para la bandeja: hoy → «9:00», ayer → «Ayer», antes → «5 dic». */
+export function horaRelativa(iso: string, ahora: Date = new Date()): string {
+  const fecha = new Date(iso);
+  const mismoDia = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const ayer = new Date(ahora);
+  ayer.setDate(ayer.getDate() - 1);
+  if (mismoDia(fecha, ahora)) return fecha.toLocaleTimeString('es-EC', { hour: 'numeric', minute: '2-digit' });
+  if (mismoDia(fecha, ayer)) return 'Ayer';
+  return fecha.toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
+}

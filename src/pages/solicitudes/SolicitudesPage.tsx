@@ -1,25 +1,28 @@
+import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
-import { usePhase } from '../../auth/SettingsContext';
 import PhaseGate from '../../components/PhaseGate';
 import ListaHilos from '../../components/solicitudes/ListaHilos';
-import { ProfesionalesPaciente } from '../../components/panel/ProfesionalesTab';
+import SinPlanCard from '../../components/solicitudes/SinPlanCard';
 import { suscripcionVigente } from '../../components/psicologia/acceso';
 import PageHeader from '../../components/ui/PageHeader';
-import { LinkButton } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import { repo, type MyThread } from '../../data';
 import { useAsync } from '../../components/profile/useAsync';
 
 /**
- * «Mensajes» (`/solicitudes`) del paciente: primero sus conversaciones y, abajo, «Tus profesionales».
- * Sin plan activo: una sola tarjeta con «Ver planes» (sin conversaciones ni franjas repetidas).
+ * «Mensajes» (`/solicitudes`) del paciente: solo la lista de conversaciones, con un enlace a «Mis profesionales».
+ * Sin plan activo: una sola tarjeta con «Ver planes».
  */
 export default function SolicitudesPage() {
   const { session, loading: cargandoSesion } = useAuth();
 
   return (
     <>
-      <PageHeader title="Mensajes" compacto />
+      <PageHeader title="Mensajes" compacto>
+        <Link to="/profesionales" className="mt-3 inline-block text-sm font-bold text-brand-blue underline-offset-4 hover:underline">
+          Mis profesionales
+        </Link>
+      </PageHeader>
       <section className="mx-auto max-w-6xl px-4 py-10">
         <PhaseGate phase={2} title="Mensajes" back={{ to: '/', label: 'Volver al inicio' }}>
           {cargandoSesion ? (
@@ -45,39 +48,19 @@ export default function SolicitudesPage() {
   );
 }
 
-/** Paciente: decide entre la tarjeta «Ver planes» (sin plan) y la página completa (con plan). */
+/** Paciente: decide entre la tarjeta «Ver planes» (sin plan) y la lista de conversaciones (con plan). */
 function MensajesPaciente() {
-  const fase3 = usePhase(3);
   const sub = useAsync(() => repo.getMyPatientSubscription(), []);
 
   if (sub.status === 'loading') return <Loading text="Cargando tus mensajes…" />;
   if (sub.status === 'error') return <ErrorState message={sub.message} onRetry={sub.reload} />;
-
-  if (!suscripcionVigente(sub.data)) {
-    return (
-      <section aria-labelledby="sin-plan-titulo" className="mx-auto max-w-xl rounded-[1.75rem] bg-white p-6 text-center shadow-xl shadow-navy-900/5 sm:p-8">
-        <h2 id="sin-plan-titulo" className="display text-2xl text-navy-900">Aún no tienes mensajes</h2>
-        <p className="mx-auto mt-3 max-w-md text-slate-600">
-          {fase3 ? 'Con un plan escribes a tu nutricionista y agendas con un psicólogo.' : 'Con un plan escribes a tu nutricionista.'}
-        </p>
-        <div className="mt-6 flex justify-center">
-          <LinkButton to="/mi-plan/suscripcion" variant="primary">Ver planes</LinkButton>
-        </div>
-      </section>
-    );
-  }
+  if (!suscripcionVigente(sub.data)) return <SinPlanCard />;
 
   return (
-    <div className="space-y-12">
-      <section aria-labelledby="tus-conversaciones-titulo" className="mx-auto max-w-3xl">
-        <h2 id="tus-conversaciones-titulo" className="display mb-6 text-2xl text-navy-900">Tus conversaciones</h2>
-        <Bandeja />
-      </section>
-      <section aria-labelledby="tus-profesionales-titulo">
-        <h2 id="tus-profesionales-titulo" className="display mb-6 text-2xl text-navy-900">Tus profesionales</h2>
-        <ProfesionalesPaciente />
-      </section>
-    </div>
+    <section aria-labelledby="tus-conversaciones-titulo" className="mx-auto max-w-3xl">
+      <h2 id="tus-conversaciones-titulo" className="sr-only">Tus conversaciones</h2>
+      <Bandeja />
+    </section>
   );
 }
 

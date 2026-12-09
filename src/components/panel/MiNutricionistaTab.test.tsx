@@ -94,7 +94,7 @@ describe('MiNutricionistaTab', () => {
 
     expect(await screen.findByText('Carla Vélez')).toBeInTheDocument();
     expect(screen.getByText('★ 4,5 (12)')).toBeInTheDocument();
-    expect(await screen.findByText('Tu nutricionista aún no registra seguimientos.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Seguimientos' })).not.toBeInTheDocument();
   });
 
   it('aceptada con fase 3 apagada no muestra las reseñas ni su aviso', async () => {
