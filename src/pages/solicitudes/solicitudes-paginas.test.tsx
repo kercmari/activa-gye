@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import { repo, type CareMessage, type CareThread, type MyThread } from '../../data';
@@ -211,5 +211,106 @@ describe('SolicitudPage (chat)', () => {
     vi.mocked(usePhase).mockReturnValue(false);
     renderEn('/solicitudes/c1');
     expect(repo.getCareThread).not.toHaveBeenCalled();
+  });
+});
+
+describe('SolicitudesPage (dos paneles)', () => {
+  const HILO_ANA: MyThread = {
+    type: 'solicitud', id: 'c2', professional_name: 'Ana Ruiz', professional_role: 'nutricionista',
+    status: 'abierta', last_message: 'Hola, ¿cuándo empezamos?', last_at: '2026-12-06T15:00:00Z', link: '/solicitudes/c2',
+  };
+  const CARE_ANA: CareThread = { ...CARE, id: 'c2', nutritionist: { id: 'nut2', full_name: 'Ana Ruiz', avatar_url: null } };
+  const MENSAJES_ANA: CareMessage[] = [
+    { id: 'm2', care_request_id: 'c2', sender_id: 'pac', sender_name: 'Lucía Mora', sender_role: 'usuario', body: 'Mensaje para Ana', event: 'solicitud', created_at: '2026-12-06T14:00:00Z' },
+  ];
+
+  /** Muestra la ruta y la búsqueda actuales para comprobar la navegación. */
+  function Ubicacion() {
+    const l = useLocation();
+    return <p data-testid="ubicacion">{decodeURIComponent(l.pathname + l.search)}</p>;
+  }
+
+  function renderDos(ruta: string) {
+    return render(
+      <MemoryRouter initialEntries={[ruta]}>
+        <Ubicacion />
+        <Routes>
+          <Route path="/solicitudes" element={<SolicitudesPage />} />
+          <Route path="/solicitudes/:id" element={<SolicitudPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  /** Simula un navegador: `true` = escritorio (md y más); sin matchMedia cuenta como celular. */
+  function pantalla(escritorio: boolean) {
+    window.matchMedia = vi.fn().mockImplementation((consulta: string) => ({
+      matches: escritorio, media: consulta, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  beforeEach(() => {
+    vi.mocked(repo.listMyThreads).mockResolvedValue([HILO, HILO_ANA]);
+    vi.mocked(repo.getCareThread).mockImplementation((id: string) => Promise.resolve(id === 'c2' ? CARE_ANA : CARE) as never);
+    vi.mocked(repo.listCareMessages).mockImplementation((id: string) => Promise.resolve(id === 'c2' ? MENSAJES_ANA : MENSAJES) as never);
+  });
+
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  it('en escritorio elige el primer chat sin dejar historial y lo muestra a la derecha', async () => {
+    pantalla(true);
+    renderDos('/solicitudes');
+    expect(await screen.findByText('Quiero bajar de peso sin dejar el gimnasio')).toBeInTheDocument();
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('/solicitudes?chat=solicitud:c1');
+    expect(screen.getByRole('link', { name: 'Abrir chat con Mario Vera' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Abrir chat con Ana Ruiz' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('textbox', { name: 'Escribe un mensaje' })).toBeInTheDocument();
+  });
+
+  it('?chat=solicitud:<id> muestra ese hilo en el panel', async () => {
+    pantalla(true);
+    renderDos('/solicitudes?chat=solicitud:c2');
+    expect(await screen.findByText('Mensaje para Ana')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir chat con Ana Ruiz' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('en escritorio, al hacer clic en una fila cambia el panel y no cambia la ruta', async () => {
+    pantalla(true);
+    renderDos('/solicitudes');
+    await screen.findByText('Quiero bajar de peso sin dejar el gimnasio');
+    await userEvent.click(screen.getByRole('link', { name: 'Abrir chat con Ana Ruiz' }));
+    expect(await screen.findByText('Mensaje para Ana')).toBeInTheDocument();
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('/solicitudes?chat=solicitud:c2');
+    expect(screen.queryByText('Quiero bajar de peso sin dejar el gimnasio')).not.toBeInTheDocument();
+  });
+
+  it('en celular solo muestra la lista y la fila abre la página completa', async () => {
+    pantalla(false);
+    renderDos('/solicitudes');
+    const fila = await screen.findByRole('link', { name: 'Abrir chat con Ana Ruiz' });
+    expect(screen.queryByRole('region', { name: 'Conversación seleccionada' })).not.toBeInTheDocument();
+    await userEvent.click(fila);
+    expect(await screen.findByText('Mensaje para Ana')).toBeInTheDocument();
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('/solicitudes/c2');
+  });
+
+  it('sin matchMedia (celular) no elige en el panel y no cambia la URL', async () => {
+    renderDos('/solicitudes');
+    await userEvent.click(await screen.findByRole('link', { name: 'Abrir chat con Ana Ruiz' }));
+    expect(await screen.findByText('Mensaje para Ana')).toBeInTheDocument();
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('/solicitudes/c2');
+  });
+
+  it('sin conversaciones, el panel dice «Elige una conversación»', async () => {
+    pantalla(true);
+    vi.mocked(repo.listMyThreads).mockResolvedValue([]);
+    renderDos('/solicitudes');
+    expect(await screen.findByText('Aún no tienes conversaciones.')).toBeInTheDocument();
+    expect(screen.getByText('Elige una conversación')).toBeInTheDocument();
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('/solicitudes');
   });
 });

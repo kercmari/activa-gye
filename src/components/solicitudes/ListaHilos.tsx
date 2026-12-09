@@ -1,30 +1,51 @@
 import { Link } from 'react-router';
 import type { MyThread } from '../../data';
 import Badge from '../ui/Badge';
+import { claveHilo, esEscritorio } from './chatEscritorio';
 import { estadoHilo, horaRelativa, rolProfesional } from './etiquetas';
 
 interface Props {
   hilos: MyThread[];
+  /** Clave (`solicitud:<id>` o `cita:<id>`) del chat abierto en el panel de escritorio: esa fila se marca. */
+  activo?: string | null;
+  /**
+   * En escritorio, el clic elige el chat en el panel en vez de abrir la página completa.
+   * En celular no se usa: la fila abre `hilo.link`.
+   */
+  onElegir?: (hilo: MyThread) => void;
+  /** Dentro del panel de dos columnas: sin tarjeta propia. */
+  enPanel?: boolean;
 }
 
 /**
- * Bandeja estilo Messenger: una tarjeta blanca con filas separadas por líneas finas.
+ * Bandeja estilo Messenger: filas separadas por líneas finas.
  * Cada fila es un enlace al chat: avatar con iniciales, nombre, rol, vista previa y hora relativa.
  */
-export default function ListaHilos({ hilos }: Props) {
+export default function ListaHilos({ hilos, activo = null, onElegir, enPanel = false }: Props) {
   return (
-    <ul aria-label="Tus solicitudes" className="divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white shadow-xl shadow-navy-900/5">
+    <ul
+      aria-label="Tus solicitudes"
+      className={enPanel ? 'divide-y divide-slate-100' : 'divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white shadow-xl shadow-navy-900/5'}
+    >
       {hilos.map((hilo) => {
         const estado = estadoHilo(hilo);
         const nombre = hilo.professional_name;
         const inicial = nombre.trim().charAt(0).toUpperCase() || '?';
         const psicologo = hilo.professional_role === 'psicologo';
+        const clave = claveHilo(hilo);
+        const marcado = activo === clave;
         return (
-          <li key={`${hilo.type}-${hilo.id}`}>
+          <li key={clave}>
             <Link
               to={hilo.link}
               aria-label={`Abrir chat con ${nombre}`}
-              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 md:px-5"
+              aria-current={marcado ? 'true' : undefined}
+              onClick={(e) => {
+                if (!onElegir || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !esEscritorio()) return;
+                e.preventDefault();
+                onElegir(hilo);
+              }}
+              className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 md:px-5 ${marcado ? 'bg-slate-100' : ''}`}
             >
               <span
                 aria-hidden="true"

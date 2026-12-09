@@ -28,6 +28,17 @@ interface Datos {
 /** Página de una cita (`/citas/:id`): la ven solo el paciente y el profesional. */
 export default function CitaPage() {
   const { id = '' } = useParams();
+  return <ContenidoCita id={id} />;
+}
+
+interface ContenidoProps {
+  id: string;
+  /** Dentro del panel de «Mensajes»: sin cabecera de página ni «Volver», con alto fijo y scroll propio. */
+  embebido?: boolean;
+}
+
+/** Cita completa: cabecera de página (salvo embebida), datos, respuesta, chat y cancelación. */
+export function ContenidoCita({ id, embebido = false }: ContenidoProps) {
   const { session, loading: cargandoSesion } = useAuth();
   const miId = session?.user.id ?? '';
 
@@ -90,11 +101,7 @@ export default function CitaPage() {
     : session?.profile.role === 'admin' ? '/admin/citas' : '/solicitudes';
   const fase = cita?.kind === 'nutricion' ? 2 : 3;
 
-  return (
-    <>
-      <PageHeader eyebrow="Citas" title="Tu cita" back={volver} />
-      <section className="mx-auto max-w-3xl px-4 py-10">
-        {estado === 'sin-acceso' ? (
+  const cuerpo = estado === 'sin-acceso' ? (
           <EmptyState
             title="No tienes acceso"
             text="Solo el paciente y el profesional de esta cita pueden verla."
@@ -106,7 +113,7 @@ export default function CitaPage() {
           <Loading text="Cargando tu cita…" />
         ) : (
           <PhaseGate phase={fase} title="Citas" back={{ to: '/', label: 'Volver al inicio' }}>
-            <div className="space-y-6">
+            <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-5' : 'space-y-6'}>
               <EncabezadoCita cita={datos.cita} />
 
               {errorRefresco ? (
@@ -125,13 +132,20 @@ export default function CitaPage() {
                 cerrada={datos.cita.status === 'rechazada' || datos.cita.status === 'cancelada'}
                 onRecargar={() => void refrescar()}
                 recargando={recargando}
+                fluido={embebido}
               />
 
               <CancelarCita cita={datos.cita} onCancelada={() => void refrescar()} />
             </div>
           </PhaseGate>
-        )}
-      </section>
+        );
+
+  if (embebido) return <div className="flex min-h-0 flex-1 flex-col">{cuerpo}</div>;
+
+  return (
+    <>
+      <PageHeader eyebrow="Citas" title="Tu cita" back={volver} />
+      <section className="mx-auto max-w-3xl px-4 py-10">{cuerpo}</section>
     </>
   );
 }

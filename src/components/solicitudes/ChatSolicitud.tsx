@@ -16,10 +16,12 @@ interface Props {
   puedeEscribir: boolean;
   /** Envía el mensaje. Lanza si falla; el chat muestra el error. */
   onEnviar: (texto: string) => Promise<void>;
+  /** Dentro de un panel de altura fija: el chat ocupa el alto disponible y solo la lista de mensajes hace scroll. */
+  fluido?: boolean;
 }
 
 /** Chat de la solicitud: burbujas propias a la derecha (azul) y ajenas a la izquierda (blanco). */
-export default function ChatSolicitud({ mensajes, miId, cerrada, puedeEscribir, onEnviar }: Props) {
+export default function ChatSolicitud({ mensajes, miId, cerrada, puedeEscribir, onEnviar, fluido = false }: Props) {
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -51,7 +53,10 @@ export default function ChatSolicitud({ mensajes, miId, cerrada, puedeEscribir, 
   };
 
   return (
-    <section aria-labelledby="titulo-chat-solicitud" className="flex flex-col rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5">
+    <section
+      aria-labelledby="titulo-chat-solicitud"
+      className={fluido ? 'flex min-h-[16rem] flex-1 flex-col bg-white' : 'flex flex-col rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5'}
+    >
       <div className="border-b border-slate-100 px-5 py-4">
         <h2 id="titulo-chat-solicitud" className="display text-xl text-navy-900">Conversación</h2>
       </div>
@@ -60,7 +65,7 @@ export default function ChatSolicitud({ mensajes, miId, cerrada, puedeEscribir, 
         ref={listaRef}
         role="log"
         aria-label="Mensajes de la solicitud"
-        className="max-h-[50vh] min-h-[12rem] space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 md:px-5"
+        className={`${fluido ? 'min-h-0 flex-1' : 'max-h-[50vh] min-h-[12rem]'} space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 md:px-5`}
       >
         {mensajes.length === 0 ? (
           <p className="py-10 text-center text-sm font-semibold text-slate-500">Todavía no hay mensajes.</p>

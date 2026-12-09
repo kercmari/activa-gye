@@ -22,22 +22,28 @@ interface Datos {
 
 /** Página de una solicitud (`/solicitudes/:id`): la ven el paciente, su nutricionista y la administración. */
 export default function SolicitudPage() {
+  const { id = '' } = useParams();
   return (
     <>
       <PageHeader eyebrow="Solicitudes" title="Tu solicitud" back="/solicitudes" />
       <section className="mx-auto max-w-3xl px-4 py-10">
         {/* Con la fase 2 apagada no se pide nada: la URL abierta a mano muestra el aviso. */}
         <PhaseGate phase={2} title="Solicitudes" back={{ to: '/', label: 'Volver al inicio' }}>
-          <ContenidoSolicitud />
+          <ContenidoSolicitud id={id} />
         </PhaseGate>
       </section>
     </>
   );
 }
 
+interface ContenidoProps {
+  id: string;
+  /** Dentro del panel de «Mensajes»: alto fijo y scroll propio del chat (sin cabecera de página). */
+  embebido?: boolean;
+}
+
 /** Carga la solicitud y el chat, y muestra cargando, sin acceso, error o el hilo. */
-function ContenidoSolicitud() {
-  const { id = '' } = useParams();
+export function ContenidoSolicitud({ id, embebido = false }: ContenidoProps) {
   const { session, loading: cargandoSesion } = useAuth();
   const miId = session?.user.id ?? '';
 
@@ -122,7 +128,7 @@ function ContenidoSolicitud() {
   if (estado === 'cargando' || !datos) return <Loading text="Cargando tu solicitud…" />;
 
   return (
-    <div className="space-y-6">
+    <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-5' : 'space-y-6'}>
       <EncabezadoSolicitud hilo={datos.hilo} miRol={rol} />
 
       {errorRefresco ? (
@@ -150,6 +156,7 @@ function ContenidoSolicitud() {
       <ChatSolicitud
         mensajes={datos.mensajes}
         miId={miId}
+        fluido={embebido}
         cerrada={datos.hilo.status === 'finalizada' || datos.hilo.status === 'cancelada'}
         puedeEscribir={datos.hilo.can_write}
         onEnviar={async (texto) => {
