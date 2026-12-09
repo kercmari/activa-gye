@@ -282,11 +282,24 @@ describe('ProfesionalesTab', () => {
     expect(screen.queryByRole('heading', { name: 'Mis citas' })).not.toBeInTheDocument();
   });
 
-  it('«Mis citas» sin citas muestra el aviso', async () => {
+  it('«Mis citas» sin citas muestra el aviso como línea suelta, no como tarjeta', async () => {
     renderTab();
 
     expect(await screen.findByRole('heading', { name: 'Mis citas' })).toBeInTheDocument();
-    expect(await screen.findByText('Aún no tienes citas.')).toBeInTheDocument();
+    const aviso = await screen.findByText('Aún no tienes citas.');
+    expect(aviso.tagName).toBe('P');
+    expect(aviso).not.toHaveClass('shadow-xl');
+  });
+
+  it('con fase 3 el título «Tu nutricionista» se ve; sin fase 3 queda solo para lectores de pantalla', async () => {
+    const { unmount } = renderTab();
+    expect(await screen.findByRole('heading', { name: 'Tu nutricionista' })).toHaveClass('sr-only');
+    unmount();
+
+    fases.fase3 = true;
+    renderTab();
+    expect(await screen.findByRole('heading', { name: 'Tu nutricionista' })).not.toHaveClass('sr-only');
+    expect(screen.getByRole('heading', { name: 'Elige tu psicólogo' })).toBeInTheDocument();
   });
 
   it('administración: pide cita a cualquier nutricionista sin plan («Agendar cita» en cada una)', async () => {

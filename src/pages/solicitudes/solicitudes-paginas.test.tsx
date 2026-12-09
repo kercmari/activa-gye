@@ -14,6 +14,7 @@ vi.mock('../../components/panel/ProfesionalesTab', () => ({ ProfesionalesPacient
 vi.mock('../../data', () => ({
   repo: {
     listMyThreads: vi.fn(),
+    getMyPatientSubscription: vi.fn(),
     getCareThread: vi.fn(),
     listCareMessages: vi.fn(),
     sendCareMessage: vi.fn(),
@@ -56,26 +57,60 @@ function renderEn(ruta: string) {
   );
 }
 
+const CON_PLAN = { id: 's1', plan_id: 'p1', plan_name: 'Plan básico', monthly_price: 20, status: 'activa', current_period_end: '2099-01-01T00:00:00Z', created_at: '2026-01-01', recipes_left: 4, nutritionist_id: null, nutritionist_name: null };
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(usePhase).mockReturnValue(true);
   vi.mocked(useAuth).mockReturnValue({ session: sesion('usuario') as never, loading: false, refresh: async () => {} });
+  vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(CON_PLAN as never);
+});
+
+describe('SolicitudesPage (paciente sin plan)', () => {
+  it('una sola tarjeta «Aún no tienes mensajes» con «Ver planes»; sin conversaciones ni profesionales', async () => {
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
+    renderEn('/solicitudes');
+    expect(await screen.findByRole('heading', { name: 'Aún no tienes mensajes' })).toBeInTheDocument();
+    expect(screen.getByText('Con un plan escribes a tu nutricionista y agendas con un psicólogo.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-plan/suscripcion');
+    expect(screen.queryByRole('heading', { name: 'Tus conversaciones' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tus profesionales' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Vitrina de profesionales')).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no has solicitado a ningún profesional.')).not.toBeInTheDocument();
+    expect(repo.listMyThreads).not.toHaveBeenCalled();
+  });
+
+  it('con la fase 3 apagada solo menciona al nutricionista', async () => {
+    vi.mocked(usePhase).mockImplementation((n: number) => n !== 3);
+    vi.mocked(repo.getMyPatientSubscription).mockResolvedValue(null);
+    renderEn('/solicitudes');
+    expect(await screen.findByText('Con un plan escribes a tu nutricionista.')).toBeInTheDocument();
+    expect(screen.queryByText(/psicólogo/)).not.toBeInTheDocument();
+  });
+
+  it('con plan: «Tus conversaciones» va antes que «Tus profesionales»', async () => {
+    vi.mocked(repo.listMyThreads).mockResolvedValue([]);
+    renderEn('/solicitudes');
+    const conversaciones = await screen.findByRole('heading', { name: 'Tus conversaciones' });
+    const profesionales = screen.getByRole('heading', { name: 'Tus profesionales' });
+    expect(conversaciones.compareDocumentPosition(profesionales) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe('SolicitudesPage (bandeja)', () => {
   it('muestra cargando y luego la lista de solicitudes con su enlace', async () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([HILO]);
     renderEn('/solicitudes');
-    expect(screen.getByText('Cargando tus solicitudes…')).toBeInTheDocument();
+    expect(screen.getByText('Cargando tus mensajes…')).toBeInTheDocument();
     const enlace = await screen.findByRole('link', { name: /Mario Vera/ });
     expect(enlace).toHaveAttribute('href', '/solicitudes/c1');
     expect(within(enlace).getByText('Esperando respuesta')).toBeInTheDocument();
   });
 
-  it('vacío: dice que no ha pedido a nadie; «Tus profesionales» queda arriba', async () => {
+  it('vacío: una línea «Aún no tienes conversaciones.»; «Tus profesionales» sigue debajo', async () => {
     vi.mocked(repo.listMyThreads).mockResolvedValue([]);
     renderEn('/solicitudes');
-    expect(await screen.findByText('Aún no has solicitado a ningún profesional.')).toBeInTheDocument();
+    expect(await screen.findByText('Aún no tienes conversaciones.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tus profesionales' })).toBeInTheDocument();
     expect(screen.getByText('Vitrina de profesionales')).toBeInTheDocument();
   });
@@ -99,7 +134,7 @@ describe('SolicitudesPage (bandeja)', () => {
   it('sin sesión pide ingresar', () => {
     vi.mocked(useAuth).mockReturnValue({ session: null, loading: false, refresh: async () => {} });
     renderEn('/solicitudes');
-    expect(screen.getByText('Ingresa para ver tus solicitudes.')).toBeInTheDocument();
+    expect(screen.getByText('Ingresa para ver tus mensajes.')).toBeInTheDocument();
   });
 });
 

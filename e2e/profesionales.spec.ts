@@ -115,12 +115,14 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
   });
 });
 
-test('profesionales: paciente sin suscripción ve «Suscríbete para elegir tu nutricionista»', async ({ page }) => {
+test('profesionales: paciente sin suscripción ve una sola tarjeta «Aún no tienes mensajes» con «Ver planes»', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: true });
     await registrar(page, `Paciente Sin Plan ${Date.now()}`);
     await page.goto('/solicitudes');
-    await expect(page.getByText('Suscríbete para elegir tu nutricionista', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aún no tienes mensajes', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver planes', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tus profesionales', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Cambiar de nutricionista', exact: true })).toHaveCount(0);
     await salir(page);
   });

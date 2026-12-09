@@ -36,7 +36,7 @@ export default function MisCitas() {
 
   const visibles = citas.data.filter((c) => (c.kind === 'nutricion' ? fase2 : fase3));
   if (visibles.length === 0) {
-    return <p className="rounded-[1.75rem] bg-white p-6 text-center font-semibold text-slate-600 shadow-xl shadow-navy-900/5">Aún no tienes citas.</p>;
+    return <p className="text-sm font-semibold text-slate-500">Aún no tienes citas.</p>;
   }
 
   return (

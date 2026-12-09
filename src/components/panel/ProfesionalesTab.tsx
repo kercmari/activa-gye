@@ -91,7 +91,8 @@ export function ProfesionalesPaciente() {
   return (
     <div className="space-y-8">
       <section aria-labelledby="tu-nutricionista-titulo">
-        <h2 id="tu-nutricionista-titulo" className="display mb-6 text-2xl text-navy-900">Tu nutricionista</h2>
+        {/* Visible solo si hay también bloque de psicólogos (fase 3); si no, el título de la página basta. */}
+        <h3 id="tu-nutricionista-titulo" className={fase3 ? 'display mb-6 text-xl text-navy-900' : 'sr-only'}>Tu nutricionista</h3>
 
         {sub.status === 'loading' ? <Loading text="Cargando tu suscripción…" /> : null}
         {sub.status === 'error' ? <ErrorState message={sub.message} onRetry={sub.reload} /> : null}
@@ -142,13 +143,13 @@ export function ProfesionalesPaciente() {
           {sub.status === 'error' ? <ErrorState message={sub.message} onRetry={sub.reload} /> : null}
           {sub.status === 'ok' && vigente ? (
             <>
-              <h2 id="psicologos-titulo" className="display mb-6 text-2xl text-navy-900">Elige tu psicólogo</h2>
+              <h3 id="psicologos-titulo" className="display mb-6 text-xl text-navy-900">Elige tu psicólogo</h3>
               <ListaPsicologos acceso="suscrito" />
             </>
           ) : null}
           {sub.status === 'ok' && !vigente ? (
             <>
-              <h2 id="psicologos-titulo" className="sr-only">Psicólogos</h2>
+              <h3 id="psicologos-titulo" className="sr-only">Psicólogos</h3>
               <Franja texto="Suscríbete para elegir tu psicólogo" />
             </>
           ) : null}
