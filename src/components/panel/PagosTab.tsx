@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { repo } from '../../data';
 import type { ConsultBalance, Invoice, InvoiceStatus, PatientSubscription, SubscriptionPlan } from '../../data/types';
@@ -135,7 +136,15 @@ function PagosContent({ userId }: { userId: string }) {
       ) : (
         <div className="space-y-4">
           {cambiando ? (
-            <Button variant="ghost" onClick={() => setCambiando(false)}>Cancelar y volver a mi plan</Button>
+            <button
+              type="button"
+              onClick={() => setCambiando(false)}
+              aria-label="Volver a mi plan"
+              title="Volver a mi plan"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-navy-900 shadow-md shadow-navy-900/10 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
           ) : null}
           <PlanesYPago onDone={() => { setCambiando(false); state.reload(); }} />
         </div>
