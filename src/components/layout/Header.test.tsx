@@ -87,14 +87,27 @@ describe('Header', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     const { unmount } = renderHeader();
     const menu = screen.getByRole('menu', { hidden: true });
-    expect(within(menu).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones', 'Mi suscripción']);
+    expect(within(menu).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Configuración', 'Notificaciones', 'Mi suscripción']);
     expect(within(menu).getByRole('button', { name: 'Salir', hidden: true })).toBeInTheDocument();
     unmount();
 
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('admin') as never, loading: false, refresh: async () => {} });
     renderHeader();
     const menuAdmin = screen.getByRole('menu', { hidden: true });
-    expect(within(menuAdmin).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Notificaciones', 'Panel nutricionista']);
+    expect(within(menuAdmin).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Mi perfil', 'Configuración', 'Notificaciones', 'Panel nutricionista']);
+  });
+
+  it('Configuración va en el menú del avatar, junto a Mi perfil, para nutricionista, psicólogo y admin; el paciente no la tiene', () => {
+    for (const role of ['psicologo', 'admin'] as const) {
+      vi.mocked(useAuth).mockReturnValue({ session: sessionFor(role) as never, loading: false, refresh: async () => {} });
+      const { unmount } = renderHeader();
+      const enlace = within(screen.getByRole('menu', { hidden: true })).getByRole('link', { name: 'Configuración', hidden: true });
+      expect(enlace).toHaveAttribute('href', '/configuracion');
+      unmount();
+    }
+    vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
+    renderHeader();
+    expect(document.querySelector('a[href="/configuracion"]')).not.toBeInTheDocument();
   });
 
   it('el paciente tiene «Mis profesionales» en el menú del avatar, enlazado a /profesionales', () => {

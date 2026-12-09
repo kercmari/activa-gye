@@ -57,13 +57,13 @@ describe('/psico', () => {
     expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument();
   });
 
-  it('el psicólogo con la fase 3 encendida ve sus citas y la aprobación automática', async () => {
+  it('el psicólogo con la fase 3 encendida ve sus citas, sin la aprobación automática (está en Configuración)', async () => {
     renderRuta('psicologo');
     expect(screen.getByRole('heading', { name: 'Mis citas' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Por responder' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /^Por responder/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /^Próximas/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /^Pasadas/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Aprobación automática' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Aprobación automática' })).not.toBeInTheDocument();
   });
 });

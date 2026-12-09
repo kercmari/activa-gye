@@ -186,7 +186,7 @@ test('3b · aprobación automática: se activa, la cita queda aprobada al instan
       // El psicólogo activa la aprobación automática con la respuesta predefinida.
       await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
       await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
-      await page.goto('/psico');
+      await page.goto('/configuracion');
       const interruptor = page.getByRole('switch', { name: 'Aprobar automáticamente las solicitudes nuevas' });
       await expect(interruptor).toBeVisible();
       if ((await interruptor.getAttribute('aria-checked')) !== 'true') await interruptor.click();
@@ -207,7 +207,7 @@ test('3b · aprobación automática: se activa, la cita queda aprobada al instan
       // El psicólogo la desactiva al final.
       await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
       await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
-      await page.goto('/psico');
+      await page.goto('/configuracion');
       const apagar = page.getByRole('switch', { name: 'Aprobar automáticamente las solicitudes nuevas' });
       await expect(apagar).toBeVisible();
       if ((await apagar.getAttribute('aria-checked')) === 'true') await apagar.click();

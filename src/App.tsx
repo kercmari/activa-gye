@@ -27,6 +27,7 @@ import RegistroPage from './pages/RegistroPage';
 import RecuperarPage from './pages/RecuperarPage';
 import PerfilPage from './pages/PerfilPage';
 import PerfilEditarPage from './pages/PerfilEditarPage';
+import ConfiguracionPage from './pages/ConfiguracionPage';
 import MiPanelPage from './pages/panel/MiPanelPage';
 import ReportePage from './pages/panel/ReportePage';
 import NotificacionesPage from './pages/NotificacionesPage';
@@ -116,6 +117,9 @@ export function AppRoutes() {
           </Route>
         </Route>
 
+        <Route element={<RequireRole roles={['nutricionista', 'psicologo', 'admin']} />}>
+          <Route path="configuracion" element={<ConfiguracionPage />} />
+        </Route>
         <Route element={<RequireRole roles={['nutricionista', 'admin']} />}>
           <Route path="nutri" element={<TableroPage />} />
           <Route path="nutri/solicitudes" element={<SolicitudesPage />} />

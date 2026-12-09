@@ -6,7 +6,6 @@ import Badge, { type BadgeTone } from '../ui/Badge';
 import { ErrorState, Loading } from '../ui/States';
 import { repo, type AppointmentSummary, type CitaEstado, type CitaTipo } from '../../data';
 import { useAsync } from '../profile/useAsync';
-import AprobacionAutomatica from './AprobacionAutomatica';
 
 export const TIPO_LABEL: Record<CitaTipo, string> = { psicologia: 'Psicología', nutricion: 'Nutrición' };
 export const ESTADO_LABEL: Record<CitaEstado, string> = {
@@ -114,10 +113,7 @@ export function ListasCitas({ citas }: { citas: AppointmentSummary[] }) {
   );
 }
 
-/**
- * Panel de citas del profesional: carga las citas con cargando / error / listas, y debajo la
- * aprobación automática. Lo usan /psico y /nutri/citas.
- */
+/** Panel de citas del profesional: carga las citas con cargando / error / listas. Lo usan /psico y /nutri/citas. */
 export function CitasPanel() {
   const state = useAsync<AppointmentSummary[]>(() => repo.listMyAppointments(), []);
 
@@ -127,21 +123,18 @@ export function CitasPanel() {
   else citas = <ListasCitas citas={state.data} />;
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-3">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={state.reload}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-brand-blue hover:bg-slate-100"
-          >
-            <RefreshCw aria-hidden="true" className="h-4 w-4" />
-            Actualizar
-          </button>
-        </div>
-        {citas}
+    <div className="space-y-3">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={state.reload}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-brand-blue hover:bg-slate-100"
+        >
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
+          Actualizar
+        </button>
       </div>
-      <AprobacionAutomatica />
+      {citas}
     </div>
   );
 }
