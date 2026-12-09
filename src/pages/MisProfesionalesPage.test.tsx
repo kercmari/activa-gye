@@ -8,7 +8,7 @@ import MisProfesionalesPage from './MisProfesionalesPage';
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../auth/SettingsContext', () => ({ usePhase: vi.fn() }));
-vi.mock('../components/panel/ProfesionalesTab', () => ({ ProfesionalesPaciente: () => <p>Lista de profesionales</p> }));
+vi.mock('../components/panel/ProfesionalesTab', () => ({ ProfesionalesPaciente: () => <ul aria-label="Tus profesionales"><li>Lista de profesionales</li></ul> }));
 vi.mock('../data', () => ({
   repo: { getMyPatientSubscription: vi.fn() },
 }));
@@ -43,6 +43,10 @@ describe('MisProfesionalesPage', () => {
     renderEn();
     expect(screen.getByRole('heading', { name: 'Mis profesionales', level: 1 })).toBeInTheDocument();
     expect(await screen.findByText('Lista de profesionales')).toBeInTheDocument();
+    // Solo las tarjetas de los elegidos: sin título de sección ni «Mis citas» en esta página.
+    expect(screen.getByRole('list', { name: 'Tus profesionales' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mis citas' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Elige tu psicólogo')).not.toBeInTheDocument();
   });
 
   it('sin plan muestra la tarjeta «Ver planes» y no la lista', async () => {
@@ -50,6 +54,7 @@ describe('MisProfesionalesPage', () => {
     renderEn();
     expect(await screen.findByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-plan/suscripcion');
     expect(screen.queryByText('Lista de profesionales')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Tus profesionales' })).not.toBeInTheDocument();
   });
 
   it('sin sesión pide ingresar', () => {

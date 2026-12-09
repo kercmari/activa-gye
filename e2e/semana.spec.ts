@@ -149,11 +149,11 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
     await ingresar(page, SEMANA_DEMO.correo, SEMANA_DEMO.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    const pedirNutri = page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI_PRUEBA}`, exact: true });
-    const enviada = page.getByText(/Solicitud enviada|esperando a un nutricionista/).first();
-    // Tras el pago pueden verse las dos cosas a la vez (la espera de la bolsa y la vitrina): basta una.
-    await expect(pedirNutri.or(enviada).first()).toBeVisible();
-    if (await pedirNutri.isVisible()) {
+    const elegir = page.getByRole('button', { name: 'Elegir nutricionista', exact: true });
+    const tarjetaNutri = page.getByRole('article', { name: NOMBRE_NUTRI_PRUEBA });
+    // Sin nutricionista elegido queda «Elegir nutricionista»; con la atención ya asignada, su tarjeta.
+    await expect(elegir.or(tarjetaNutri).first()).toBeVisible();
+    if (await elegir.isVisible()) {
       await pedirNutricionistaDePrueba(page, 'Quiero comenzar mi plan de semana gratis.');
     }
     await salir(page);

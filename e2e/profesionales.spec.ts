@@ -14,8 +14,8 @@ import {
   salir,
 } from './helpers';
 
-// Mi panel → Profesionales: paciente con suscripción activa cambia de nutricionista y, con la
-// fase 3 encendida, ve psicólogos; paciente sin suscripción ve el aviso para suscribirse.
+// Mi panel → Profesionales: paciente con suscripción activa ve su nutricionista elegido en una tarjeta y, con la
+// fase 3 encendida, la tarjeta para elegir psicólogo; paciente sin suscripción ve el aviso para suscribirse.
 // Al final deja las fases como estaban.
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(300_000);
@@ -34,7 +34,7 @@ test.afterAll(async ({ browser }, testInfo) => {
   await page.close();
 });
 
-test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos con fase 3', async ({ page }) => {
+test('profesionales: paciente suscrito ve su nutricionista elegido y, con fase 3, cómo elegir psicólogo', async ({ page }) => {
   await conCandadoDeFases(async () => {
     const stamp = Date.now();
     const nombrePaciente = `Paciente Profesionales ${stamp}`;
@@ -59,46 +59,18 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    await expect(page.getByRole('heading', { name: 'Tu nutricionista', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
-
-    // 3. Cambiar de nutricionista. Depende de los datos que dejen otras pruebas: si hay otra nutricionista
-    //    con cupo se elige y se confirma el cambio (y luego se vuelve a «Nutricionista de prueba», que el
-    //    resto de la prueba necesita); si no hay ninguna, se ve el aviso de vacío y se cancela.
-    await page.getByRole('button', { name: 'Cambiar de nutricionista', exact: true }).click();
-    const cambiar = page.getByRole('region', { name: 'Cambiar de nutricionista' });
-    const opciones = cambiar.locator('label');
-    await expect(
-      opciones.first().or(cambiar.getByText('Por ahora no hay nutricionistas con cupo', { exact: false })),
-    ).toBeVisible();
-    if ((await opciones.count()) === 0) {
-      await expect(cambiar.getByText('Por ahora no hay nutricionistas con cupo', { exact: false })).toBeVisible();
-      await cambiar.getByRole('button', { name: 'Cancelar', exact: true }).click();
-    } else {
-      const nombreElegida = (await opciones.first().innerText()).split('\n').map((s) => s.trim()).find(Boolean) ?? '';
-      await opciones.first().click();
-      await cambiar.getByRole('button', { name: 'Continuar', exact: true }).click();
-      await page.getByRole('button', { name: 'Sí, cambiar', exact: true }).click();
-      await expect(page.getByRole('heading', { name: nombreElegida, exact: true })).toBeVisible();
-
-      // Vuelve a «Nutricionista de prueba» para que el resto de la prueba siga igual.
-      await page.getByRole('button', { name: 'Cambiar de nutricionista', exact: true }).click();
-      await page.getByRole('region', { name: 'Cambiar de nutricionista' })
-        .locator('label').filter({ hasText: 'Nutricionista de prueba' }).click();
-      await page.getByRole('region', { name: 'Cambiar de nutricionista' })
-        .getByRole('button', { name: 'Continuar', exact: true }).click();
-      await page.getByRole('button', { name: 'Sí, cambiar', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Nutricionista de prueba', exact: true })).toBeVisible();
-    }
+    await expect(page.getByRole('article', { name: 'Nutricionista de prueba' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Eliminar', exact: true })).toBeVisible();
     await salir(page);
 
-    // 4. Con la fase 3 encendida, la pestaña muestra «Elige tu psicólogo» con tarjetas.
+    // 4. Con la fase 3 encendida y sin psicólogo elegido, la tarjeta lleva a /psicologia para elegir uno.
     //    Se vuelve a apagar aquí mismo, como estaba al empezar la prueba.
     await fijarFases(page, { phase3: true });
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    await expect(page.getByRole('heading', { name: 'Elige tu psicólogo', exact: true })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Aún no tienes psicólogo' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Elegir psicólogo', exact: true })).toHaveAttribute('href', '/psicologia');
     await salir(page);
     await fijarFases(page, { phase3: false });
 

@@ -62,6 +62,9 @@ test('fase 3: reseña a un lugar y a su nutricionista → promedio → reporte P
 
     // 5. Paciente califica a su nutricionista.
     await page.goto('/profesionales');
+    // La reseña está dentro de «Ver perfil» de la tarjeta del nutricionista elegido.
+    const tarjetaNutri = page.getByRole('article').filter({ has: page.getByText('Nutricionista', { exact: true }) });
+    await tarjetaNutri.getByRole('button', { name: 'Ver perfil', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Califica a tu nutricionista' })).toBeVisible();
     await page.getByRole('group', { name: 'Tu calificación' }).getByRole('button', { name: '4 estrellas', exact: true }).click();
     await page.getByLabel('Comentario (opcional)', { exact: true }).fill('Muy atento y claro (prueba E2E).');

@@ -8,7 +8,7 @@ import PageHeader from '../components/ui/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/ui/States';
 import { repo } from '../data';
 
-/** «Mis profesionales» (`/profesionales`, solo paciente): nutricionista, psicólogos, citas y seguimiento de la atención. */
+/** «Mis profesionales» (`/profesionales`, solo paciente): una tarjeta por cada nutricionista o psicólogo elegido. */
 export default function MisProfesionalesPage() {
   const { session, loading: cargandoSesion } = useAuth();
 

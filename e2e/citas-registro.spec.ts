@@ -95,8 +95,9 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    await expect(page.getByRole('heading', { name: 'Nutricionista de prueba' })).toBeVisible();
-    await page.getByRole('button', { name: 'Agendar cita con tu nutricionista', exact: true }).click();
+    const tarjetaNutri = page.getByRole('article', { name: 'Nutricionista de prueba' });
+    await expect(tarjetaNutri).toBeVisible();
+    await tarjetaNutri.getByRole('button', { name: 'Solicitar cita', exact: true }).click();
     const dialogo = page.getByRole('dialog', { name: 'Pedir cita con Nutricionista de prueba' });
     await expect(dialogo).toBeVisible();
     await elegirDiaCita(dialogo, fechaEn(3));

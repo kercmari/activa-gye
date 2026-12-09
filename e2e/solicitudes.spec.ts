@@ -106,6 +106,9 @@ test('1. paciente suscrito pide a la nutricionista con un mensaje y llega al hil
     await ingresar(page, correo, clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
+    // Sin nutricionista elegido, la vitrina está detrás de «Elegir nutricionista».
+    const elegir = page.getByRole('button', { name: 'Elegir nutricionista', exact: true });
+    if (await elegir.isVisible()) await elegir.click();
     const tarjeta = page.getByRole('article', { name: NOMBRE_NUTRI });
     await expect(tarjeta).toBeVisible();
     await tarjeta.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true }).click();
@@ -202,8 +205,8 @@ test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo 
     await ingresar(page, p.correo, p.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/profesionales');
-    await expect(page.getByRole('heading', { name: 'Tu nutricionista' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: NOMBRE_NUTRI })).toBeVisible();
+    await expect(page.getByRole('article', { name: NOMBRE_NUTRI })).toBeVisible();
+    await expect(page.getByRole('article', { name: NOMBRE_NUTRI }).getByRole('button', { name: 'Solicitar cita', exact: true })).toBeVisible();
 
     await page.goto(rutaSolicitud);
     await expect(page.getByLabel('Mensajes de la solicitud').getByText('Solicitud aceptada')).toBeVisible();
