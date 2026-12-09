@@ -64,9 +64,14 @@ function PsicologiaContenido() {
         aria-labelledby="psicologos-titulo"
         className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 outline-none"
       >
-        <h2 id="psicologos-titulo" className="display text-3xl text-navy-900">
-          Psicólogos disponibles
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="psicologos-titulo" className="display text-3xl text-navy-900">
+            Psicólogos disponibles
+          </h2>
+          {acceso === 'suscrito' || acceso === 'admin' ? (
+            <Link to="/solicitudes" className="font-bold text-brand-blue hover:underline">Ver todas mis citas →</Link>
+          ) : null}
+        </div>
 
         {status === 'error' ? <div className="mt-6"><ErrorState message={message ?? ''} onRetry={reload} /></div> : null}
 
@@ -97,7 +102,8 @@ function AccionPrincipal({ acceso, onVer }: { acceso: Acceso | null; onVer: () =
     return <LinkButton to="/mi-plan/suscripcion" variant="primary" size="lg" iconRight={ArrowRight}>Suscribirme</LinkButton>;
   }
   if (acceso === 'suscrito' || acceso === 'admin') {
-    return <LinkButton to="/solicitudes" variant="primary" size="lg" iconRight={ArrowRight}>Ver mis citas</LinkButton>;
+    // Baja al panel de abajo: ahí elige psicólogo y pide la cita (o abre todas sus citas).
+    return <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={onVer}>Pedir mi cita</Button>;
   }
   return (
     <Button variant="primary" size="lg" iconRight={ArrowDown} onClick={onVer}>
