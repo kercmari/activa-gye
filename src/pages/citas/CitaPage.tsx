@@ -113,7 +113,7 @@ export function ContenidoCita({ id, embebido = false }: ContenidoProps) {
           <Loading text="Cargando tu cita…" />
         ) : (
           <PhaseGate phase={fase} title="Citas" back={{ to: '/', label: 'Volver al inicio' }}>
-            <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-5' : 'space-y-6'}>
+            <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 md:p-3' : 'space-y-6'}>
               <EncabezadoCita cita={datos.cita} />
 
               {errorRefresco ? (

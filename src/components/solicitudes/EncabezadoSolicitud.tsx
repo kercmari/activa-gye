@@ -18,35 +18,33 @@ export default function EncabezadoSolicitud({ hilo, miRol }: Props) {
   const inicial = (titulo.trim().charAt(0) || '?').toUpperCase();
 
   return (
-    <header className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 md:p-6">
-      <div className="flex items-center gap-4">
+    <header className="rounded-2xl bg-white p-3 shadow-sm md:px-4">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-blue text-xl font-extrabold text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-blue text-base font-extrabold text-white"
         >
           {inicial}
         </span>
-        <div className="min-w-0">
-          <p className="eyebrow text-brand-orange">{etiqueta}</p>
-          <h1 className="display break-words text-2xl text-navy-900 md:text-3xl">{titulo}</h1>
+        <div className="min-w-0 flex-1">
+          <p className="sr-only">{etiqueta}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h1 className="display break-words text-lg text-navy-900">{titulo}</h1>
+            <Badge tone={estado.tone}>{estado.label}</Badge>
+          </div>
+          <dl className="flex flex-wrap gap-x-1.5 text-sm text-slate-600">
+            <dt className="sr-only">Tipo</dt>
+            <dd>Solicitud a nutricionista</dd>
+            {miRol === 'admin' && hilo.nutritionist ? (
+              <>
+                <dd aria-hidden="true">·</dd>
+                <dt className="sr-only">Nutricionista</dt>
+                <dd>{hilo.nutritionist.full_name}</dd>
+              </>
+            ) : null}
+          </dl>
         </div>
       </div>
-      <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="font-bold text-slate-500">Tipo</dt>
-          <dd className="font-semibold text-navy-900">Solicitud a nutricionista</dd>
-        </div>
-        <div>
-          <dt className="font-bold text-slate-500">Estado</dt>
-          <dd><Badge tone={estado.tone}>{estado.label}</Badge></dd>
-        </div>
-        {miRol === 'admin' && hilo.nutritionist ? (
-          <div>
-            <dt className="font-bold text-slate-500">Nutricionista</dt>
-            <dd className="font-semibold text-navy-900">{hilo.nutritionist.full_name}</dd>
-          </div>
-        ) : null}
-      </dl>
     </header>
   );
 }

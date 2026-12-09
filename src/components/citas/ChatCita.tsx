@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { repo, type AppointmentMessage, type AppointmentSummary } from '../../data';
 import Badge from '../ui/Badge';
-import { Button } from '../ui/Button';
-import { TextArea } from '../ui/Field';
+import CajaMensaje from '../ui/CajaMensaje';
 import { errorMessage } from '../ui/States';
 
 const MENSAJE_MAX = 1000;
@@ -84,18 +84,25 @@ export default function ChatCita({ cita, mensajes, miId, cerrada, onRecargar, re
       aria-labelledby="titulo-chat"
       className={fluido ? 'flex min-h-[16rem] flex-1 flex-col bg-white' : 'flex flex-col rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5'}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <h2 id="titulo-chat" className="display text-xl text-navy-900">Conversación</h2>
-        <Button variant="secondary" size="md" onClick={onRecargar} disabled={recargando}>
-          {recargando ? 'Actualizando…' : 'Actualizar'}
-        </Button>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-1.5">
+        <h2 id="titulo-chat" className="text-sm font-bold text-slate-600">Conversación</h2>
+        <button
+          type="button"
+          onClick={onRecargar}
+          disabled={recargando}
+          aria-label={recargando ? 'Actualizando…' : 'Actualizar'}
+          title="Actualizar"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-navy-900 hover:bg-slate-100 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${recargando ? 'animate-spin' : ''}`} aria-hidden="true" />
+        </button>
       </div>
 
       <div
         ref={listaRef}
         role="log"
         aria-label="Mensajes de la cita"
-        className={`${fluido ? 'min-h-0 flex-1' : 'max-h-[50vh] min-h-[12rem]'} space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 md:px-5`}
+        className={`${fluido ? 'min-h-0 flex-1' : 'max-h-[50vh] min-h-[12rem]'} space-y-3 overflow-y-auto bg-slate-50 px-3 py-3 md:px-4`}
       >
         {mensajes.length === 0 ? (
           <p className="py-10 text-center text-sm font-semibold text-slate-500">Todavía no hay mensajes.</p>
@@ -131,21 +138,7 @@ export default function ChatCita({ cita, mensajes, miId, cerrada, onRecargar, re
           Esta conversación está cerrada.
         </p>
       ) : (
-        <form onSubmit={enviar} noValidate className="space-y-3 border-t border-slate-100 p-4 md:p-5">
-          <TextArea
-            label="Escribe un mensaje"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            maxLength={MENSAJE_MAX}
-            rows={2}
-            error={error ?? undefined}
-          />
-          <div className="flex justify-end">
-            <Button type="submit" variant="primary" disabled={enviando}>
-              {enviando ? 'Enviando…' : 'Enviar'}
-            </Button>
-          </div>
-        </form>
+        <CajaMensaje value={texto} onChange={setTexto} onSubmit={enviar} enviando={enviando} maxLength={MENSAJE_MAX} error={error} />
       )}
     </section>
   );

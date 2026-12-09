@@ -128,7 +128,7 @@ export function ContenidoSolicitud({ id, embebido = false }: ContenidoProps) {
   if (estado === 'cargando' || !datos) return <Loading text="Cargando tu solicitud…" />;
 
   return (
-    <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-5' : 'space-y-6'}>
+    <div className={embebido ? 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 md:p-3' : 'space-y-6'}>
       <EncabezadoSolicitud hilo={datos.hilo} miRol={rol} />
 
       {errorRefresco ? (
@@ -147,16 +147,12 @@ export function ContenidoSolicitud({ id, embebido = false }: ContenidoProps) {
         />
       ) : null}
 
-      <div className="flex justify-end">
-        <Button variant="secondary" size="md" onClick={() => void refrescar()} disabled={recargando}>
-          {recargando ? 'Actualizando…' : 'Actualizar'}
-        </Button>
-      </div>
-
       <ChatSolicitud
         mensajes={datos.mensajes}
         miId={miId}
         fluido={embebido}
+        onRecargar={() => void refrescar()}
+        recargando={recargando}
         cerrada={datos.hilo.status === 'finalizada' || datos.hilo.status === 'cancelada'}
         puedeEscribir={datos.hilo.can_write}
         onEnviar={async (texto) => {

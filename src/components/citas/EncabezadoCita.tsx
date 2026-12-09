@@ -34,37 +34,33 @@ export default function EncabezadoCita({ cita }: Props) {
     : `${fechaLarga(cita.preferred_date)} ${franja}`;
 
   return (
-    <header className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 md:p-6">
-      <div className="flex items-center gap-4">
+    <header className="rounded-2xl bg-white p-3 shadow-sm md:px-4">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-blue text-xl font-extrabold text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-blue text-base font-extrabold text-white"
         >
           {cita.other_avatar_url ? <img src={cita.other_avatar_url} alt="" className="h-full w-full object-cover" /> : inicial}
         </span>
-        <div className="min-w-0">
-          <p className="eyebrow text-brand-orange">{cita.my_role === 'paciente' ? 'Tu profesional' : 'Tu paciente'}</p>
-          <h1 className="display break-words text-2xl text-navy-900 md:text-3xl">{cita.other_name}</h1>
+        <div className="min-w-0 flex-1">
+          <p className="sr-only">{cita.my_role === 'paciente' ? 'Tu profesional' : 'Tu paciente'}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h1 className="display break-words text-lg text-navy-900">{cita.other_name}</h1>
+            <Badge tone={estado.tone}>{estado.label}</Badge>
+          </div>
+          {/* Una línea: tipo · modalidad · cuándo (antes eran 4 casillas que ocupaban media pantalla). */}
+          <dl className="flex flex-wrap gap-x-1.5 text-sm text-slate-600">
+            <dt className="sr-only">Tipo</dt>
+            <dd>{tipo}</dd>
+            <dd aria-hidden="true">·</dd>
+            <dt className="sr-only">Modalidad</dt>
+            <dd>{modo}</dd>
+            <dd aria-hidden="true">·</dd>
+            <dt className="sr-only">{cita.status === 'aprobada' ? 'Fecha y hora' : 'Día preferido'}</dt>
+            <dd className="first-letter:uppercase">{cuando}</dd>
+          </dl>
         </div>
       </div>
-      <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="font-bold text-slate-500">Tipo</dt>
-          <dd className="font-semibold text-navy-900">{tipo}</dd>
-        </div>
-        <div>
-          <dt className="font-bold text-slate-500">{cita.status === 'aprobada' ? 'Fecha y hora' : 'Día preferido'}</dt>
-          <dd className="font-semibold capitalize text-navy-900">{cuando}</dd>
-        </div>
-        <div>
-          <dt className="font-bold text-slate-500">Modalidad</dt>
-          <dd className="font-semibold text-navy-900">{modo}</dd>
-        </div>
-        <div>
-          <dt className="font-bold text-slate-500">Estado</dt>
-          <dd><Badge tone={estado.tone}>{estado.label}</Badge></dd>
-        </div>
-      </dl>
     </header>
   );
 }
