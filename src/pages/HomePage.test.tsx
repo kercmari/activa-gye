@@ -32,6 +32,8 @@ describe('HomePage (/)', () => {
     expect(screen.getByRole('link', { name: 'Ir a mi panel' })).toHaveAttribute('href', '/nutri/solicitudes');
     expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Elige tu servicio' })).not.toBeInTheDocument();
+    // Sin flecha «Bajar»: debajo no hay nada a dónde bajar.
+    expect(screen.queryByRole('button', { name: 'Bajar' })).not.toBeInTheDocument();
   });
 
   it('paciente: sigue viendo «Comenzar» y los servicios', () => {

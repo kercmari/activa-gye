@@ -43,6 +43,7 @@ export default function HomePage() {
         medio={<PortadaVideo nombre="inicio-portada" className="object-[65%_center] opacity-50 md:opacity-100" />}
         velo={<div className="absolute inset-0 bg-gradient-to-r from-navy-900 via-navy-900/80 to-navy-900/10 md:from-35% md:via-navy-900/50 md:via-55% md:to-transparent" />}
         onBajar={panel ? undefined : bajarAServicios}
+        flecha={!panel}
       >
           <p className="eyebrow !text-brand-blue">VITGO</p>
           <h1 data-portada="titulo" className="display mt-3 max-w-3xl break-words text-4xl text-white sm:text-5xl md:text-7xl">Vitalidad para tu cuerpo y tu mente</h1>

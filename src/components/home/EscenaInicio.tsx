@@ -53,6 +53,8 @@ export default function EscenaInicio({ children }: EscenaInicioProps) {
       const servicios = root.querySelector<HTMLElement>('[data-escena="servicios"]');
       const h2 = servicios?.querySelector<HTMLElement>('h2') ?? null;
       const tarjetas = Array.from(root.querySelectorAll<HTMLElement>('[data-escena="tarjeta"]'));
+      // Sin servicios (profesionales): sin escena de desplazamiento; si no, el pin deja una pantalla vacía debajo.
+      if (!servicios) return;
 
       const mm = gsap.matchMedia();
 
