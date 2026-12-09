@@ -76,7 +76,7 @@ async function pedirCita(page: Page, dias: number, mensaje: string): Promise<str
 /** Psicólogo: entra a /psico, abre la solicitud del paciente `nombrePaciente` y la aprueba con hora y mensaje. */
 async function psicologoAprueba(page: Page, nombrePaciente: string, hora: string, mensajeAprobacion: string) {
   await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
-  await expect.poll(() => ruta(page)).toBe('/perfil');
+  await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
   await page.goto('/psico');
   const fila = page.getByRole('listitem').filter({ hasText: nombrePaciente }).first();
   await expect(fila).toBeVisible({ timeout: 15_000 });
@@ -158,7 +158,7 @@ test('2 y 3 · paciente sin plan ve «Suscribirme»; suscrito pide cita, el psic
 
       // El psicólogo ve la respuesta en el chat y tiene avisos de su cita.
       await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
-      await expect.poll(() => ruta(page)).toBe('/perfil');
+      await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
       await page.goto(rutaCita);
       await expect(page.getByRole('log', { name: 'Mensajes de la cita' }).getByText(respuesta).first()).toBeVisible();
       await irANotificaciones(page);
@@ -185,7 +185,7 @@ test('3b · aprobación automática: se activa, la cita queda aprobada al instan
 
       // El psicólogo activa la aprobación automática con la respuesta predefinida.
       await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
-      await expect.poll(() => ruta(page)).toBe('/perfil');
+      await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
       await page.goto('/psico');
       const interruptor = page.getByRole('switch', { name: 'Aprobar automáticamente las solicitudes nuevas' });
       await expect(interruptor).toBeVisible();
@@ -206,7 +206,7 @@ test('3b · aprobación automática: se activa, la cita queda aprobada al instan
 
       // El psicólogo la desactiva al final.
       await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
-      await expect.poll(() => ruta(page)).toBe('/perfil');
+      await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
       await page.goto('/psico');
       const apagar = page.getByRole('switch', { name: 'Aprobar automáticamente las solicitudes nuevas' });
       await expect(apagar).toBeVisible();

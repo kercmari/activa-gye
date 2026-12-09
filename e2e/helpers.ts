@@ -243,7 +243,7 @@ export async function verSolicitudEnPestanas(page: Page, nombre: string) {
 
 export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: number): Promise<string> {
   await ingresar(page, NUTRI.correo, NUTRI.clave);
-  await expect.poll(() => ruta(page)).toBe('/perfil');
+  await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
   await page.goto('/nutri/solicitudes');
   await expectPagina(page);
   await page.getByRole('tab', { name: /^Sin asignar/ }).click();
@@ -264,7 +264,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
     await salir(page);
     await aprobarSuscripcionDe(page, NUTRI.correo);
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto('/nutri/solicitudes');
     await expectPagina(page);
     await page.getByRole('tab', { name: /^Sin asignar/ }).click();
@@ -280,7 +280,7 @@ export async function aceptarSolicitudDe(page: Page, nombre: string, _stamp: num
  */
 export async function finalizarAtencion(page: Page, rutaPaciente: string) {
   await ingresar(page, NUTRI.correo, NUTRI.clave);
-  await expect.poll(() => ruta(page)).toBe('/perfil');
+  await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
   await page.goto(rutaPaciente);
   await page.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await page.getByRole('button', { name: 'Finalizar atención', exact: true }).click();

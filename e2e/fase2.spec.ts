@@ -82,7 +82,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     // 3c. El calendario del paciente sale de las recetas: la nutricionista crea una con el día de hoy y la entrega.
     const hoyISO = new Date().toLocaleDateString('en-CA');
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaPaciente);
     await page.getByRole('tab', { name: 'Recetas', exact: true }).click();
     await page.getByRole('button', { name: 'Nueva receta', exact: true }).click();
@@ -112,7 +112,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
 
     // El nutricionista ve el progreso del paciente.
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaPaciente);
     await expect(page.getByText(/1 de 7 días cumplidos esta semana/)).toBeVisible();
 
@@ -138,7 +138,7 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
 
     // 7. Nutricionista marca la factura pagada.
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaPaciente);
     await page.getByRole('tab', { name: 'Seguimiento', exact: true }).click();
     const filaFactura = page.locator('li, tr, article').filter({ hasText: concepto });

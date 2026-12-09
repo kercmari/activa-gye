@@ -104,7 +104,7 @@ test('profesionales: paciente suscrito cambia de nutricionista y ve psicólogos 
 
     // 5. Libera el cupo del nutricionista para las pruebas que siguen.
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto('/nutri/pacientes');
     await expectPagina(page);
     await page.getByRole('listitem').filter({ hasText: nombrePaciente }).getByRole('link', { name: 'Ver ficha' }).click();

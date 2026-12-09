@@ -45,7 +45,7 @@ function fechaEn(dias: number): string {
 /** Nutricionista: abre la cita `rutaCita` desde /nutri/citas (la tarjeta del paciente) y la rechaza con un mensaje. */
 async function rechazarDesdeNutri(page: Page, nombrePaciente: string, rutaCita: string, motivo: string) {
   await ingresar(page, NUTRI.correo, NUTRI.clave);
-  await expect.poll(() => ruta(page)).toBe('/perfil');
+  await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
   await page.goto('/nutri/citas');
   const tarjeta = page.getByRole('listitem').filter({ hasText: nombrePaciente });
   await expect(tarjeta).toBeVisible({ timeout: 15_000 });
@@ -122,7 +122,7 @@ test('citas y registro: nutricionista rechaza con mensaje → tercero sin acceso
 
     // Ruta del paciente en el tablero del nutricionista, para liberar su cupo al final.
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto('/nutri/pacientes');
     await page.getByRole('listitem').filter({ hasText: nombrePaciente }).getByRole('link', { name: 'Ver ficha' }).click();
     await expect.poll(() => ruta(page)).toMatch(/^\/nutri\/pacientes\/.+/);

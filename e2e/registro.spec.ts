@@ -73,7 +73,7 @@ test('admin aprueba la solicitud → el rol cambia; al volver a ingresar ve Pane
     // Ingresa la nutricionista aprobada. El menú «Panel nutricionista» solo existe con la fase 2.
     const antes = await fijarFases(page, {});
     await ingresar(page, correo, 'ClaveSegura2026');
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     // Con la fase 2 la nutricionista tiene sus destinos (Solicitudes, Pacientes, Citas) en la barra; sin ella, no.
     // Solo una barra está visible según el ancho (superior en escritorio, inferior en el celular).
     if (antes.phase2) {

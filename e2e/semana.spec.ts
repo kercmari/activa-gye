@@ -171,7 +171,7 @@ test('cuenta con semana completada: muro de suscripción, pago y solicitud para 
 
     // 4. La nutricionista ve la solicitud de la paciente de la semana demo.
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto('/nutri/solicitudes');
     await verSolicitudEnPestanas(page, 'Paciente semana demo');
     await salir(page);

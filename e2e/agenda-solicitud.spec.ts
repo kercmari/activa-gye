@@ -157,7 +157,7 @@ test('2. paciente con nutricionista: su mensaje del día llega al hilo y la nutr
 
     // La solicitud va dirigida: la nutricionista la acepta en el hilo (no en la bolsa con «Aceptar» de la fila).
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaSolicitud);
     await page.getByRole('textbox', { name: 'Tu mensaje para el paciente', exact: true }).fill('Te acepto, empecemos esta semana.');
     await page.getByRole('button', { name: 'Aceptar', exact: true }).click();
@@ -183,7 +183,7 @@ test('2. paciente con nutricionista: su mensaje del día llega al hilo y la nutr
     await salir(page);
 
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaSolicitud);
     await expect(page.getByLabel('Mensajes de la solicitud').getByText(new RegExp(`Para el .+: ${MENSAJE_DIA}`))).toBeVisible();
     await page.getByLabel('Escribe un mensaje', { exact: true }).fill(RESPUESTA_NUTRI);

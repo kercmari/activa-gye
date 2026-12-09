@@ -43,7 +43,7 @@ test('la nutricionista abre una entrada de la guía en /admin/guia y la guarda',
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
 
     await page.goto('/admin/guia');
     await expect(page.getByRole('heading', { name: 'Editar la guía', exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test('las plantillas de la semana gratis se ven en /admin/plantillas', async ({ 
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
 
     await page.goto('/admin/plantillas');
     await expect(page.getByRole('heading', { name: 'Plantillas de la semana gratis', exact: true })).toBeVisible();

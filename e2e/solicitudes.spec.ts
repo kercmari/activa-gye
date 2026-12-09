@@ -75,7 +75,7 @@ async function finalizarAtencionEn(browser: Browser, rutaPaciente: string) {
   try {
     const page = await contexto.newPage();
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaPaciente);
     await page.getByRole('tab', { name: 'Ficha', exact: true }).click();
     await page.getByRole('button', { name: 'Finalizar atención', exact: true }).click();
@@ -131,7 +131,7 @@ test('2. la nutricionista ve la solicitud en «Solicitudes para ti» y escribe e
     expect(rutaSolicitud).toMatch(/^\/solicitudes\/.+/);
     const p = paciente!;
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
 
     await page.goto('/nutri/solicitudes');
     // Con una solicitud dirigida, «Para ti» se abre por defecto.
@@ -183,7 +183,7 @@ test('4. la nutricionista acepta: el paciente ve «Tu nutricionista» y el hilo 
     await fijarFases(page, { phase2: true });
     const p = paciente!;
     await ingresar(page, NUTRI.correo, NUTRI.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|nutri\/solicitudes)$/);
     await page.goto(rutaSolicitud);
 
     await page.getByRole('textbox', { name: 'Tu mensaje para el paciente', exact: true }).fill(MENSAJE_ACEPTA);

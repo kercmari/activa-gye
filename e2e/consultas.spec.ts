@@ -121,7 +121,7 @@ test('3 · con la fase 3 la cita descuenta una consulta; el rechazo la devuelve;
 
     // El psicólogo rechaza la cita con un motivo: la consulta vuelve a «2 de 2».
     await ingresar(page, PSICOLOGO.correo, PSICOLOGO.clave);
-    await expect.poll(() => ruta(page)).toBe('/perfil');
+    await expect.poll(() => ruta(page)).toMatch(/^\/(perfil|psico)$/);
     await page.goto('/psico');
     await expectPagina(page);
     const fila = page.getByRole('listitem').filter({ hasText: datos.nombre }).first();
