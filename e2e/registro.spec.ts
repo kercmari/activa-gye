@@ -79,7 +79,8 @@ test('admin aprueba la solicitud → el rol cambia; al volver a ingresar ve Pane
     if (antes.phase2) {
       await expect(page.getByRole('link', { name: 'Pacientes', exact: true })).toBeVisible();
     } else {
-      await expect(page.getByRole('link', { name: 'Perfil', exact: true })).toHaveCount(esMovil(page) ? 0 : 1);
+      // «Mi perfil» está solo en el menú de la foto, no en las barras.
+      await expect(page.getByRole('link', { name: 'Perfil', exact: true })).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Pacientes', exact: true })).toHaveCount(0);
     }
     // La prueba termina aquí; su contexto de navegador es propio y se cierra solo.

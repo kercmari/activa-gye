@@ -62,13 +62,13 @@ describe('Header', () => {
     expect(screen.queryByText('Mi plan')).not.toBeInTheDocument();
   });
 
-  it('el paciente ve sus destinos en la barra superior: Hoy, Agenda, Mensajes, Perfil y Explorar', () => {
+  it('el paciente ve sus destinos en la barra superior: Hoy, Agenda, Mensajes y Explorar («Mi perfil» va en el menú de la foto)', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
     renderHeader();
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     const enlaces = within(nav).getAllByRole('link');
-    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes', 'Perfil', 'Explorar']);
-    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/mi-plan/hoy', '/mi-plan/agenda', '/solicitudes', '/perfil', '/deportes']);
+    expect(enlaces.map((a) => a.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes', 'Explorar']);
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/mi-plan/hoy', '/mi-plan/agenda', '/solicitudes', '/deportes']);
     expect(within(nav).queryByText('Conócenos')).not.toBeInTheDocument();
   });
 
@@ -133,11 +133,11 @@ describe('Header', () => {
     const textos = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((a) => a.textContent);
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('nutricionista') as never, loading: false, refresh: async () => {} });
     const a = renderHeader();
-    expect(textos()).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas', 'Perfil', 'Explorar']);
+    expect(textos()).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas', 'Explorar']);
     a.unmount();
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('psicologo') as never, loading: false, refresh: async () => {} });
     const b = renderHeader();
-    expect(textos()).toEqual(['Citas', 'Perfil', 'Explorar']);
+    expect(textos()).toEqual(['Citas', 'Explorar']);
     b.unmount();
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('admin') as never, loading: false, refresh: async () => {} });
     renderHeader();
@@ -146,10 +146,10 @@ describe('Header', () => {
 
   it('celular: barra inferior «Navegación de la cuenta» con los destinos; no aparece en Mi plan ni sin sesión', () => {
     vi.mocked(useAuth).mockReturnValue({ session: sessionFor('usuario') as never, loading: false, refresh: async () => {} });
-    const a = render(<MemoryRouter initialEntries={['/perfil']}><Header /></MemoryRouter>);
+    const a = render(<MemoryRouter initialEntries={['/solicitudes']}><Header /></MemoryRouter>);
     const barra = screen.getByRole('navigation', { name: 'Navegación de la cuenta' });
-    expect(within(barra).getAllByRole('link').map((l) => l.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes', 'Perfil']);
-    expect(within(barra).getByRole('link', { name: 'Perfil' })).toHaveClass('text-brand-orange');
+    expect(within(barra).getAllByRole('link').map((l) => l.textContent)).toEqual(['Hoy', 'Agenda', 'Mensajes']);
+    expect(within(barra).getByRole('link', { name: 'Mensajes' })).toHaveClass('text-brand-orange');
     a.unmount();
     const b = render(<MemoryRouter initialEntries={['/mi-plan/hoy']}><Header /></MemoryRouter>);
     expect(screen.queryByRole('navigation', { name: 'Navegación de la cuenta' })).not.toBeInTheDocument();

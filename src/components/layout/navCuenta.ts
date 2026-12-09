@@ -1,5 +1,5 @@
 /** Destinos directos de cada rol con sesión: los usan la barra superior (escritorio) y la barra inferior (celular). */
-import { CalendarDays, House, Inbox, LayoutDashboard, MessageCircle, Stethoscope, User, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, House, Inbox, LayoutDashboard, MessageCircle, Stethoscope, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '../../data';
 
 export type Contador = 'solicitudes' | 'pendientes';
@@ -14,7 +14,7 @@ export interface Destino {
   contador?: Contador;
 }
 
-const PERFIL: Destino = { to: '/perfil', label: 'Perfil', icon: User, end: true };
+// «Mi perfil» vive solo en el menú de la foto (avatar), no en las barras.
 
 /** Destinos según el rol y las fases encendidas. */
 export function destinosDe(role: Role | undefined, phase2: boolean, phase3: boolean): Destino[] {
@@ -24,7 +24,6 @@ export function destinosDe(role: Role | undefined, phase2: boolean, phase3: bool
         { to: '/mi-plan/hoy', label: 'Hoy', icon: House },
         { to: '/mi-plan/agenda', label: 'Agenda', icon: CalendarDays },
         ...(phase2 ? [{ to: '/solicitudes', label: 'Mensajes', icon: MessageCircle, contador: 'solicitudes' as const }] : []),
-        PERFIL,
       ];
     case 'nutricionista':
       return phase2
@@ -33,11 +32,10 @@ export function destinosDe(role: Role | undefined, phase2: boolean, phase3: bool
             { to: '/nutri/solicitudes', label: 'Solicitudes', icon: Inbox },
             { to: '/nutri/pacientes', label: 'Pacientes', icon: Users },
             { to: '/nutri/citas', label: 'Citas', icon: CalendarDays, contador: 'pendientes' },
-            PERFIL,
           ]
-        : [PERFIL];
+        : [];
     case 'psicologo':
-      return phase3 ? [{ to: '/psico', label: 'Citas', icon: Stethoscope, contador: 'pendientes' }, PERFIL] : [PERFIL];
+      return phase3 ? [{ to: '/psico', label: 'Citas', icon: Stethoscope, contador: 'pendientes' }] : [];
     case 'admin':
       return [
         { to: '/admin', label: 'Administración', icon: LayoutDashboard, end: true },

@@ -28,7 +28,7 @@ describe('inicioDe', () => {
 
 describe('destinosDe nutricionista', () => {
   it('con fase 2: Inicio (tablero), Solicitudes, Pacientes, Citas y Perfil', () => {
-    expect(destinosDe('nutricionista', true, false).map((d) => d.label)).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas', 'Perfil']);
+    expect(destinosDe('nutricionista', true, false).map((d) => d.label)).toEqual(['Inicio', 'Solicitudes', 'Pacientes', 'Citas']);
     expect(destinosDe('nutricionista', true, false)[0]).toMatchObject({ to: '/nutri', end: true });
   });
 });

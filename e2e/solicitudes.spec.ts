@@ -248,7 +248,7 @@ test('6. con la fase 2 apagada no hay menú «Solicitudes» ni vitrina', async (
       await page.goto('/solicitudes');
       await expect(page.getByRole('button', { name: `Solicitar a ${NOMBRE_NUTRI}`, exact: true })).toHaveCount(0);
       // Sin la fase 2 el paciente no tiene «Mensajes» en la barra superior ni en la inferior.
-      await expect(page.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Agenda', exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect(page.getByRole('link', { name: /^Mensajes/ })).toHaveCount(0);
       await page.goto('/perfil');
       await salir(page);
