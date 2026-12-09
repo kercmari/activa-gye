@@ -92,16 +92,18 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
   });
 });
 
-test('paciente en Hoy: «Consejo del día» en una línea dentro de la lista y abre /guia', async ({ page }) => {
+test('paciente en Hoy: «Consejo del día» en una línea que abre una ventana sin salir de Hoy', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Guia Hoy E2E');
     await llenarFicha(page);
 
-    // El consejo es una línea dentro de «Tu lista de hoy» que abre la guía pública.
-    await page.getByRole('link', { name: /^Consejo del día:/ }).click();
-    await expect.poll(() => ruta(page)).toBe('/guia');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // El consejo es una línea dentro de «Tu lista de hoy» que abre una ventana encima; no cambia de pantalla.
+    await page.getByRole('button', { name: /^Consejo del día:/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Consejo del día' })).toBeVisible();
+    await expect.poll(() => ruta(page)).toBe('/mi-plan/hoy');
+    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await salir(page);
   });
 });

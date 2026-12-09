@@ -95,17 +95,27 @@ describe('GuiaDelDia', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('variante compacta: una sola línea «Consejo del día: <título>» que abre la guía', async () => {
+  it('variante compacta: una línea «Consejo del día: <título>» que abre el consejo en una ventana, sin salir de la pantalla', async () => {
     mock.listGuide.mockResolvedValue([entrada(1), entrada(2)]);
+    const user = userEvent.setup();
     render(
       <MemoryRouter>
         <GuiaDelDia dia={2} compacta />
       </MemoryRouter>,
     );
-    const enlace = await screen.findByRole('link', { name: /Consejo del día: Consejo 2/ });
-    expect(enlace).toHaveAttribute('href', '/guia');
-    expect(screen.queryByText('Contenido general; no reemplaza a tu nutricionista.')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ver consejo' })).not.toBeInTheDocument();
+    const boton = await screen.findByRole('button', { name: /Consejo del día: Consejo 2/ });
+    expect(screen.queryByRole('link', { name: /Consejo del día/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(boton);
+    const ventana = screen.getByRole('dialog', { name: 'Consejo del día' });
+    expect(ventana).toHaveTextContent('Contenido general; no reemplaza a tu nutricionista.');
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(boton);
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
   });
 
   it('variante compacta con error: no muestra alerta', async () => {
