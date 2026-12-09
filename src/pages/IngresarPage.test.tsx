@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,11 +100,13 @@ describe('IngresarPage', () => {
     expect(repo.signIn).toHaveBeenCalledWith('usuario@activagye.test', 'ActivaUser2026!');
   });
 
-  it('ignora volver externo (//evil.com) y va a /perfil', async () => {
+  it('ignora volver externo (//evil.com): no navega afuera (la ruta de invitado lleva al inicio de cada rol)', async () => {
     const user = userEvent.setup();
     renderAt('/ingresar?volver=//evil.com');
     await fillAndSubmit(user);
-    expect(await screen.findByText('PANTALLA PERFIL')).toBeInTheDocument();
+    await waitFor(() => expect(repo.signIn).toHaveBeenCalled());
+    expect(screen.queryByText('PANTALLA PERFIL')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ingresar' })).toBeInTheDocument();
   });
 
   it('muestra error de credenciales', async () => {

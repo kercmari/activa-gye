@@ -41,7 +41,6 @@ export default function IngresarPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const volver = safeInternalPath(params.get('volver'));
-  const destino = volver ?? '/perfil';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +62,8 @@ export default function IngresarPage() {
     try {
       await repo.signIn(email.trim(), password);
       await refresh();
-      navigate(destino, { replace: true });
+      // Con «volver» se regresa ahí; si no, la ruta de invitado lleva a cada rol a su inicio (perfil o panel).
+      if (volver) navigate(volver, { replace: true });
     } catch (error) {
       // Cuenta creada pero sin confirmar: no es un error, solo falta el correo.
       if (error instanceof AppError && error.code === 'CORREO_SIN_CONFIRMAR') {

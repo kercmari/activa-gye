@@ -19,8 +19,12 @@ export function RequireAuth() {
 
 export function RequireGuest() {
   const { session, loading } = useAuth();
+  const panel = usePanelProfesional();
+  const cargandoFases = useCargandoFases();
   if (loading) return <Waiting />;
-  if (session) return <Navigate to="/perfil" replace />;
+  // Con sesión: nutricionista y psicólogo van a su panel (esperando las fases); paciente y admin, a su perfil.
+  if (session && panel && cargandoFases) return <Waiting />;
+  if (session) return <Navigate to={panel ?? '/perfil'} replace />;
   return <Outlet />;
 }
 
