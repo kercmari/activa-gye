@@ -126,7 +126,7 @@ function Formulario({ dia, opciones }: { dia: string; opciones: Opcion[] }) {
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-5">
+    <form onSubmit={enviar} noValidate className="space-y-3">
       <SelectField
         label="Profesional"
         value={valor}
@@ -141,10 +141,10 @@ function Formulario({ dia, opciones }: { dia: string; opciones: Opcion[] }) {
       </SelectField>
 
       {elegido?.tipo === 'psico' ? (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField label="Franja" value={franja} onChange={(e) => setFranja(e.target.value as CitaFranja)} disabled={enviando}>
-            <option value="manana">Mañana (8:00–12:00)</option>
-            <option value="tarde">Tarde (14:00–18:00)</option>
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField label="Horario" value={franja} onChange={(e) => setFranja(e.target.value as CitaFranja)} disabled={enviando}>
+            <option value="manana">Mañana (8–12)</option>
+            <option value="tarde">Tarde (14–18)</option>
           </SelectField>
           <SelectField label="Modalidad" value={modo} onChange={(e) => setModo(e.target.value as CitaModo)} disabled={enviando}>
             <option value="online">En línea</option>
@@ -155,7 +155,7 @@ function Formulario({ dia, opciones }: { dia: string; opciones: Opcion[] }) {
 
       <TextArea
         label="Mensaje"
-        rows={4}
+        rows={2}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         error={errores.mensaje}

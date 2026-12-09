@@ -96,7 +96,7 @@ describe('SolicitudDelDia', () => {
     renderBloque();
     expect(await opciones()).toContain('Psico Uno · Psicólogo');
     await user.selectOptions(screen.getByLabelText('Profesional'), 'psico:p1');
-    await user.selectOptions(screen.getByLabelText('Franja'), 'tarde');
+    await user.selectOptions(screen.getByLabelText('Horario'), 'tarde');
     await user.type(screen.getByLabelText('Mensaje'), 'Me siento con ansiedad');
     await user.click(screen.getByRole('button', { name: 'Solicitar' }));
     expect(await screen.findByText('Chat de la cita')).toBeInTheDocument();

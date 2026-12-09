@@ -13,10 +13,11 @@ function useFieldIds(id?: string) {
   return { fieldId, errorId: `${fieldId}-error` };
 }
 
-const labelClass = 'mb-2 block text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500';
+// Compacto: etiqueta normal (sin mayúsculas espaciadas) y control de 44 px de alto.
+const labelClass = 'mb-1 block text-sm font-bold text-slate-600';
 function controlClass(hasError: boolean) {
   return [
-    'w-full rounded-xl border bg-white px-4 py-3 text-navy-900 outline-none transition-colors placeholder:text-slate-400',
+    'min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-navy-900 outline-none transition-colors placeholder:text-slate-400',
     'focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20',
     hasError ? 'border-red-500' : 'border-slate-200',
   ].join(' ');
@@ -27,7 +28,7 @@ function FieldFrame({ label, fieldId, error, hint, children }: Common & { fieldI
     <div>
       <label htmlFor={fieldId} className={labelClass}>{label}</label>
       {children}
-      {error ? <p className="mt-1.5 text-sm font-semibold text-red-600">{error}</p> : hint ? <p className="mt-1.5 text-sm text-slate-500">{hint}</p> : null}
+      {error ? <p className="mt-1 text-sm font-semibold text-red-600">{error}</p> : hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );
 }
@@ -67,7 +68,7 @@ export function SelectField({ label, id, error, hint, children, className: _c, .
 }
 
 export type TextAreaProps = Common & TextareaHTMLAttributes<HTMLTextAreaElement>;
-export function TextArea({ label, id, error, hint, className: _c, rows = 5, ...rest }: TextAreaProps) {
+export function TextArea({ label, id, error, hint, className: _c, rows = 3, ...rest }: TextAreaProps) {
   const { fieldId, errorId } = useFieldIds(id);
   return (
     <FieldFrame label={label} fieldId={fieldId} errorId={errorId} error={error} hint={hint}>

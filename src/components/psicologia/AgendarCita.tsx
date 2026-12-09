@@ -106,17 +106,17 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-[1.75rem] bg-white p-6 shadow-2xl sm:p-8"
+        className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
       >
-        <h2 id={titleId} className="display text-2xl text-navy-900">Pedir cita con {profesional.full_name}</h2>
-        <form onSubmit={enviar} noValidate className="mt-6 space-y-5">
+        <h2 id={titleId} className="display text-xl text-navy-900">Pedir cita con {profesional.full_name}</h2>
+        <form onSubmit={enviar} noValidate className="mt-4 space-y-3">
           {saldo.status === 'loading' ? <p role="status" className="text-sm font-bold text-slate-600">Cargando tus consultas…</p> : null}
           {saldo.status === 'error' ? <ErrorState message={saldo.message} onRetry={saldo.reload} /> : null}
           {esAdmin && saldo.status === 'ok' ? (
-            <p className="rounded-2xl bg-brand-blue/10 px-4 py-3 text-sm font-bold text-navy-900">Administración: sin plan y sin gastar consultas</p>
+            <p className="rounded-xl bg-brand-blue/10 px-3 py-2 text-sm font-bold text-navy-900">Administración: sin plan y sin gastar consultas</p>
           ) : null}
           {!esAdmin && saldo.status === 'ok' && !sinPlan && !sinConsultas && consultasLeft > 0 ? (
-            <p className="rounded-2xl bg-brand-blue/10 px-4 py-3 text-sm font-bold text-navy-900">
+            <p className="rounded-xl bg-brand-blue/10 px-3 py-2 text-sm font-bold text-navy-900">
               {`Te quedan ${consultasLeft} ${consultasLeft === 1 ? 'consulta' : 'consultas'} este mes`}
             </p>
           ) : null}
@@ -136,17 +136,19 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
             error={errores.fecha}
             disabled={enviando}
           />
-          <SelectField label="Franja" value={franja} onChange={(e) => setFranja(e.target.value as CitaFranja)} disabled={enviando}>
-            <option value="manana">Mañana (8:00–12:00)</option>
-            <option value="tarde">Tarde (14:00–18:00)</option>
+          <div className="grid grid-cols-2 gap-3">
+          <SelectField label="Horario" value={franja} onChange={(e) => setFranja(e.target.value as CitaFranja)} disabled={enviando}>
+            <option value="manana">Mañana (8–12)</option>
+            <option value="tarde">Tarde (14–18)</option>
           </SelectField>
           <SelectField label="Modalidad" value={modo} onChange={(e) => setModo(e.target.value as CitaModo)} disabled={enviando}>
             <option value="online">En línea</option>
             <option value="presencial">Presencial</option>
           </SelectField>
+          </div>
           <TextArea
             label="Mensaje"
-            rows={4}
+            rows={2}
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}
             error={errores.mensaje}
@@ -158,7 +160,7 @@ export default function AgendarCita({ profesional, tipo, onDone }: Props) {
             <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{errorEnvio}</p>
           ) : null}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
             <button type="button" onClick={onDone} disabled={enviando} className={buttonClasses({ variant: 'secondary' })}>
               Cancelar
             </button>

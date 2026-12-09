@@ -50,25 +50,25 @@ export default function CalendarioCita({ value, min, max, onChange, error, disab
   const puedeAdelante = mes < mesDe(max);
 
   return (
-    <fieldset className="space-y-3" aria-describedby={error ? 'calendario-cita-error' : undefined}>
-      <legend className="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-500">Día preferido</legend>
+    <fieldset className="space-y-1.5" aria-describedby={error ? 'calendario-cita-error' : undefined}>
+      <legend className="mb-1 text-sm font-bold text-slate-600">Día preferido</legend>
       <div className="flex items-center justify-between gap-2">
         <p className="font-extrabold text-navy-900" aria-live="polite">{titulo}</p>
         <div className="flex gap-1">
           <button type="button" aria-label="Mes anterior" disabled={!puedeAtras || disabled} onClick={() => setMes((x) => moverMes(x, -1))}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-navy-900 hover:bg-slate-100 disabled:opacity-30">
+            className="flex h-9 w-9 items-center justify-center rounded-full text-navy-900 hover:bg-slate-100 disabled:opacity-30">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <button type="button" aria-label="Mes siguiente" disabled={!puedeAdelante || disabled} onClick={() => setMes((x) => moverMes(x, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-navy-900 hover:bg-slate-100 disabled:opacity-30">
+            className="flex h-9 w-9 items-center justify-center rounded-full text-navy-900 hover:bg-slate-100 disabled:opacity-30">
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500">
+      <div className="grid grid-cols-7 gap-0.5 text-center text-xs font-bold text-slate-500">
         {DIAS.map((d) => <span key={d}>{d}</span>)}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-0.5">
         {celdas(mes).map((c) => {
           if (!c.delMes) return <span key={c.iso} aria-hidden="true" />;
           const elegible = c.iso >= min && c.iso <= max;
@@ -82,7 +82,7 @@ export default function CalendarioCita({ value, min, max, onChange, error, disab
               aria-pressed={elegido}
               disabled={!elegible || disabled}
               onClick={() => onChange(c.iso)}
-              className={`mx-auto flex h-10 w-full max-w-10 items-center justify-center rounded-full text-sm font-semibold transition ${
+              className={`mx-auto flex h-9 w-full max-w-9 items-center justify-center rounded-full text-sm font-semibold transition ${
                 elegido ? 'bg-navy-900 text-white' : elegible ? 'text-navy-900 hover:bg-slate-100' : 'text-slate-300'
               }`}
             >

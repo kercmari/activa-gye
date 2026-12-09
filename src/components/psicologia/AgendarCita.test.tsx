@@ -63,8 +63,8 @@ describe('AgendarCita', () => {
     expect(document.activeElement).toBe(document.querySelector(`button[data-date="${manana}"]`));
     const hoy = document.querySelector(`button[data-date="${todayGuayaquil()}"]`);
     if (hoy) expect(hoy).toBeDisabled();
-    expect(screen.getByLabelText('Franja')).toHaveValue('manana');
-    expect(screen.getByRole('option', { name: 'Tarde (14:00–18:00)' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Horario')).toHaveValue('manana');
+    expect(screen.getByRole('option', { name: 'Tarde (14–18)' })).toBeInTheDocument();
     expect(screen.getByLabelText('Modalidad')).toHaveValue('online');
   });
 
@@ -97,7 +97,7 @@ describe('AgendarCita', () => {
     renderDialog();
     expect(await screen.findByText('Te quedan 2 consultas este mes')).toBeInTheDocument();
     elegirDia(FECHA);
-    await user.selectOptions(screen.getByLabelText('Franja'), 'tarde');
+    await user.selectOptions(screen.getByLabelText('Horario'), 'tarde');
     await user.selectOptions(screen.getByLabelText('Modalidad'), 'presencial');
     await user.type(screen.getByLabelText('Mensaje'), '  Ansiedad antes de exámenes  ');
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
