@@ -92,25 +92,14 @@ test('registro → ficha → semana gratis → Día 1 → chequeo → Agenda con
   });
 });
 
-test('paciente en Hoy: «Consejo del día» dentro de la lista, despliega un consejo y «Ver toda la guía» abre /guia', async ({ page }) => {
+test('paciente en Hoy: «Consejo del día» en una línea dentro de la lista y abre /guia', async ({ page }) => {
   await conCandadoDeFases(async () => {
     await fijarFases(page, { phase1: true, phase2: false, phase3: false });
     await registrar(page, 'Paciente Guia Hoy E2E');
     await llenarFicha(page);
 
-    // El consejo va dentro de la tarjeta «Tu lista de hoy».
-    await expect(page.getByText('Consejo del día', { exact: true })).toBeVisible();
-    await expect(page.getByText('Contenido general; no reemplaza a tu nutricionista.', { exact: false })).toBeVisible();
-
-    // Despliega el consejo: el botón queda expandido y su detalle se muestra.
-    const ver = page.getByRole('button', { name: 'Ver consejo', exact: true }).first();
-    await ver.click();
-    await expect(ver).toHaveAttribute('aria-expanded', 'true');
-    const detalle = page.locator(`[id="${await ver.getAttribute('aria-controls')}"]`);
-    await expect(detalle).toBeVisible();
-
-    // «Ver toda la guía» lleva a la guía pública.
-    await page.getByRole('link', { name: 'Ver toda la guía', exact: true }).click();
+    // El consejo es una línea dentro de «Tu lista de hoy» que abre la guía pública.
+    await page.getByRole('link', { name: /^Consejo del día:/ }).click();
     await expect.poll(() => ruta(page)).toBe('/guia');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await salir(page);

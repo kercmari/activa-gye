@@ -51,10 +51,14 @@ export default function GuiaDelDia({ dia, compacta = false }: GuiaDelDiaProps) {
     </>
   );
 
+  // Compacta (dentro de Hoy): una sola línea con el título del consejo, que abre la guía. Sin desplegables ni pie.
   if (compacta) {
     return (
-      <aside aria-labelledby="guia-del-dia-titulo" className="mt-5 border-t border-slate-100 pt-4">
-        {contenido}
+      <aside aria-label="Consejo del día" className="mt-4 border-t border-slate-100 pt-3">
+        <Link to="/guia" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-navy-900">
+          <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-blue" />
+          <span><span className="font-bold text-navy-900">Consejo del día:</span> {consejo.title}</span>
+        </Link>
       </aside>
     );
   }

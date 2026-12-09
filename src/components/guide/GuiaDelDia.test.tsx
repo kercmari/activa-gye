@@ -95,20 +95,17 @@ describe('GuiaDelDia', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('variante compacta: sin tarjeta propia, eyebrow «Consejo del día», con el pie y el enlace', async () => {
+  it('variante compacta: una sola línea «Consejo del día: <título>» que abre la guía', async () => {
     mock.listGuide.mockResolvedValue([entrada(1), entrada(2)]);
     render(
       <MemoryRouter>
         <GuiaDelDia dia={2} compacta />
       </MemoryRouter>,
     );
-    const eyebrow = await screen.findByText('Consejo del día');
-    const aside = eyebrow.closest('aside') as HTMLElement;
-    expect(aside).toHaveClass('mt-5', 'border-t', 'border-slate-100', 'pt-4');
-    expect(aside).not.toHaveClass('rounded-[1.75rem]', 'shadow-xl', 'p-6');
-    expect(screen.getByRole('heading', { name: 'Consejo 2' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver toda la guía' })).toHaveAttribute('href', '/guia');
-    expect(screen.getByText('Contenido general; no reemplaza a tu nutricionista.')).toBeInTheDocument();
+    const enlace = await screen.findByRole('link', { name: /Consejo del día: Consejo 2/ });
+    expect(enlace).toHaveAttribute('href', '/guia');
+    expect(screen.queryByText('Contenido general; no reemplaza a tu nutricionista.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver consejo' })).not.toBeInTheDocument();
   });
 
   it('variante compacta con error: no muestra alerta', async () => {
