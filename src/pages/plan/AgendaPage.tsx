@@ -1,7 +1,7 @@
 /** Agenda estilo Base Vital: mes a la izquierda, actividades del día a la derecha. Días 8+ requieren suscripción. */
 import { useState } from 'react';
-import { Lock } from 'lucide-react';
-import { repo, type PlanDay, type Trial, type TrialDay, type TrialItem } from '../../data';
+import { ChevronDown, Lock } from 'lucide-react';
+import { repo, type Followup, type PlanDay, type Trial, type TrialDay, type TrialItem } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import { useTrial } from '../../components/plan/useTrial';
@@ -9,7 +9,8 @@ import MonthCalendar from '../../components/plan/MonthCalendar';
 import DayActivities from '../../components/plan/DayActivities';
 import SolicitudDelDia from '../../components/plan/SolicitudDelDia';
 import Paywall from '../../components/plan/Paywall';
-import { PlanDayCard } from '../../components/plan/RecetasPaciente';
+import { MisRecetas, PlanDayCard } from '../../components/plan/RecetasPaciente';
+import { SeguimientoDelDia } from '../../components/plan/DelNutricionistaHoy';
 import { fechaLarga, todayGuayaquil } from '../../components/plan/fechasPlan';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../../components/ui/States';
@@ -76,6 +77,15 @@ export default function AgendaPage() {
     () => (phase2 && myId ? repo.listPlanDays(myId, `${monthKey}-01`, lastDayOf(monthKey)) : Promise.resolve([])),
     [phase2, myId, monthKey],
   );
+
+  // Seguimientos del paciente: uno por fecha; se cargan una vez y se busca el del día elegido.
+  const seguimientos = useAsync<Followup[]>(
+    () => (phase2 && myId ? repo.listFollowups(myId) : Promise.resolve([])),
+    [phase2, myId],
+  );
+  const seguimientoDelDia = seguimientos.status === 'ok'
+    ? seguimientos.data.find((s) => s.followup_date === selected) ?? null
+    : null;
 
   const entries = trial ? trialEntries(trial) : [];
   const lastTrialDate = entries[entries.length - 1]?.date;
@@ -207,11 +217,28 @@ export default function AgendaPage() {
                 <p className="mt-1 text-sm text-slate-500">{count} {count === 1 ? 'actividad' : 'actividades'}</p>
                 {actionError ? <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{actionError}</p> : null}
                 <div className="mt-6">{renderDay()}</div>
+                {seguimientoDelDia ? (
+                  <div className="mt-6 border-t border-slate-200 pt-5">
+                    <SeguimientoDelDia seguimiento={seguimientoDelDia} />
+                  </div>
+                ) : null}
                 {phase2 && subActive && !plan && !lockedDates.has(selected) && selected >= today ? (
                   <SolicitudDelDia key={selected} dia={selected} />
                 ) : null}
               </div>
             </div>
+
+            {phase2 ? (
+              <details className="group mt-6 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
+                <summary className="display flex cursor-pointer list-none items-center justify-between gap-3 text-2xl text-navy-900 [&::-webkit-details-marker]:hidden">
+                  Todas mis recetas
+                  <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="mt-5">
+                  <MisRecetas ocultarSiVacio />
+                </div>
+              </details>
+            ) : null}
           </div>
         )}
       </section>

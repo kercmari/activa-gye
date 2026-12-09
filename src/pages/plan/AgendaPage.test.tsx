@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   setTrialItemDone: vi.fn(),
   getMyPatientSubscription: vi.fn(),
   listPlanDays: vi.fn(),
+  listFollowups: vi.fn(),
   listMyPrescriptions: vi.fn(),
   listGuide: vi.fn(),
   getMyCareRequest: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('../../data', () => ({
     setTrialItemDone: mocks.setTrialItemDone,
     getMyPatientSubscription: mocks.getMyPatientSubscription,
     listPlanDays: mocks.listPlanDays,
+    listFollowups: mocks.listFollowups,
     listMyPrescriptions: mocks.listMyPrescriptions,
     listGuide: mocks.listGuide,
     getMyCareRequest: mocks.getMyCareRequest,
@@ -86,6 +88,7 @@ beforeEach(() => {
   mocks.setTrialItemDone.mockReset();
   mocks.getMyPatientSubscription.mockReset().mockResolvedValue(null);
   mocks.listPlanDays.mockReset().mockResolvedValue([]);
+  mocks.listFollowups.mockReset().mockResolvedValue([]);
   mocks.listMyPrescriptions.mockReset().mockResolvedValue([]);
   mocks.listGuide.mockReset().mockResolvedValue([]);
   mocks.getMyCareRequest.mockReset().mockResolvedValue(null);
@@ -223,8 +226,9 @@ describe('AgendaPage con recetas (sin semana gratis ni suscripción)', () => {
     const salidas = screen.getAllByRole('link', { name: 'Ir a Hoy' });
     expect(salidas.length).toBeGreaterThanOrEqual(1);
     expect(salidas[0]).toHaveAttribute('href', '/mi-plan/hoy');
-    // Las recetas entregadas se ven solo en Hoy, no se repiten en la Agenda.
-    expect(screen.queryByText('Recetas de tu nutricionista')).not.toBeInTheDocument();
+    // Todas las recetas van al final de la Agenda, en un desplegable cerrado.
+    const todas = screen.getByText('Todas mis recetas').closest('details');
+    expect(todas).not.toHaveAttribute('open');
   });
 });
 

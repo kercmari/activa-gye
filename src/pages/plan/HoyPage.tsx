@@ -5,7 +5,7 @@ import { usePhase } from '../../auth/SettingsContext';
 import { useAsync } from '../../components/profile/useAsync';
 import { CheckinCard } from '../../components/plan/CheckinCard';
 import { TrialItemRow } from '../../components/plan/TrialItemRow';
-import { MisRecetas, RecetaDeHoy } from '../../components/plan/RecetasPaciente';
+import { DelNutricionistaHoy } from '../../components/plan/DelNutricionistaHoy';
 import { useTrial, type UseTrial } from '../../components/plan/useTrial';
 import GuiaDelDia from '../../components/guide/GuiaDelDia';
 import { diaDelPlan } from '../../components/guide/guideModel';
@@ -79,7 +79,7 @@ function useCtaSuscripcion(fase2: boolean): CtaSuscripcion {
   return ctaDe(sub.data.s, ahora);
 }
 
-/** Hoy (Hoy de Mi plan): receta del día y recetas entregadas (fase 2), semana gratis, ítems del día, registro de hoy y qué falta para abrir el siguiente día. */
+/** Hoy (Hoy de Mi plan): aviso de suscripción, semana gratis (con la receta y el seguimiento de hoy dentro de la lista del día), registro de hoy y qué falta para abrir el siguiente día. */
 export default function HoyPage() {
   const phase2 = usePhase(2);
   const cta = useCtaSuscripcion(phase2);
@@ -96,8 +96,6 @@ export default function HoyPage() {
           </LinkButton>
         </div>
       ) : null}
-      {phase2 ? <RecetaDeHoy /> : null}
-      {phase2 ? <MisRecetas ocultarSiVacio /> : null}
       <SemanaHoy semana={semana} />
     </div>
   );
@@ -349,6 +347,7 @@ function SemanaActiva({ trial, checkin, checkinError, onReintentarChequeo, onChe
             <p className="font-semibold">Este día aún está cerrado.</p>
           </div>
         )}
+        <DelNutricionistaHoy />
         <GuiaDelDia dia={diaDelPlan(trial.started_on, trial.today)} compacta />
       </section>
 

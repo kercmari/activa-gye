@@ -4,7 +4,12 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { repo, type DailyCheckin, type PatientSubscription, type Prescription, type Trial, type TrialDay } from '../../data';
 import { usePhase } from '../../auth/SettingsContext';
+import { todayGuayaquil } from '../../components/plan/fechasPlan';
 import HoyPage from './HoyPage';
+
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ session: { user: { id: 'pac-1', email: 'ana@ejemplo.ec' }, profile: {} }, loading: false, refresh: async () => {} }),
+}));
 
 vi.mock('../../auth/SettingsContext', () => ({
   usePhase: vi.fn(() => true),
@@ -25,6 +30,7 @@ vi.mock('../../data', () => ({
     saveTodayCheckin: vi.fn(),
     listMyPrescriptions: vi.fn(),
     listPlanDays: vi.fn(),
+    listFollowups: vi.fn(),
     listGuide: vi.fn(),
     getMyPatientSubscription: vi.fn(),
   },
@@ -101,6 +107,7 @@ beforeEach(() => {
   mock.getTodayCheckin.mockResolvedValue(null);
   mock.listMyPrescriptions.mockResolvedValue([]);
   mock.listPlanDays.mockResolvedValue([]);
+  mock.listFollowups.mockResolvedValue([]);
   mock.listGuide.mockResolvedValue([]);
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -261,21 +268,28 @@ describe('HoyPage con semana', () => {
     expect(document.body.textContent ?? '').not.toMatch(/chequeo/i);
   });
 
-  it('sin recetas: Hoy no muestra el bloque de recetas ni «Aún no tienes recetas»', async () => {
-    mock.getMyTrial.mockResolvedValue(semana());
-    renderPagina();
-    await screen.findByRole('heading', { name: 'Día 1 de 7' });
-    await waitFor(() => expect(mock.listMyPrescriptions).toHaveBeenCalled());
-    expect(screen.queryByRole('heading', { name: 'Recetas de tu nutricionista' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Aún no tienes recetas')).not.toBeInTheDocument();
-  });
-
-  it('con una receta: Hoy muestra la lista de recetas', async () => {
+  it('Hoy no muestra la lista suelta de recetas ni «Aún no tienes recetas»', async () => {
     mock.getMyTrial.mockResolvedValue(semana());
     mock.listMyPrescriptions.mockResolvedValue([receta()]);
     renderPagina();
-    expect(await screen.findByRole('heading', { name: 'Recetas de tu nutricionista' })).toBeInTheDocument();
-    expect(screen.getByText('Plan de desayunos')).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Día 1 de 7' });
+    expect(screen.queryByRole('heading', { name: 'Recetas de tu nutricionista' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan de desayunos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no tienes recetas')).not.toBeInTheDocument();
+    expect(mock.listMyPrescriptions).not.toHaveBeenCalled();
+  });
+
+  it('con la receta de hoy: aparece dentro de la lista del día, en un desplegable cerrado', async () => {
+    const hoy = todayGuayaquil();
+    mock.getMyTrial.mockResolvedValue(semana());
+    mock.listPlanDays.mockResolvedValue([
+      { id: 'pd1', patient_id: 'pac-1', nutritionist_id: 'nut-1', day: hoy, title: 'Día de receta', meals: 'Almuerzo: pollo', exercise: null, notes: null, done_at: null, patient_note: null, prescription_id: 'rx-1', created_at: hoy, updated_at: hoy },
+    ]);
+    renderPagina();
+    const resumen = await screen.findByText('De tu nutricionista');
+    expect(resumen.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('Día de receta')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recetas de tu nutricionista' })).not.toBeInTheDocument();
   });
 
   it('día completado: dice que el día siguiente se abre mañana', async () => {
