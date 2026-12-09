@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { repo } from '../../data';
 import type { PlanDay } from '../../data/types';
 import { useAuth } from '../../auth/AuthContext';
-import ProgressTab from '../profile/ProgressTab';
 import { addDaysISO, todayISO } from '../profile/labels';
 import { useAsync } from '../profile/useAsync';
 import { buttonClasses } from '../ui/Button';
@@ -14,7 +13,7 @@ import { monthProgress, monthRange, monthStartOf, monthTitle, shiftMonth } from 
 import { useIsNarrow } from './calendario/useIsNarrow';
 import { NumeroQueSube } from '../motion/NumeroQueSube';
 
-/** Pestaña "Calendario y progreso": calendario del plan, progreso del mes y registro de peso. */
+/** Pestaña «Mi plan nutricional»: calendario del plan con el progreso del mes encima. El peso se registra en Hoy. */
 export default function CalendarioTab() {
   const { session } = useAuth();
   if (!session) return null;
@@ -69,10 +68,19 @@ function CalendarioContent({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {progress && progress.total > 0 ? (
-        <section aria-labelledby="progreso-mes" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
-          <h2 id="progreso-mes" className="display text-2xl text-navy-900">Tu progreso del mes</h2>
-          <p className="mt-3 text-lg font-extrabold text-navy-900">
-            Cumpliste {progress.done} de {progress.total} días este mes
+        <section aria-label="Progreso del mes" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 md:p-6">
+          <p className="text-base font-bold text-navy-900">
+            <span>Cumpliste {progress.done} de {progress.total} días este mes</span>
+            <span className="font-semibold text-slate-600">
+              {' '}· Racha:{' '}
+              {progress.streak > 0 ? (
+                <>
+                  <NumeroQueSube valor={progress.streak} /> {progress.streak === 1 ? 'día' : 'días'}
+                </>
+              ) : (
+                '0 días'
+              )}
+            </span>
           </p>
           <div
             role="progressbar"
@@ -80,36 +88,25 @@ function CalendarioContent({ userId }: { userId: string }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.pct}
-            className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100"
+            className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100"
           >
             <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress.pct}%` }} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-slate-600">{progress.pct}% completado</p>
-          <p className="mt-4 text-sm text-slate-700">
-            {progress.streak > 0 ? (
-              <>
-                Racha: <NumeroQueSube valor={progress.streak} />{' '}
-                {progress.streak === 1 ? 'día seguido cumplido.' : 'días seguidos cumplidos.'}
-              </>
-            ) : (
-              'Aún sin racha. Marca tus días al cumplirlos.'
-            )}
-          </p>
         </section>
       ) : null}
 
       <section aria-labelledby="calendario-titulo" className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="calendario-titulo" className="display text-2xl capitalize text-navy-900">{monthTitle(month)}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => goMonth(-1)} className={buttonClasses({ variant: 'ghost', size: 'md' })}>
-              ‹ Mes anterior
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Mes anterior" onClick={() => goMonth(-1)} className={buttonClasses({ variant: 'ghost', size: 'md' }, 'px-4')}>
+              ‹
             </button>
             <button type="button" onClick={goToday} className={buttonClasses({ variant: 'secondary', size: 'md' })}>
               Hoy
             </button>
-            <button type="button" onClick={() => goMonth(1)} className={buttonClasses({ variant: 'ghost', size: 'md' })}>
-              Mes siguiente ›
+            <button type="button" aria-label="Mes siguiente" onClick={() => goMonth(1)} className={buttonClasses({ variant: 'ghost', size: 'md' }, 'px-4')}>
+              ›
             </button>
           </div>
         </div>
@@ -121,7 +118,7 @@ function CalendarioContent({ userId }: { userId: string }) {
             <EmptyState
               title="Aún no hay días planificados"
               text="Tu nutricionista aún no arma tu calendario."
-              action={{ to: '/solicitudes', label: 'Ver mi nutricionista' }}
+              action={{ to: '/profesionales', label: 'Ver mis profesionales' }}
             />
           ) : null}
           {list.status === 'ok' && days.length > 0 && narrow ? (
@@ -149,11 +146,6 @@ function CalendarioContent({ userId }: { userId: string }) {
           onSaved={(updated) => setOverrides((o) => ({ ...o, [updated.id]: updated }))}
         />
       ) : null}
-
-      <section aria-labelledby="mi-peso" className="flex flex-col gap-4">
-        <h2 id="mi-peso" className="display text-2xl text-navy-900">Mi peso</h2>
-        <ProgressTab />
-      </section>
     </div>
   );
 }

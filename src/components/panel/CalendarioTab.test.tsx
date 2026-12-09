@@ -104,7 +104,28 @@ describe('CalendarioTab', () => {
     renderTab();
 
     expect(await screen.findByText('Cumpliste 2 de 4 días este mes')).toBeInTheDocument();
-    expect(screen.getByText('50% completado')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Días cumplidos este mes' })).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByText(/Racha: 0 días/)).toBeInTheDocument();
+  });
+
+  it('botones del mes en una línea con nombre accesible y sin registro de peso', async () => {
+    vi.mocked(repo.listPlanDays).mockResolvedValue([plan('p10', '2026-11-10')]);
+    renderTab();
+
+    expect(await screen.findByRole('button', { name: 'Mes anterior' })).toHaveTextContent('‹');
+    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toHaveTextContent('›');
+    // El peso se registra en Hoy: aquí ya no aparece la sección.
+    expect(screen.queryByText('Mi peso')).not.toBeInTheDocument();
+    expect(screen.queryByText('Registro de peso (stub)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tu progreso del mes')).not.toBeInTheDocument();
+  });
+
+  it('sin días planificados: mensaje corto y botón a Ver mis profesionales', async () => {
+    vi.mocked(repo.listPlanDays).mockResolvedValue([]);
+    renderTab();
+
+    expect(await screen.findByText('Tu nutricionista aún no arma tu calendario.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver mis profesionales' })).toHaveAttribute('href', '/profesionales');
   });
 });

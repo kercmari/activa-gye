@@ -1,7 +1,8 @@
 /** /mi-plan/progreso: secciones en pestañas (Resumen, Mis registros, Mi plan nutricional). La pestaña va en ?seccion=. */
-import { type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { CalendarCheck, ListChecks, Scale, Smile } from 'lucide-react';
 import Pestanas, { type Pestana } from '../../components/ui/Pestanas';
+import { LinkButton } from '../../components/ui/Button';
 import { ErrorState, Loading } from '../../components/ui/States';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
@@ -16,7 +17,7 @@ const DIAS_CHEQUEO = 30;
 const EMOJI_ANIMO = ['', '😣', '🙁', '😐', '🙂', '😄'];
 const NOMBRE_ANIMO = ['', 'Muy mal', 'Mal', 'Regular', 'Bien', 'Muy bien'];
 
-/** «21/11», sin año, para los ejes de los gráficos. */
+/** «21/11», sin año, para los ejes de los gráficos y las frases. */
 function corto(iso: string): string {
   const [, m, d] = iso.split('-');
   return `${d}/${m}`;
@@ -27,108 +28,151 @@ function promedio(values: number[]): number | null {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
-function resumenPeso(checkins: DailyCheckin[]): string | null {
+function kgTexto(kg: number): string {
+  return `${kg.toFixed(1).replace('.', ',')} kg`;
+}
+
+/** Frase del cambio de peso desde el primer pesaje; null si hay menos de dos pesos. */
+function fraseCambioPeso(checkins: DailyCheckin[]): string | null {
   const pesos = checkins.filter((c) => c.weight_kg !== null);
   if (pesos.length < 2) return null;
-  const delta = (pesos[pesos.length - 1].weight_kg as number) - (pesos[0].weight_kg as number);
-  if (Math.abs(delta) < 0.05) return 'Sin cambio';
-  const signo = delta > 0 ? '+' : '−';
-  return `${signo}${Math.abs(delta).toFixed(1).replace('.', ',')} kg`;
-}
-
-function porcentajeItems(trial: Trial): number {
-  const total = trial.days.reduce((s, d) => s + d.items_total, 0);
-  const hechos = trial.days.reduce((s, d) => s + d.items_done, 0);
-  return total === 0 ? 0 : Math.round((hechos / total) * 100);
-}
-
-/** Resumen en una sola tarjeta: días, actividades, ánimo promedio (carita) y cambio de peso si hay dos pesos. */
-function Resumen({ trial, checkins }: { trial: Trial; checkins: DailyCheckin[] }) {
-  const animo = promedio(checkins.map((c) => c.mood));
-  const redondo = animo === null ? null : Math.round(animo);
-  const completados = trial.days.filter((d) => d.completed_at).length;
-  const peso = resumenPeso(checkins);
-  const datos: { label: string; value: ReactNode }[] = [
-    { label: 'Días cumplidos', value: `${completados} de 7` },
-    { label: 'Actividades', value: `${porcentajeItems(trial)}%` },
-    {
-      label: 'Te sientes',
-      value:
-        redondo === null ? '—' : (
-          <>
-            <span aria-hidden="true">{EMOJI_ANIMO[redondo]}</span> {NOMBRE_ANIMO[redondo]}
-          </>
-        ),
-    },
-    ...(peso ? [{ label: 'Peso', value: peso }] : []),
-  ];
-  return (
-    <dl className={`grid grid-cols-2 gap-x-4 gap-y-3 rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5 ${datos.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-      {datos.map((d) => (
-        <div key={d.label}>
-          <dt className="text-xs font-bold text-slate-500">{d.label}</dt>
-          <dd className="display mt-1 text-xl text-navy-900">{d.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  const primero = pesos[0];
+  const delta = (pesos[pesos.length - 1].weight_kg as number) - (primero.weight_kg as number);
+  const desde = corto(primero.checkin_date);
+  if (Math.abs(delta) < 0.05) return `se mantiene desde el ${desde}`;
+  return `${delta < 0 ? 'bajó' : 'subió'} ${kgTexto(Math.abs(delta))} desde el ${desde}`;
 }
 
 type Seccion = 'resumen' | 'registros' | 'plan';
 
-/** Barras por día de la semana gratis: actividades cumplidas sobre las del día. */
-function BarrasDias({ trial }: { trial: Trial }) {
+/** Resumen en frases: días cumplidos, actividades, ánimo promedio y, con dos pesos o más, el cambio de peso. */
+function Resumen({ trial, checkins }: { trial: Trial; checkins: DailyCheckin[] }) {
+  const animo = promedio(checkins.map((c) => c.mood));
+  const redondo = animo === null ? null : Math.round(animo);
+  const totalDias = trial.days.length;
+  const completados = trial.days.filter((d) => d.completed_at).length;
+  const actividadesTotal = trial.days.reduce((s, d) => s + d.items_total, 0);
+  const actividadesHechas = trial.days.reduce((s, d) => s + d.items_done, 0);
+  const peso = fraseCambioPeso(checkins);
+  const porcentajeDias = totalDias === 0 ? 0 : Math.round((completados / totalDias) * 100);
+
+  const linea = 'flex items-start gap-3 text-base text-navy-900';
+  const icono = 'mt-0.5 h-5 w-5 shrink-0 text-brand-blue';
+
   return (
-    <section aria-labelledby="barras-dias" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
-      <h2 id="barras-dias" className="text-sm font-bold text-slate-500">Por día</h2>
-      <ul className="mt-3 grid grid-cols-7 items-end gap-2" style={{ minHeight: '6rem' }}>
-        {trial.days.map((d) => {
-          const pct = d.items_total === 0 ? 0 : Math.round((d.items_done / d.items_total) * 100);
-          const texto = d.items_total === 0 ? 'Sin actividades' : `${d.items_done} de ${d.items_total} actividades`;
-          return (
-            <li key={d.day_number} className="flex h-full flex-col items-center justify-end gap-2">
-              <div
-                role="img"
-                aria-label={`Día ${d.day_number}: ${texto}`}
-                className={`w-full rounded-t-xl ${d.completed_at ? 'bg-brand-blue' : 'bg-brand-orange/70'}`}
-                style={{ height: `${Math.max(pct, 4)}%` }}
-              />
-              <span className="text-xs font-extrabold text-navy-900">D{d.day_number}</span>
-            </li>
-          );
-        })}
+    <section aria-label="Resumen de tu semana" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+      <ul className="space-y-4">
+        <li className={linea}>
+          <CalendarCheck className={icono} aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p>
+              Cumpliste <strong className="display text-lg">{completados} de {totalDias}</strong> días
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Días cumplidos de tu semana"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={porcentajeDias}
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100"
+            >
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${porcentajeDias}%` }} />
+            </div>
+          </div>
+        </li>
+        {actividadesTotal > 0 ? (
+          <li className={linea}>
+            <ListChecks className={icono} aria-hidden="true" />
+            <p>
+              Hiciste <strong className="display text-lg">{actividadesHechas} de {actividadesTotal}</strong> actividades
+            </p>
+          </li>
+        ) : null}
+        <li className={linea}>
+          <Smile className={icono} aria-hidden="true" />
+          <p>
+            {redondo === null ? (
+              'Aún no tienes registros de cómo te sientes.'
+            ) : (
+              <>
+                Casi siempre te sentiste{' '}
+                <strong className="display text-lg">
+                  <span aria-hidden="true">{EMOJI_ANIMO[redondo]}</span> {NOMBRE_ANIMO[redondo]}
+                </strong>
+              </>
+            )}
+          </p>
+        </li>
+        {peso ? (
+          <li className={linea}>
+            <Scale className={icono} aria-hidden="true" />
+            <p>
+              Tu peso: <strong className="display text-lg">{peso}</strong>
+            </p>
+          </li>
+        ) : null}
       </ul>
     </section>
   );
 }
 
+/** Los 7 días de la semana gratis: ✓ cumplido, ◐ a medias, ○ pendiente. Solo se muestran; Hoy elige el día según el plan. */
+function SemanaDias({ trial }: { trial: Trial }) {
+  return (
+    <section aria-labelledby="dias-semana" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+      <h2 id="dias-semana" className="text-sm font-bold text-slate-500">Tus días</h2>
+      <ol className="mt-3 grid grid-cols-7 gap-1">
+        {trial.days.map((d) => {
+          const estado = d.completed_at ? 'cumplido' : d.items_done > 0 ? 'a medias' : 'pendiente';
+          const simbolo = d.completed_at ? '✓' : d.items_done > 0 ? '◐' : '○';
+          const clases =
+            d.completed_at
+              ? 'border-emerald-500 bg-emerald-500 text-white'
+              : d.items_done > 0
+                ? 'border-brand-orange bg-brand-orange/20 text-navy-900'
+                : 'border-slate-300 bg-white text-slate-400';
+          return (
+            <li key={d.day_number} className="flex flex-col items-center gap-1">
+              <span
+                aria-hidden="true"
+                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 text-base font-bold ${clases}`}
+              >
+                {simbolo}
+              </span>
+              <span className="text-xs font-bold text-navy-900">Día {d.day_number}</span>
+              <span className="sr-only">{estado}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-4 text-sm text-slate-600">✓ cumplido · ◐ a medias · ○ pendiente</p>
+    </section>
+  );
+}
+
+/** Registros como lista: fecha, ánimo, peso y nota. Sin tabla, así no hay scroll horizontal en celular. */
 function Historial({ checkins }: { checkins: DailyCheckin[] }) {
   return (
     <section aria-label="Tus registros diarios" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[26rem] text-left text-sm" aria-label="Tus registros diarios">
-          <thead className="text-xs uppercase tracking-[0.15em] text-slate-500">
-            <tr>
-              <th scope="col" className="py-2 pr-4">Fecha</th>
-              <th scope="col" className="py-2 pr-4">Ánimo</th>
-              <th scope="col" className="py-2 pr-4">Peso</th>
-              <th scope="col" className="py-2">Nota</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...checkins].reverse().map((c) => (
-              <tr key={c.id} className="border-t border-slate-100 align-top">
-                <td className="py-3 pr-4 font-semibold text-navy-900">{formatDate(c.checkin_date)}</td>
-                <td className="py-3 pr-4">
-                  <span aria-hidden="true">{EMOJI_ANIMO[c.mood] ?? ''}</span> <span>{c.mood}/5</span>
-                </td>
-                <td className="py-3 pr-4">{c.weight_kg === null ? '—' : `${c.weight_kg.toFixed(1).replace('.', ',')} kg`}</td>
-                <td className="py-3 text-slate-600">{c.note ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="text-sm text-slate-600">
+        Para anotar cómo te sientes o tu peso, ve a{' '}
+        <Link to="/mi-plan/hoy" className="font-bold text-brand-blue hover:underline">Hoy</Link>.
+      </p>
+      <ul aria-label="Tus registros diarios" className="mt-3 divide-y divide-slate-100">
+        {[...checkins].reverse().map((c) => (
+          <li key={c.id} className="py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="font-semibold text-navy-900">{formatDate(c.checkin_date)}</p>
+              <p className="text-sm text-slate-700">
+                <span aria-hidden="true">{EMOJI_ANIMO[c.mood] ?? ''}</span>{' '}
+                <span>{NOMBRE_ANIMO[c.mood] ?? ''}</span>
+                {c.weight_kg !== null ? <span> · {kgTexto(c.weight_kg)}</span> : null}
+              </p>
+            </div>
+            {c.note ? <p className="mt-1 break-words text-sm text-slate-600">{c.note}</p> : null}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -141,9 +185,15 @@ function Graficos({ checkins }: { checkins: DailyCheckin[] }) {
   const pesoMax = pesos.length ? Math.ceil(Math.max(...pesos)) + 1 : 120;
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <MiniLineChart title="Ánimo" unit="de 5" points={puntos((c) => c.mood)} min={1} max={5} />
-      <MiniLineChart title="Peso" unit="kg" points={puntos((c) => c.weight_kg)} min={pesoMin} max={pesoMax} decimals={1} />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="md:col-span-2">
+        <MiniLineChart title="Cómo te has sentido" unit="de 5" points={puntos((c) => c.mood)} min={1} max={5} />
+      </div>
+      {pesos.length >= 2 ? (
+        <div className="md:col-span-2">
+          <MiniLineChart title="Tu peso" unit="kg" points={puntos((c) => c.weight_kg)} min={pesoMin} max={pesoMax} decimals={1} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -191,12 +241,16 @@ export default function ProgresoPage() {
               <div className="space-y-5">
                 {semana.error ? <ErrorState message={semana.error} onRetry={semana.reload} /> : null}
                 {!semana.error && !hayPlan ? (
-                  <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">
-                    Aún no tienes semana gratis. <Link to="/mi-plan/hoy" className="font-bold text-brand-blue hover:underline">Llena tu ficha</Link> y empieza para ver tu progreso.
-                  </p>
+                  <section aria-labelledby="sin-semana" className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+                    <h2 id="sin-semana" className="display text-xl text-navy-900">Aún no empiezas</h2>
+                    <p className="mt-2 text-slate-600">Cuando empieces tu semana gratis, aquí verás tu progreso.</p>
+                    <div className="mt-4">
+                      <LinkButton to="/mi-plan/hoy" variant="primary">Empezar mi semana</LinkButton>
+                    </div>
+                  </section>
                 ) : null}
                 {semana.trial ? <Resumen trial={semana.trial} checkins={checkins.status === 'ok' ? checkins.data : []} /> : null}
-                {semana.trial ? <BarrasDias trial={semana.trial} /> : null}
+                {semana.trial ? <SemanaDias trial={semana.trial} /> : null}
                 {checkins.status === 'ok' && checkins.data.length > 0 ? <Graficos checkins={checkins.data} /> : null}
               </div>
             ) : null}
