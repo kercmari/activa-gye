@@ -4,16 +4,16 @@
  * Clave = nombre del archivo; vale para cualquier carpeta (`/img/hero.jpg`, `/img/sports/yoga.jpg`).
  */
 export const ENCUADRES: Record<string, string> = {
-  // Portada de Deportes: el deportista está a la izquierda, arriba.
-  'hero.jpg': '15% 25%',
+  // Portada de Deportes (foto de ciclistas en el Cotopaxi): el grupo está a la derecha.
+  'hero.jpg': '90% 50%',
   // Tarjetas y portada de cada deporte.
-  'baile.jpg': '55% 35%',
+  'baile.jpg': '50% 40%',
   'boxeo.jpg': '65% 45%',
-  'colectivos.jpg': '45% 70%',
-  'funcional.jpg': '35% 65%',
+  'colectivos.jpg': '50% 40%',
+  'funcional.jpg': '10% 50%',
   'gimnasios.jpg': '40% 50%',
   'natacion.jpg': '52% 75%',
-  'otras.jpg': '50% 50%',
+  'otras.jpg': '40% 50%',
   'yoga.jpg': '58% 45%',
 };
 
