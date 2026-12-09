@@ -268,3 +268,64 @@ describe('PagosTab (plan y suscripción, fase 2)', () => {
     expect(await screen.findByText(/Comprobante enviado/)).toBeInTheDocument();
   });
 });
+
+describe('PagosTab (secciones «Mi plan» e «Historial», fase 2)', () => {
+  beforeEach(() => {
+    vi.mocked(usePhase).mockReturnValue(true);
+    vi.mocked(repo.listMyInvoices).mockResolvedValue([
+      invoice('i1', 12.5, 'pendiente'),
+      invoice('i2', 100, 'pagada'),
+    ]);
+  });
+
+  function renderEn(ruta: string) {
+    return render(
+      <MemoryRouter initialEntries={[ruta]}>
+        <PagosTab />
+      </MemoryRouter>,
+    );
+  }
+
+  it('por defecto abre «Mi plan» con lo que pide acción; el historial queda en su pestaña con contador', async () => {
+    renderEn('/mi-plan/suscripcion');
+
+    expect(await screen.findByRole('tab', { name: 'Mi plan' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Pendiente por pagar: $12,50')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Informar pago' })).toBeInTheDocument();
+    expect(screen.getByText('Consulta i1')).toBeInTheDocument();
+    expect(screen.queryByText('Consulta i2')).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Historial/ })).toHaveAccessibleName('Historial (2)');
+  });
+
+  it('al pulsar «Historial» muestra todos los cobros en filas compactas sin el formulario', async () => {
+    const user = userEvent.setup();
+    renderEn('/mi-plan/suscripcion');
+
+    await user.click(await screen.findByRole('tab', { name: /^Historial/ }));
+
+    expect(screen.getByRole('tab', { name: /^Historial/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Consulta i1')).toBeInTheDocument();
+    expect(screen.getByText('Consulta i2')).toBeInTheDocument();
+    expect(screen.getByText('Pagada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Informar pago' })).not.toBeInTheDocument();
+  });
+
+  it('?seccion=historial abre directamente el historial', async () => {
+    renderEn('/mi-plan/suscripcion?seccion=historial');
+
+    expect(await screen.findByText('Consulta i2')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Historial/ })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('PagosTab (historial sin fase 2)', () => {
+  it('muestra solo la lista de cobros, sin pestañas, con el formulario en el pendiente', async () => {
+    vi.mocked(usePhase).mockReturnValue(false);
+    vi.mocked(repo.listMyInvoices).mockResolvedValue([invoice('i1', 12.5, 'pendiente'), invoice('i2', 100, 'pagada')]);
+    renderTab();
+
+    expect(await screen.findByText('Consulta i2')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Informar pago' })).toHaveLength(1);
+  });
+});

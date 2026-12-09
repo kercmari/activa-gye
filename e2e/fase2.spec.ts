@@ -150,8 +150,8 @@ test('fase 2 completa: solicitud → aceptar → calendario → cumplido → fac
     await ingresar(page, paciente.correo, paciente.clave);
     await expect.poll(() => ruta(page)).toBe('/perfil');
     await page.goto('/mi-plan/suscripcion');
-    // Sin nada por pagar, los cobros quedan en «Mis cobros», cerrado.
-    await page.getByText(/^Mis cobros/).click();
+    // Cobros pagados: viven en la pestaña «Historial» de Plan y pagos.
+    await page.getByRole('tab', { name: /^Historial/ }).click();
     await expect(page.locator('li, tr, article').filter({ hasText: concepto }).getByText('Pagada', { exact: true })).toBeVisible();
     await salir(page);
   });

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { repo } from '../../data';
 import type { ConsultBalance, Invoice, InvoiceStatus, PatientSubscription, SubscriptionPlan } from '../../data/types';
 import { useAuth } from '../../auth/AuthContext';
@@ -8,6 +9,7 @@ import { useAsync } from '../profile/useAsync';
 import Badge, { type BadgeTone } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/Field';
+import Pestanas from '../ui/Pestanas';
 import { EmptyState, ErrorState, Loading, errorMessage } from '../ui/States';
 import PlanesYPago from '../pagos/PlanesYPago';
 import PagarCard from '../pagos/PagarCard';
@@ -31,7 +33,9 @@ const KIND_LABELS: Partial<Record<Invoice['kind'], string>> = {
 const REF_MIN = 4;
 const REF_MAX = 100;
 
-/** Pestaña "Pagos": estado del plan (fase 2), cobros del paciente y envío del número de comprobante. */
+type Seccion = 'plan' | 'historial';
+
+/** Plan y pagos: «Mi plan» (lo actual) e «Historial» (todos los cobros). Con la fase 2 apagada, solo el historial. */
 export default function PagosTab() {
   const { session } = useAuth();
   if (!session) return null;
@@ -47,6 +51,7 @@ interface Datos {
 
 function PagosContent({ userId }: { userId: string }) {
   const fase2 = usePhase(2);
+  const [searchParams, setSearchParams] = useSearchParams();
   const state = useAsync<Datos>(async () => {
     const facturas = await repo.listMyInvoices();
     if (!fase2) return { facturas, sub: null, saldo: null, planes: [] };
@@ -84,65 +89,80 @@ function PagosContent({ userId }: { userId: string }) {
   const pendiente = invoices
     .filter((inv) => inv.status === 'pendiente' && inv.kind !== 'suscripcion_paciente')
     .reduce((total, inv) => total + inv.amount, 0);
-  // Cobros que piden algo (pagar o esperar revisión) dejan la lista abierta; si todo está pagado, va a «Mis cobros», cerrado.
-  const porAtender = invoices.some((inv) => inv.kind !== 'suscripcion_paciente' && (inv.status === 'pendiente' || inv.status === 'reportada'));
+  // Cobros de consulta que piden algo (pagar o esperar revisión): van en «Mi plan».
+  const porAccion = invoices.filter((inv) => inv.kind !== 'suscripcion_paciente' && (inv.status === 'pendiente' || inv.status === 'reportada'));
   const suscripcionPendiente = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'pendiente');
   const suscripcionEnRevision = invoices.find((inv) => inv.kind === 'suscripcion_paciente' && inv.status === 'reportada');
   const finMs = sub?.current_period_end ? Date.parse(sub.current_period_end) : Number.NaN;
   const activa = sub?.status === 'activa' && Number.isFinite(finMs) && finMs > ahora;
 
-  return (
-    <section className="space-y-6">
-      {fase2 ? (
-        suscripcionPendiente ? (
-          <Crossfade key="pendiente">
-            <PendienteBlock invoice={suscripcionPendiente} onSent={onReported} />
-          </Crossfade>
-        ) : suscripcionEnRevision ? (
-          <Crossfade key="en-revision">
-            <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
-          </Crossfade>
-        ) : activa && sub && !cambiando ? (
-          <ActivaBlock sub={sub} saldo={saldo} features={planes.find((p) => p.id === sub.plan_id)?.features ?? []} onCambiar={() => setCambiando(true)} />
-        ) : (
-          <div className="space-y-4">
-            {cambiando ? (
-              <Button variant="ghost" onClick={() => setCambiando(false)}>Cancelar y volver a mi plan</Button>
-            ) : null}
-            <PlanesYPago onDone={() => { setCambiando(false); state.reload(); }} />
-          </div>
-        )
-      ) : null}
+  const pendienteBox = pendiente > 0 ? (
+    <div className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
+      <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
+      <p className="mt-1 text-sm text-slate-600">Transfiere a tu nutricionista y escribe el número de comprobante en el cobro.</p>
+    </div>
+  ) : null;
 
+  if (!fase2) {
+    return (
+      <section className="space-y-6">
+        {pendienteBox}
+        <HistorialList invoices={invoices} fase2={false} onReported={onReported} />
+      </section>
+    );
+  }
 
-      {invoices.length > 0 ? (
-        <>
-          {pendiente > 0 ? (
-            <div className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
-              <p className="text-lg font-extrabold text-navy-900">{`Pendiente por pagar: ${formatMoney(pendiente)}`}</p>
-              <p className="mt-1 text-sm text-slate-600">Transfiere a tu nutricionista y escribe el número de comprobante en el cobro.</p>
-            </div>
+  const seccion: Seccion = searchParams.get('seccion') === 'historial' ? 'historial' : 'plan';
+  const elegirSeccion = (id: Seccion) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === 'historial') next.set('seccion', 'historial');
+    else next.delete('seccion');
+    setSearchParams(next);
+  };
+
+  const miPlan = (
+    <div className="space-y-6">
+      {suscripcionPendiente ? (
+        <Crossfade key="pendiente">
+          <PendienteBlock invoice={suscripcionPendiente} onSent={onReported} />
+        </Crossfade>
+      ) : suscripcionEnRevision ? (
+        <Crossfade key="en-revision">
+          <EnRevisionBlock invoice={suscripcionEnRevision} nutricionista={sub?.nutritionist_name ?? null} />
+        </Crossfade>
+      ) : activa && sub && !cambiando ? (
+        <ActivaBlock sub={sub} saldo={saldo} features={planes.find((p) => p.id === sub.plan_id)?.features ?? []} onCambiar={() => setCambiando(true)} />
+      ) : (
+        <div className="space-y-4">
+          {cambiando ? (
+            <Button variant="ghost" onClick={() => setCambiando(false)}>Cancelar y volver a mi plan</Button>
           ) : null}
-
-          {fase2 && !porAtender ? (
-            <details className="rounded-[1.75rem] bg-white p-5 shadow-xl shadow-navy-900/5">
-              <summary className="cursor-pointer font-bold text-navy-900">{`Mis cobros (${invoices.length})`}</summary>
-              <ul className="mt-4 space-y-3">
-                {invoices.map((inv) => (
-                  <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
-                ))}
-              </ul>
-            </details>
-          ) : (
-            <ul className="space-y-4">
-              {invoices.map((inv) => (
-                <InvoiceRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
-              ))}
-            </ul>
-          )}
-        </>
+          <PlanesYPago onDone={() => { setCambiando(false); state.reload(); }} />
+        </div>
+      )}
+      {pendienteBox}
+      {porAccion.length > 0 ? (
+        <ul className="space-y-4">
+          {porAccion.map((inv) => (
+            <InvoiceRow key={inv.id} invoice={inv} onReported={onReported} />
+          ))}
+        </ul>
       ) : null}
-    </section>
+    </div>
+  );
+
+  return (
+    <Pestanas<Seccion>
+      label="Secciones de plan y pagos"
+      value={seccion}
+      onChange={elegirSeccion}
+      pestanas={[
+        { id: 'plan', label: 'Mi plan' },
+        { id: 'historial', label: 'Historial', count: invoices.length },
+      ]}
+    >
+      {seccion === 'historial' ? <HistorialList invoices={invoices} fase2 onReported={onReported} /> : miPlan}
+    </Pestanas>
   );
 }
 
@@ -183,17 +203,56 @@ function ActivaBlock({ sub, saldo, features, onCambiar }: { sub: PatientSubscrip
   );
 }
 
-function InvoiceRow({ invoice, fase2, onReported }: { invoice: Invoice; fase2: boolean; onReported: (inv: Invoice) => void }) {
+/** Historial: todos los cobros, una fila compacta por cobro. Sin fase 2 el formulario de comprobante va en la fila pendiente. */
+function HistorialList({ invoices, fase2, onReported }: { invoices: Invoice[]; fase2: boolean; onReported: (inv: Invoice) => void }) {
+  if (invoices.length === 0) return <p className="text-slate-600">No tienes cobros.</p>;
+  return (
+    <ul className="divide-y divide-slate-200 overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-navy-900/5">
+      {invoices.map((inv) => (
+        <HistorialRow key={inv.id} invoice={inv} fase2={fase2} onReported={onReported} />
+      ))}
+    </ul>
+  );
+}
+
+function HistorialRow({ invoice, fase2, onReported }: { invoice: Invoice; fase2: boolean; onReported: (inv: Invoice) => void }) {
   const badge = STATUS[invoice.status];
   const payee = invoice.payee_name ?? (invoice.payee_id ? 'Tu nutricionista' : 'VITGO');
-  const esSuscripcion = invoice.kind === 'suscripcion_paciente';
+  const detalle = [formatDateLong(invoice.created_at.slice(0, 10)), KIND_LABELS[invoice.kind], payee].filter(Boolean).join(' · ');
+  const formulario = !fase2 && invoice.kind !== 'suscripcion_paciente' && invoice.status === 'pendiente';
+
+  return (
+    <li className="space-y-3 p-4 md:p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-bold text-navy-900">{invoice.concept}</p>
+          <p className="text-sm text-slate-500">{detalle}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <p className="display text-lg text-navy-900">{formatMoney(invoice.amount)}</p>
+          <Badge tone={badge.tone}>{badge.label}</Badge>
+        </div>
+      </div>
+      {invoice.status === 'reportada' && invoice.payment_reference ? (
+        <p className="text-sm text-slate-600">
+          Comprobante informado: <span className="font-bold">{invoice.payment_reference}</span>
+        </p>
+      ) : null}
+      {formulario ? <ReportForm invoice={invoice} onReported={onReported} /> : null}
+    </li>
+  );
+}
+
+/** Cobro de consulta que pide acción en «Mi plan»: pagar o esperar la revisión del comprobante. */
+function InvoiceRow({ invoice, onReported }: { invoice: Invoice; onReported: (inv: Invoice) => void }) {
+  const badge = STATUS[invoice.status];
+  const payee = invoice.payee_name ?? (invoice.payee_id ? 'Tu nutricionista' : 'VITGO');
 
   return (
     <li className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="font-extrabold text-navy-900">{invoice.concept}</p>
-          {KIND_LABELS[invoice.kind] ? <p className="text-sm font-bold text-brand-orange-dark">{KIND_LABELS[invoice.kind]}</p> : null}
           <p className="mt-1 text-sm text-slate-600">{payee}</p>
           <p className="text-sm text-slate-500">{formatDateLong(invoice.created_at.slice(0, 10))}</p>
         </div>
@@ -209,19 +268,7 @@ function InvoiceRow({ invoice, fase2, onReported }: { invoice: Invoice; fase2: b
         </p>
       ) : null}
 
-      {esSuscripcion && fase2 && invoice.status === 'reportada' && invoice.receipt_path ? (
-        <div className="mt-4">
-          <VerComprobante path={invoice.receipt_path} />
-        </div>
-      ) : null}
-
-      {esSuscripcion && invoice.status === 'reportada' ? (
-        <p className="mt-2 text-sm text-slate-600">La administradora revisará tu comprobante y activará tu suscripción.</p>
-      ) : null}
-
-      {!esSuscripcion && invoice.status === 'pendiente' ? (
-        <ReportForm invoice={invoice} onReported={onReported} />
-      ) : null}
+      {invoice.status === 'pendiente' ? <ReportForm invoice={invoice} onReported={onReported} /> : null}
     </li>
   );
 }
