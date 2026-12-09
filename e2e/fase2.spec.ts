@@ -37,8 +37,8 @@ function etiquetaHoy(): string {
 /** Paciente: abre el día de hoy en el calendario (vista mes o semana, según el ancho). */
 async function abrirHoyEnCalendario(page: Page, titulo: string) {
   await page.goto('/mi-plan/progreso');
-  // El calendario del plan está cerrado al entrar para que la página quepa de un vistazo.
-  await page.getByRole('button', { name: 'Ver mi calendario', exact: true }).click();
+  // El calendario está en la pestaña «Mi plan nutricional» (la primera vista es «Resumen»).
+  await page.getByRole('tab', { name: 'Mi plan nutricional', exact: true }).click();
   const hoy = new RegExp(`${etiquetaHoy()}|${titulo}`);
   await page.getByRole('button', { name: hoy }).first().click();
 }

@@ -1,7 +1,8 @@
-/** /mi-plan/progreso: todo de un vistazo. Resumen en una tarjeta, barras por día, gráficos de ánimo y peso; registros y calendario del nutricionista se abren a pedido. */
-import { useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
+/** /mi-plan/progreso: secciones en pestañas (Resumen, Mis registros, Mi plan nutricional). La pestaña va en ?seccion=. */
+import { type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import Pestanas, { type Pestana } from '../../components/ui/Pestanas';
+import { ErrorState, Loading } from '../../components/ui/States';
 import { useAuth } from '../../auth/AuthContext';
 import { usePhase } from '../../auth/SettingsContext';
 import CalendarioTab from '../../components/panel/CalendarioTab';
@@ -73,27 +74,7 @@ function Resumen({ trial, checkins }: { trial: Trial; checkins: DailyCheckin[] }
   );
 }
 
-/** Botón que abre o cierra un bloque (aria-expanded + aria-controls). */
-function Desplegable({ id, abrir, cerrar, children }: { id: string; abrir: string; cerrar: string; children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false);
-  return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={abierto}
-        aria-controls={id}
-        onClick={() => setAbierto((v) => !v)}
-        className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-bold text-brand-blue hover:underline"
-      >
-        {abierto ? cerrar : abrir}
-        <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
-      </button>
-      <div id={id} hidden={!abierto} className="mt-3">
-        {abierto ? children : null}
-      </div>
-    </div>
-  );
-}
+type Seccion = 'resumen' | 'registros' | 'plan';
 
 /** Barras por día de la semana gratis: actividades cumplidas sobre las del día. */
 function BarrasDias({ trial }: { trial: Trial }) {
@@ -176,62 +157,69 @@ export default function ProgresoPage() {
   );
   const semana = useTrial();
   const fase2 = usePhase(2);
+  const [params, setParams] = useSearchParams();
 
   if (!session) return null;
 
   const cargando = checkins.status === 'loading' || semana.loading;
   const hayPlan = semana.trial !== null;
 
+  const pestanas: Pestana<Seccion>[] = [
+    { id: 'resumen', label: 'Resumen' },
+    { id: 'registros', label: 'Mis registros' },
+    ...(fase2 ? [{ id: 'plan' as const, label: 'Mi plan nutricional' }] : []),
+  ];
+  const pedida = params.get('seccion');
+  const seccion: Seccion = pestanas.some((p) => p.id === pedida) ? (pedida as Seccion) : 'resumen';
+
+  const elegir = (id: Seccion) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (id === 'resumen') next.delete('seccion');
+      else next.set('seccion', id);
+      return next;
+    });
+
   return (
     <div className="pb-28">
       <div className="mx-auto max-w-6xl space-y-5">
         {cargando ? <Loading text="Cargando tu progreso…" /> : null}
 
-        {!cargando && semana.error ? (
-          <ErrorState message={semana.error} onRetry={semana.reload} />
-        ) : null}
+        {!cargando ? (
+          <Pestanas<Seccion> label="Secciones de tu progreso" pestanas={pestanas} value={seccion} onChange={elegir}>
+            {seccion === 'resumen' ? (
+              <div className="space-y-5">
+                {semana.error ? <ErrorState message={semana.error} onRetry={semana.reload} /> : null}
+                {!semana.error && !hayPlan ? (
+                  <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">
+                    Aún no tienes semana gratis. <Link to="/mi-plan/hoy" className="font-bold text-brand-blue hover:underline">Llena tu ficha</Link> y empieza para ver tu progreso.
+                  </p>
+                ) : null}
+                {semana.trial ? <Resumen trial={semana.trial} checkins={checkins.status === 'ok' ? checkins.data : []} /> : null}
+                {semana.trial ? <BarrasDias trial={semana.trial} /> : null}
+                {checkins.status === 'ok' && checkins.data.length > 0 ? <Graficos checkins={checkins.data} /> : null}
+              </div>
+            ) : null}
 
-        {!cargando && !semana.error && !hayPlan ? (
-          <EmptyState
-            title="Aún no tienes semana gratis"
-            text="Llena tu ficha y empieza tu semana gratis para ver tu progreso."
-            action={{ label: 'Ir a Hoy', to: '/mi-plan/hoy' }}
-          />
-        ) : null}
+            {seccion === 'registros' ? (
+              <div className="space-y-5">
+                {checkins.status === 'error' ? <ErrorState message={checkins.message} onRetry={checkins.reload} /> : null}
+                {checkins.status === 'ok' && checkins.data.length === 0 ? (
+                  <p className="rounded-2xl bg-white p-5 text-slate-600 shadow-xl shadow-navy-900/5">
+                    Aún no tienes registros. <Link to="/mi-plan/hoy" className="font-bold text-brand-blue hover:underline">Dinos cómo te sientes en Hoy</Link>.
+                  </p>
+                ) : null}
+                {checkins.status === 'ok' && checkins.data.length > 0 ? <Historial checkins={checkins.data} /> : null}
+              </div>
+            ) : null}
 
-        {!cargando && semana.trial ? <Resumen trial={semana.trial} checkins={checkins.status === 'ok' ? checkins.data : []} /> : null}
-
-        {!cargando && semana.trial ? <BarrasDias trial={semana.trial} /> : null}
-
-        {!cargando && checkins.status === 'error' ? (
-          <ErrorState message={checkins.message} onRetry={checkins.reload} />
-        ) : null}
-
-        {!cargando && checkins.status === 'ok' && checkins.data.length === 0 ? (
-          <EmptyState
-            title="Aún no tienes registros"
-            text="Dinos cómo te sientes en Hoy."
-            action={{ label: 'Ir a Hoy', to: '/mi-plan/hoy' }}
-          />
-        ) : null}
-
-        {!cargando && checkins.status === 'ok' && checkins.data.length > 0 ? (
-          <>
-            <Graficos checkins={checkins.data} />
-            <Desplegable id="mis-registros" abrir="Ver mis registros" cerrar="Ocultar mis registros">
-              <Historial checkins={checkins.data} />
-            </Desplegable>
-          </>
-        ) : null}
-
-        {/* Plan con tu nutricionista (fase 2): calendario del mes y peso, a pedido para no alargar la página. */}
-        {fase2 ? (
-          <section aria-labelledby="plan-nutri-titulo" className="space-y-2 border-t border-slate-200 pt-5">
-            <h2 id="plan-nutri-titulo" className="display text-xl text-navy-900">Tu plan con tu nutricionista</h2>
-            <Desplegable id="calendario-nutri" abrir="Ver mi calendario" cerrar="Ocultar mi calendario">
-              <CalendarioTab />
-            </Desplegable>
-          </section>
+            {seccion === 'plan' ? (
+              <section aria-labelledby="plan-nutri-titulo" className="space-y-2">
+                <h2 id="plan-nutri-titulo" className="display text-xl text-navy-900">Tu plan con tu nutricionista</h2>
+                <CalendarioTab />
+              </section>
+            ) : null}
+          </Pestanas>
         ) : null}
       </div>
     </div>
