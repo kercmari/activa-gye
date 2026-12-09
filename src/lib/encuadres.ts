@@ -7,9 +7,9 @@ export const ENCUADRES: Record<string, string> = {
   // Portada de Deportes (foto de ciclistas en el Cotopaxi): el grupo está a la derecha.
   'hero.jpg': '90% 50%',
   // Tarjetas y portada de cada deporte.
-  'baile.jpg': '50% 40%',
+  'baile.jpg': '55% 35%',
   'boxeo.jpg': '65% 45%',
-  'colectivos.jpg': '50% 40%',
+  'colectivos.jpg': '45% 70%',
   'funcional.jpg': '10% 50%',
   'gimnasios.jpg': '40% 50%',
   'natacion.jpg': '52% 75%',
