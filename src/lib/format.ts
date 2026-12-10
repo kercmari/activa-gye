@@ -44,5 +44,5 @@ export function summarizeHours(hours: Hours | null): string {
 export function placeImage(place: Pick<Place, 'photo_url' | 'sport_ids'>): string {
   if (place.photo_url) return place.photo_url;
   const sport = place.sport_ids[0];
-  return sport ? `/img/sports/${sport}.jpg` : '/img/lugar-gimnasio.jpg';
+  return sport ? `/img/sports/${sport}.jpg` : '/img/hero.jpg';
 }
