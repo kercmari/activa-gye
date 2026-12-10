@@ -41,4 +41,34 @@ describe('ContactForm', () => {
       message: 'Hola, tengo una duda.',
     });
   });
+  it('muestra los tres temas como radios y el panel con la pregunta de diseño', () => {
+    render(<ContactForm />);
+    expect(screen.getByRole('radiogroup', { name: 'Tipo de mensaje' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Consulta' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: 'Sugerencia' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Idea para la página (diseño)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '¿Tienes una consulta, sugerencia o idea de diseño?' })).toBeInTheDocument();
+  });
+
+  it('elegir un tema marca la píldora y rellena «Asunto» si estaba vacío', async () => {
+    const user = userEvent.setup();
+    render(<ContactForm />);
+    await user.click(screen.getByRole('radio', { name: 'Sugerencia' }));
+    expect(screen.getByRole('radio', { name: 'Sugerencia' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Sugerencia');
+  });
+
+  it('cambiar de tema reemplaza el asunto si era otro tema, pero no si el usuario escribió algo propio', async () => {
+    const user = userEvent.setup();
+    render(<ContactForm />);
+    await user.click(screen.getByRole('radio', { name: 'Consulta' }));
+    await user.click(screen.getByRole('radio', { name: 'Idea para la página (diseño)' }));
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Idea para la página (diseño)');
+
+    await user.clear(screen.getByLabelText('Asunto'));
+    await user.type(screen.getByLabelText('Asunto'), 'Cambiar el color');
+    await user.click(screen.getByRole('radio', { name: 'Consulta' }));
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Cambiar el color');
+    expect(screen.getByRole('radio', { name: 'Consulta' })).toHaveAttribute('aria-checked', 'true');
+  });
 });
