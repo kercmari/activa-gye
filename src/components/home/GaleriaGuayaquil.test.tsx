@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import GaleriaGuayaquil from './GaleriaGuayaquil';
 
 const FOTOS = [
-  { id: 'osm-way-434545840', nombre: '44KO Boxing Club', foto: '/img/lugares/way-434545840-mly1.webp', autor: 'kaartcam (Mapillary)', licencia: 'CC BY-SA 4.0' },
+  { id: '0ca0bdd8-4ff4-12cf-fda9-0cd9a3970f89', nombre: '44KO Boxing Club', foto: '/img/lugares/way-434545840-mly1.webp', autor: 'kaartcam (Mapillary)', licencia: 'CC BY-SA 4.0' },
 ];
 const NUMERO_FOTOS = 8;
 
@@ -22,9 +22,9 @@ describe('GaleriaGuayaquil', () => {
     expect(screen.getByRole('heading', { name: 'Guayaquil en movimiento' })).toBeInTheDocument();
     const video = container.querySelector('video');
     expect(video).not.toBeNull();
-    expect(video).toHaveAttribute('poster', '/video/inicio-portada.jpg');
+    expect(video).toHaveAttribute('poster', '/video/psicologia-portada.jpg');
     expect(video).toHaveAttribute('preload', 'none');
-    expect(video).toHaveAttribute('src', '/video/inicio-portada.mp4');
+    expect(video).toHaveAttribute('src', '/video/psicologia-portada.mp4');
     expect(video).not.toHaveAttribute('autoplay');
     expect(video).toHaveAttribute('controls');
   });

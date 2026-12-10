@@ -165,7 +165,7 @@ export default function LugaresPage() {
     <>
       <PageHeader eyebrow="Busca y compara" title="Lugares" subtitle="Ajusta los filtros y mira los resultados en lista o en mapa." />
 
-      <section className={`mx-auto max-w-6xl px-4 py-12 md:py-16 ${compareIds.length >= 2 ? 'pb-32' : ''}`}>
+      <section className={`mx-auto max-w-6xl px-4 pt-12 md:pt-16 ${compareIds.length >= 2 ? 'pb-32' : 'pb-12 md:pb-16'}`}>
         {/* Filtros: misma información que el buscador de la portada, editable aquí. En móvil se pliegan; en escritorio siempre visibles. */}
         <div className="md:hidden">
           <Button type="button" variant="secondary" className="w-full" aria-expanded={filtrosAbiertos} aria-controls="filtros-lugares" onClick={() => setFiltrosAbiertos((abierto) => !abierto)}>
