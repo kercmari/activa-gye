@@ -18,7 +18,7 @@ export default function ConocenosPage() {
         subtitle="VITGO reúne en un solo lugar los sitios donde practicar deporte en Guayaquil."
       />
 
-      <div className="mx-auto max-w-6xl space-y-16 px-4 py-16">
+      <div className="mx-auto max-w-6xl space-y-16 px-4 py-12 md:py-16">
         <section className="grid gap-10 md:grid-cols-2">
           <div>
             <p className="eyebrow">Qué es</p>

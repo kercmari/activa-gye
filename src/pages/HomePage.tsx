@@ -68,7 +68,7 @@ export default function HomePage() {
       {/* Fondo a todo lo ancho: antes el fondo claro solo cubría el contenedor de 6xl y quedaba un recuadro con franjas azules a los lados. */}
       {panel ? null : (
       <section id="servicios" data-escena="servicios" className="w-full scroll-mt-20 bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
         <h2 className="display text-center text-3xl text-navy-900 md:text-4xl">Elige tu servicio</h2>
         <div className={psicologiaActiva ? 'mt-8 grid gap-6 md:grid-cols-2' : 'mx-auto mt-8 grid max-w-md gap-6'}>
           {servicios.map((servicio) => {
