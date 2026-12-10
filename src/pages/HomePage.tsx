@@ -6,7 +6,6 @@ import { usePanelProfesional } from '../auth/usePanelProfesional';
 import Portada from '../components/layout/Portada';
 import PortadaVideo from '../components/layout/PortadaVideo';
 import EscenaInicio from '../components/home/EscenaInicio';
-import GaleriaGuayaquil from '../components/home/GaleriaGuayaquil';
 
 const SERVICIOS = [
   {
@@ -99,9 +98,6 @@ export default function HomePage() {
         </div>
       </section>
       )}
-
-      {/* c. Guayaquil en movimiento: video corto y fotos reales de lugares de la ciudad */}
-      <GaleriaGuayaquil />
     </EscenaInicio>
   );
 }

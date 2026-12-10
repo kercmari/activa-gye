@@ -2,6 +2,7 @@ import { ArrowRight, Bike, Compass, Heart, Route, Scale, Search, UserRound } fro
 import { Link } from 'react-router';
 import PageHeader from '../components/ui/PageHeader';
 import { LinkButton } from '../components/ui/Button';
+import GaleriaGuayaquil from '../components/home/GaleriaGuayaquil';
 
 const STEPS = [
   { icon: Search, title: 'Busca', text: 'Filtra por deporte, zona, precio, horario o servicios.' },
@@ -85,6 +86,8 @@ export default function ConocenosPage() {
           <LinkButton to="/registro" variant="secondary" size="lg">Crear mi cuenta</LinkButton>
         </div>
       </div>
+      {/* Guayaquil en movimiento: video corto y fotos reales de lugares de la ciudad, al final de la página. */}
+      <GaleriaGuayaquil />
     </>
   );
 }

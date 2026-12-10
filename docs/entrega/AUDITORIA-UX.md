@@ -28,7 +28,7 @@ Resultado tras las correcciones: ninguna ruta pública tiene desborde horizontal
   en `docs/entrega/CREDITOS-FOTOS-LUGARES.md`.
 - Las portadas de deportes tienen su origen y crédito en `docs/entrega/CREDITOS-PORTADAS.md`.
 - Video de la portada (`public/video/inicio-portada.mp4`) y de Nutrición: grabaciones aportadas por la dueña del proyecto.
-- Galería «Guayaquil en movimiento» (Inicio): 8 fotos reales de lugares de Guayaquil (Mapillary / Wikimedia Commons,
+- Galería «Guayaquil en movimiento» (al final de Conócenos): 8 fotos reales de lugares de Guayaquil (Mapillary / Wikimedia Commons,
   con autor y licencia en cada foto) y el video del Bosque Protector Cerro Blanco, Guayaquil (Crotopaxi, CC BY-SA 4.0),
   que solo se descarga al reproducirlo.
 - No se usaron fotos de Google Maps, Instagram ni Facebook.
