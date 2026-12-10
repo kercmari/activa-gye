@@ -97,7 +97,7 @@ export default function DeportesPage() {
       </nav>
 
       {/* c. Deportes */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-16">
+      <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="eyebrow">Muévete a tu manera</p>
@@ -139,7 +139,7 @@ export default function DeportesPage() {
       </section>
 
       {/* d. Lugares recomendados */}
-      <section className="mx-auto max-w-6xl px-4 pb-16">
+      <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="eyebrow">Selección local</p>

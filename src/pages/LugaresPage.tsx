@@ -1,4 +1,4 @@
-import { LocateFixed, List, Map as MapIcon } from 'lucide-react';
+import { LocateFixed, List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import PlaceCard from '../components/places/PlaceCard';
@@ -59,6 +59,7 @@ export default function LugaresPage() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<'lista' | 'mapa'>('lista');
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
@@ -164,9 +165,15 @@ export default function LugaresPage() {
     <>
       <PageHeader eyebrow="Busca y compara" title="Lugares" subtitle="Ajusta los filtros y mira los resultados en lista o en mapa." />
 
-      <section className={`mx-auto max-w-6xl px-4 py-10 ${compareIds.length >= 2 ? 'pb-32' : ''}`}>
-        {/* Filtros: misma información que el buscador de la portada, editable aquí. */}
-        <div ref={filterRef} className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:p-8">
+      <section className={`mx-auto max-w-6xl px-4 py-12 md:py-16 ${compareIds.length >= 2 ? 'pb-32' : ''}`}>
+        {/* Filtros: misma información que el buscador de la portada, editable aquí. En móvil se pliegan; en escritorio siempre visibles. */}
+        <div className="md:hidden">
+          <Button type="button" variant="secondary" className="w-full" aria-expanded={filtrosAbiertos} aria-controls="filtros-lugares" onClick={() => setFiltrosAbiertos((abierto) => !abierto)}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Filtros{hasFilters ? ' (activos)' : ''}
+          </Button>
+        </div>
+        <div id="filtros-lugares" ref={filterRef} className={`${filtrosAbiertos ? 'mt-4 block' : 'hidden'} rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5 md:block md:p-8`}>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <TextField
               label="Nombre"

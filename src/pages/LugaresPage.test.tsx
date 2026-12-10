@@ -124,4 +124,14 @@ describe('LugaresPage · filtros de precio y horario solo con la fase 3', () => 
     expect(screen.getByLabelText('Precio')).toBeInTheDocument();
     expect(screen.getByLabelText('Horario')).toBeInTheDocument();
   });
+
+  it('en móvil el botón Filtros pliega y despliega el panel (aria-expanded)', async () => {
+    renderAt('/lugares');
+    await waitFor(() => expect(searchPlaces).toHaveBeenCalled());
+    const boton = screen.getByRole('button', { name: /^Filtros/ });
+    expect(boton).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(boton);
+    expect(boton).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('filtros-lugares')).toHaveClass('block');
+  });
 });
