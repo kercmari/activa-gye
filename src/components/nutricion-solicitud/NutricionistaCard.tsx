@@ -1,15 +1,6 @@
 import type { NutritionistCard as NutricionistaVitrina } from '../../data';
+import FotoPersona from '../profile/FotoPersona';
 import { Button } from '../ui/Button';
-
-/** Iniciales: primera letra de las dos primeras palabras. */
-function iniciales(nombre: string): string {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('');
-}
 
 interface Props {
   nutri: NutricionistaVitrina;
@@ -22,9 +13,7 @@ export default function NutricionistaCard({ nutri, onSolicitar }: Props) {
 
   return (
     <article aria-label={full_name} className="flex flex-col rounded-[2rem] bg-white p-6 text-center shadow-xl shadow-navy-900/5">
-      <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-sky-100 text-xl font-extrabold text-navy-900" aria-hidden="true">
-        {avatar_url ? <img src={avatar_url} alt="" className="h-full w-full object-cover" /> : iniciales(full_name)}
-      </div>
+      <FotoPersona path={avatar_url} nombre={full_name} className="mx-auto h-20 w-20 rounded-full bg-sky-100 text-xl font-extrabold text-navy-900" />
 
       <h3 className="mt-4 text-xl font-extrabold text-navy-900">{full_name}</h3>
       {specialty ? <p className="mt-1 text-slate-500">{specialty}</p> : null}

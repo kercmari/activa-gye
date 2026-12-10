@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,7 @@ import { AppError, repo, type NutritionistCard } from '../../data';
 import VitrinaNutricionistas from './VitrinaNutricionistas';
 
 vi.mock('../../data', () => ({
-  repo: { listNutritionists: vi.fn(), requestNutritionist: vi.fn() },
+  repo: { listNutritionists: vi.fn(), requestNutritionist: vi.fn(), avatarUrl: vi.fn() },
   AppError: class AppError extends Error {
     code: string;
     constructor(code: string, message: string) {
@@ -21,7 +21,7 @@ const CON_CUPO: NutritionistCard = {
   id: 'n2', full_name: 'Diego Ruiz', avatar_url: null, specialty: 'Nutrición deportiva', years_experience: 1, bio: 'Atiende a deportistas.', has_room: true,
 };
 const SIN_CUPO: NutritionistCard = {
-  id: 'n3', full_name: 'Sofía Lara', avatar_url: 'https://ejemplo.test/sofia.png', specialty: null, years_experience: 7, bio: null, has_room: false,
+  id: 'n3', full_name: 'Sofía Lara', avatar_url: 'n3/avatar.jpg', specialty: null, years_experience: 7, bio: null, has_room: false,
 };
 
 function renderVitrina(nota?: string) {
@@ -35,6 +35,7 @@ function renderVitrina(nota?: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(repo.listNutritionists).mockResolvedValue([CON_CUPO, SIN_CUPO]);
+  vi.mocked(repo.avatarUrl).mockResolvedValue('https://ejemplo.test/sofia.png');
 });
 
 describe('VitrinaNutricionistas', () => {
@@ -56,7 +57,9 @@ describe('VitrinaNutricionistas', () => {
 
     const sofia = screen.getByRole('article', { name: 'Sofía Lara' });
     expect(within(sofia).getByText('7 años de experiencia')).toBeInTheDocument();
-    expect(sofia.querySelector('img')).toHaveAttribute('src', 'https://ejemplo.test/sofia.png');
+    // La ruta del bucket se firma y la foto real sale con la URL firmada (nunca la ruta en <img src>).
+    await waitFor(() => expect(sofia.querySelector('img')).toHaveAttribute('src', 'https://ejemplo.test/sofia.png'));
+    expect(repo.avatarUrl).toHaveBeenCalledWith('n3/avatar.jpg');
   });
 
   it('sin cupo: el botón dice «Sin cupo por ahora» y está deshabilitado', async () => {

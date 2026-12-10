@@ -1,17 +1,8 @@
 import { Lock } from 'lucide-react';
+import FotoPersona from '../profile/FotoPersona';
 import { Button, LinkButton } from '../ui/Button';
 import type { Acceso } from './acceso';
 import type { VistaPsicologo } from './vistas';
-
-/** Iniciales: primera letra de las dos primeras palabras. */
-function initials(nombre: string): string {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('');
-}
 
 interface Props {
   vista: VistaPsicologo;
@@ -39,12 +30,11 @@ export default function PsicologoCard({ vista, acceso, preferido = false, onAgen
       <div className="relative z-10 -mt-12 flex flex-col items-center px-6 pb-6 text-center">
         <div className="rounded-full bg-[conic-gradient(#f97316,#facc15,#22c55e,#3b82f6,#a855f7,#f97316)] p-[3px]">
           <div className="rounded-full bg-white p-[3px]">
-            <div
-              className="flex h-[90px] w-[90px] items-center justify-center rounded-full bg-sky-100 text-2xl font-extrabold text-navy-900"
-              aria-hidden="true"
-            >
-              {initials(nombre)}
-            </div>
+            <FotoPersona
+              path={vista.fotoPath}
+              nombre={nombre}
+              className="h-[90px] w-[90px] rounded-full bg-sky-100 text-2xl font-extrabold text-navy-900"
+            />
           </div>
         </div>
 

@@ -1,18 +1,11 @@
 import { useId, useState, type ReactNode } from 'react';
+import FotoPersona from '../profile/FotoPersona';
 import { Button } from '../ui/Button';
-
-/** Iniciales: primera letra de las dos primeras palabras. */
-function iniciales(nombre: string): string {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((palabra) => palabra[0].toUpperCase())
-    .join('');
-}
 
 interface Props {
   nombre: string;
+  /** Ruta de la foto del profesional (bucket `avatars`); sin ella, se muestran las iniciales. */
+  fotoPath?: string | null;
   rol: 'Nutricionista' | 'Psicólogo';
   /** Línea discreta, p. ej. «Te atiende desde 3 de diciembre de 2026». */
   linea: string;
@@ -24,19 +17,14 @@ interface Props {
 }
 
 /** Un profesional elegido: nombre, rol y tres acciones; «Ver perfil» despliega un panel dentro de la tarjeta. */
-export default function ProfesionalElegidoCard({ nombre, rol, linea, onSolicitarCita, onEliminar, children }: Props) {
+export default function ProfesionalElegidoCard({ nombre, fotoPath, rol, linea, onSolicitarCita, onEliminar, children }: Props) {
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const perfilId = useId();
 
   return (
     <article aria-label={nombre} className="rounded-[1.75rem] bg-white p-6 shadow-xl shadow-navy-900/5">
       <div className="flex items-center gap-4">
-        <div
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-sky-100 text-lg font-extrabold text-navy-900"
-          aria-hidden="true"
-        >
-          {iniciales(nombre)}
-        </div>
+        <FotoPersona path={fotoPath} nombre={nombre} className="h-14 w-14 shrink-0 rounded-full bg-sky-100 text-lg font-extrabold text-navy-900" />
         <div className="min-w-0">
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-orange">{rol}</p>
           <h3 className="truncate text-lg font-extrabold text-navy-900">{nombre}</h3>

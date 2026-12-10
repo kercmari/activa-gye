@@ -182,6 +182,13 @@ function TarjetaVacia({ titulo, children }: { titulo: string; children: ReactNod
 /** El nutricionista elegido: «Solicitar cita», «Ver perfil» y «Eliminar» (cancela la atención, con confirmación). */
 function NutricionistaElegida({ solicitud, fase3, onCambio }: { solicitud: CareRequest; fase3: boolean; onCambio: () => void }) {
   const nutri = useAsync(() => repo.getMyNutritionist(), [solicitud.id]);
+  // La foto no viene en my_nutritionist: se toma de la vitrina (list_nutritionists), la misma lista del panel «Ver perfil».
+  const foto = useAsync(
+    () => (solicitud.nutritionist_id
+      ? repo.listNutritionists().then((lista) => lista.find((n) => n.id === solicitud.nutritionist_id)?.avatar_url ?? null)
+      : Promise.resolve(null)),
+    [solicitud.nutritionist_id],
+  );
   const [agendar, setAgendar] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -211,6 +218,7 @@ function NutricionistaElegida({ solicitud, fase3, onCambio }: { solicitud: CareR
     <>
       <ProfesionalElegidoCard
         nombre={nombre}
+        fotoPath={foto.status === 'ok' ? foto.data : null}
         rol="Nutricionista"
         linea={solicitud.accepted_at ? `Te atiende desde ${dia(solicitud.accepted_at)}` : 'Tu nutricionista'}
         onSolicitarCita={() => setAgendar(true)}
@@ -267,6 +275,7 @@ function PsicologoElegido({ psicologo }: { psicologo: Psychologist }) {
     <>
       <ProfesionalElegidoCard
         nombre={psicologo.full_name}
+        fotoPath={psicologo.avatar_url}
         rol="Psicólogo"
         linea={psicologo.specialty ?? 'Tu psicólogo'}
         onSolicitarCita={() => setAgendar(true)}

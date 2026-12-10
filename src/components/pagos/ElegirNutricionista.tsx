@@ -2,6 +2,7 @@
 import { useId } from 'react';
 import { repo } from '../../data';
 import type { NutritionistOption } from '../../data/types';
+import FotoPersona from '../profile/FotoPersona';
 import { useAsync } from '../profile/useAsync';
 import { ErrorState, Loading } from '../ui/States';
 import { Stars } from '../reviews/Stars';
@@ -72,13 +73,7 @@ function OpcionNutricionista({ grupo, nutri, checked, onChange }: {
     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 has-[:checked]:border-brand-blue has-[:checked]:ring-2 has-[:checked]:ring-brand-blue/20">
       <input type="radio" name={grupo} className="peer sr-only" checked={checked} onChange={onChange} />
       <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-400 peer-checked:border-[5px] peer-checked:border-brand-blue peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue/40" aria-hidden="true" />
-      {nutri.avatar_url ? (
-        <img src={nutri.avatar_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-      ) : (
-        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 font-extrabold text-navy-900">
-          {nutri.full_name.trim().charAt(0).toUpperCase() || '?'}
-        </span>
-      )}
+      <FotoPersona path={nutri.avatar_url} nombre={nutri.full_name} className="h-12 w-12 shrink-0 rounded-full bg-brand-blue/10 font-extrabold text-navy-900" />
       <span className="min-w-0 flex-1">
         <span className="block break-words font-extrabold text-navy-900">{nutri.full_name}</span>
         <span className="mt-1 block text-sm">
